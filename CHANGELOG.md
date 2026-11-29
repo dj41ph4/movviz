@@ -1,3 +1,9 @@
+## v1.29.15 — 29 novembre 2026
+
+### Packs partiels : plus d'épisode bloqué à 99 % ni importé tronqué
+
+- Quand seuls certains fichiers d'un pack sont voulus, écarter un fichier retirait aussi la pièce qu'il partage avec son voisin voulu : l'épisode restait bloqué à 99 %, puis était importé avec sa fin manquante (9 épisodes de l'intégrale Dragon Ball Z Kai). Les fichiers écartés sont désormais retirés avant de sélectionner les voulus, et un fichier presque complet n'est plus accepté qu'après avoir tenté de récupérer les pièces manquantes depuis tout le pack.
+
 ## v1.29.14 — 29 novembre 2026
 
 ### Intégrales à titres : chaque épisode trouve sa place

@@ -1,3 +1,9 @@
+## v1.29.15 — November 29, 2026
+
+### Partial packs: no more episode stuck at 99% or imported truncated
+
+- When only some files of a pack are wanted, leaving a file out also removed the piece it shares with its wanted neighbour: the episode stayed stuck at 99%, then was imported with its end missing (9 episodes of the Dragon Ball Z Kai complete series). Unwanted files are now left out before the wanted ones are selected, and a nearly complete file is only accepted after trying to fetch the missing pieces from the whole pack.
+
 ## v1.29.14 — November 29, 2026
 
 ### Title-named complete packs: every episode finds its place

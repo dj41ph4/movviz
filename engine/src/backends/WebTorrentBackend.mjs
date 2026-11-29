@@ -328,7 +328,12 @@ export class WebTorrentBackend extends AbstractBackend {
   _clientSelectFiles(handle, matchSet) {
     const t = handle._wtTorrent;
     if (!t?.files) return;
-    t.files.forEach((f, i) => (matchSet.has(i) ? f.select() : f.deselect()));
+    // Désélectionner D'ABORD, sélectionner ENSUITE : WebTorrent 2 retire la plage entière d'un
+    // fichier désélectionné, y compris la pièce qu'il partage avec son voisin. Dans l'ordre des
+    // fichiers, désélectionner l'épisode suivant effaçait la dernière pièce de l'épisode voulu :
+    // 9 épisodes de l'intégrale Dragon Ball Z Kai bloqués à 99 % puis importés tronqués (2026-11-29).
+    t.files.forEach((f, i) => { if (!matchSet.has(i)) f.deselect(); });
+    t.files.forEach((f, i) => { if (matchSet.has(i)) f.select(); });
     for (const i of matchSet) {
       const f = t.files[i];
       if (f._startPiece != null && f._endPiece != null) t.critical(f._startPiece, f._endPiece);
@@ -365,7 +370,10 @@ export class WebTorrentBackend extends AbstractBackend {
       const targetSize = targets.reduce((s, f) => s + f.length, 0);
       const targetDownloaded = targets.reduce((s, f) => s + f.downloaded, 0);
       const missing = targetSize - targetDownloaded;
-      if (missing > 0 && missing <= Math.max(2 * 1024 * 1024, targetSize * 0.005)) {
+      // Presque fini mais bloqué : d'abord tout essayer (couper les pairs, sélectionner tout le
+      // pack pour obtenir les pièces partagées). Accepter des fichiers incomplets dès le premier
+      // blocage importait des épisodes tronqués alors que les pièces étaient disponibles.
+      if (stage >= 3 && missing > 0 && missing <= Math.max(2 * 1024 * 1024, targetSize * 0.005)) {
         clearInterval(stallTimer);
         for (const f of targets) f.removeListener("done", checkDone);
         this.onComplete(infoHash).catch(() => {});

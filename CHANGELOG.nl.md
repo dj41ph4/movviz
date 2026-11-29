@@ -1,3 +1,9 @@
+## v1.29.15 — 29 november 2026
+
+### Gedeeltelijke packs: geen aflevering meer die op 99 % blijft hangen of ingekort wordt geïmporteerd
+
+- Als maar een deel van de bestanden van een pack nodig was, haalde het uitsluiten van een bestand ook het stuk weg dat het deelt met de gewenste buur: de aflevering bleef op 99 % hangen en werd daarna zonder einde geïmporteerd (9 afleveringen van de complete Dragon Ball Z Kai). Ongewenste bestanden worden nu uitgesloten voordat de gewenste worden geselecteerd, en een bijna volledig bestand wordt pas geaccepteerd nadat geprobeerd is de ontbrekende stukken uit het hele pack te halen.
+
 ## v1.29.14 — 29 november 2026
 
 ### Complete packs met titels: elke aflevering vindt haar plek

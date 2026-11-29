@@ -1,3 +1,9 @@
+## v1.29.15 — 29. November 2026
+
+### Teilpakete: keine Folge mehr bei 99 % hängend oder abgeschnitten importiert
+
+- Wenn nur einige Dateien eines Pakets gewünscht waren, entfernte das Abwählen einer Datei auch das Stück, das sie mit ihrer gewünschten Nachbardatei teilt: Die Folge blieb bei 99 % hängen und wurde dann mit fehlendem Ende importiert (9 Folgen der Gesamtausgabe von Dragon Ball Z Kai). Unerwünschte Dateien werden jetzt abgewählt, bevor die gewünschten ausgewählt werden, und eine fast vollständige Datei wird erst akzeptiert, nachdem versucht wurde, die fehlenden Stücke aus dem ganzen Paket zu holen.
+
 ## v1.29.14 — 29. November 2026
 
 ### Gesamtausgaben mit Titeln: jede Folge findet ihren Platz
