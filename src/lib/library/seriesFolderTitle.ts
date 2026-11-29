@@ -32,8 +32,19 @@ function seriesFolderOf(filePath: string): string | null {
   return parts.length >= 3 ? parts[parts.length - 3] : null;
 }
 
+/**
+ * The id Plex matches a fan version on, appended to its folder (« Dragon Ball
+ * GT FAN-CUT {tmdb-1908270467} »): no TMDb show has it, so Plex leaves the
+ * folder unmatched instead of taking it for the official series. Fan versions
+ * only — renaming an official series' existing folder would make Plex re-add
+ * its episodes and lose their watch state.
+ */
+export function fanVersionFolderSuffix(series: Pick<LibrarySeries, "tmdbId">): string {
+  return isFankaiId(series.tmdbId) ? ` {tmdb-${series.tmdbId}}` : "";
+}
+
 export function seriesFolderTitle(series: LibrarySeries, allSeries: readonly LibrarySeries[]): string {
-  if (isFankaiId(series.tmdbId)) return `${series.title} {tmdb-${series.tmdbId}}`;
+  if (isFankaiId(series.tmdbId)) return `${series.title}${fanVersionFolderSuffix(series)}`;
   const folders = new Map<string, number>();
   for (const season of series.seasons) {
     for (const ep of season.episodes) {

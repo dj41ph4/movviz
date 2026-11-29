@@ -1,3 +1,9 @@
+## v1.29.20 — November 30, 2026
+
+### Renaming a fan version also separates it in Plex
+
+- Renaming the library now gives a fan version's folder its id (« Dragon Ball GT FAN-CUT {tmdb-…} »), as a new download already does: Plex no longer takes it for the official series. Official series' folders do not change, so Plex keeps their watch history.
+
 ## v1.29.19 — November 29, 2026
 
 ### Synology and Windows packages published again

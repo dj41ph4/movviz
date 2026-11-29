@@ -1,3 +1,9 @@
+## v1.29.20 — 30 novembre 2026
+
+### Rinominare una versione fan la separa anche in Plex
+
+- La rinomina della libreria dà ora alla cartella di una versione fan il suo identificativo («Dragon Ball GT FAN-CUT {tmdb-…}»), come già fa un nuovo download: Plex non la scambia più per la serie ufficiale. Le cartelle delle serie ufficiali non cambiano, così Plex conserva la loro cronologia di visione.
+
 ## v1.29.19 — 29 novembre 2026
 
 ### Pacchetti Synology e Windows di nuovo pubblicati

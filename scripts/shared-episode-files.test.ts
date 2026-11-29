@@ -114,3 +114,9 @@ test("the holder whose size is the file on disk wins, whatever the dates", () =>
   assert.deepEqual(planSharedFileFixes(all, () => 452000000).map((f) => f.seriesId), ["fk"]);
   assert.deepEqual(planSharedFileFixes(all, () => null).map((f) => f.seriesId), ["off"], "disk unreadable: the import date decides, as before");
 });
+
+test("the rename gives a fan version its Plex id, never an official series", async () => {
+  const { fanVersionFolderSuffix } = await import("../src/lib/library/seriesFolderTitle.ts");
+  assert.equal(fanVersionFolderSuffix({ tmdbId: 1908270467 }), " {tmdb-1908270467}");
+  assert.equal(fanVersionFolderSuffix({ tmdbId: 12697 }), "", "official Dragon Ball GT keeps its folder and its Plex watch state");
+});

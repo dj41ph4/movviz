@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { fanVersionFolderSuffix } from "@/lib/library/seriesFolderTitle";
 import { BLEACH_TMDB_ID } from "@/lib/metadata/bleachEpisodeOrder";
 import { execFileSync } from "node:child_process";
 import { pathFor } from "./renamePath";
@@ -332,7 +333,7 @@ async function renameSeries(id: string, language: string, log: LogFn): Promise<R
     quality: "", resolution: null, source: null, videoCodec: null,
     audioCodec: null, hdr: null, language: null, group: null,
   };
-  const expectedFolder = renderSegment(templates.seriesFolder, seriesCtx, useDots);
+  const expectedFolder = renderSegment(templates.seriesFolder, seriesCtx, useDots) + (useDots ? "" : fanVersionFolderSuffix(series));
   
   // SAFETY: find the common parent of ALL episodes in this series, instead of
   // assuming Show/Season/Ep structure. A flat Show/Ep layout would cause

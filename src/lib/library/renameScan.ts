@@ -1,4 +1,5 @@
 import { pathFor } from "./renamePath";
+import { fanVersionFolderSuffix } from "@/lib/library/seriesFolderTitle";
 import { anthologyFor } from "@/lib/library/anthology";
 import { BLEACH_TMDB_ID } from "@/lib/metadata/bleachEpisodeOrder";
 import { loadMovies, loadSeries } from "./store";
@@ -146,7 +147,7 @@ export async function scanRenames(
         quality: "", resolution: null, source: null, videoCodec: null,
         audioCodec: null, hdr: null, language: null, group: null,
       };
-      const expectedFolder = renderSegment(templates.seriesFolder, seriesCtx, useDots);
+      const expectedFolder = renderSegment(templates.seriesFolder, seriesCtx, useDots) + (useDots ? "" : fanVersionFolderSuffix(series));
 
       let changedCount = 0;
 

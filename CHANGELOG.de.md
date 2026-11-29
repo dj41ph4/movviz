@@ -1,3 +1,9 @@
+## v1.29.20 — 30. November 2026
+
+### Umbenennen trennt eine Fan-Version auch in Plex
+
+- Das Umbenennen der Bibliothek gibt dem Ordner einer Fan-Version jetzt ihre Kennung („Dragon Ball GT FAN-CUT {tmdb-…}“), wie es ein neuer Download bereits tut: Plex hält sie nicht mehr für die offizielle Serie. Die Ordner offizieller Serien bleiben unverändert, damit Plex ihren Wiedergabeverlauf behält.
+
 ## v1.29.19 — 29. November 2026
 
 ### Synology- und Windows-Pakete wieder veröffentlicht

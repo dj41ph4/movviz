@@ -1,3 +1,9 @@
+## v1.29.20 — 30 november 2026
+
+### Hernoemen scheidt een fanversie ook in Plex
+
+- Het hernoemen van de bibliotheek geeft de map van een fanversie nu haar id (‘Dragon Ball GT FAN-CUT {tmdb-…}’), zoals een nieuwe download al doet: Plex ziet haar niet meer aan voor de officiële serie. De mappen van officiële series veranderen niet, zodat Plex hun kijkgeschiedenis behoudt.
+
 ## v1.29.19 — 29 november 2026
 
 ### Synology- en Windows-pakketten weer gepubliceerd
