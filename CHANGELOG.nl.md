@@ -1,3 +1,9 @@
+## v1.29.18 — 29 november 2026
+
+### Overschreven bestand: de echte kopie op schijf beslist
+
+- Als twee titels met dezelfde naam hetzelfde pad hadden geïmporteerd (Dragon Ball Z Kaï van Fan-Kai, daarna de officiële), koos de aankomstdatum de verkeerde: overschrijven behoudt de datum van het eerste bestand. Nu blijft de titel waarvan de opgeslagen grootte gelijk is aan die van het bestand dat echt op schijf staat.
+
 ## v1.29.17 — 29 november 2026
 
 ### Een bestand hoort nu bij één serie

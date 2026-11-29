@@ -1,3 +1,9 @@
+## v1.29.18 — 29 novembre 2026
+
+### Fichier réécrit : la vraie copie sur le disque décide
+
+- Quand deux fiches homonymes avaient importé le même chemin (Dragon Ball Z Kaï Fan-Kai puis officiel), la date d'arrivée désignait la mauvaise : une réécriture garde la date du premier fichier. La fiche gardée est désormais celle dont la taille enregistrée est celle du fichier réellement présent sur le disque.
+
 ## v1.29.17 — 29 novembre 2026
 
 ### Un fichier n'appartient plus qu'à une seule série

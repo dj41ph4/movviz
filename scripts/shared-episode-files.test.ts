@@ -100,3 +100,17 @@ test("the engine keeps the Plex id in the folder, never in the file names", asyn
   assert.deepEqual(splitPlexIdHint("Dragon Ball GT"), { title: "Dragon Ball GT", hint: null });
   assert.deepEqual(splitPlexIdHint(null), { title: null, hint: null });
 });
+
+// 2026-11-29: the official Dragon Ball Z Kaï import rewrote the Fan-Kai S01E01
+// at the same path but kept the first arrival date: the date picked the
+// Fan-Kai record. The size on disk is what tells the real copy.
+test("the holder whose size is the file on disk wins, whatever the dates", () => {
+  const p = "/data/série/Dragon Ball Z Kaï/Saison 1/Dragon Ball Z Kaï - S01E01.mkv";
+  const fanEp = ep(1, 1, p, { lastImportedInfoHash: "fan" });
+  fanEp.file!.size = 541566419; fanEp.file!.addedAt = 3000;
+  const offEp = ep(1, 1, p, { lastImportedInfoHash: "off" });
+  offEp.file!.size = 452000000; offEp.file!.addedAt = 1000;
+  const all = [series("fk", "Dragon Ball Z Kaï", 1942422550, 2023, [fanEp]), series("off", "Dragon Ball Z Kaï", 61709, 2009, [offEp])];
+  assert.deepEqual(planSharedFileFixes(all, () => 452000000).map((f) => f.seriesId), ["fk"]);
+  assert.deepEqual(planSharedFileFixes(all, () => null).map((f) => f.seriesId), ["off"], "disk unreadable: the import date decides, as before");
+});

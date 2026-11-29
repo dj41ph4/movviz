@@ -1,3 +1,9 @@
+## v1.29.18 — 29 novembre 2026
+
+### File riscritto: decide la vera copia sul disco
+
+- Quando due schede omonime avevano importato lo stesso percorso (Dragon Ball Z Kaï di Fan-Kai, poi quello ufficiale), la data di arrivo sceglieva quella sbagliata: una riscrittura conserva la data del primo file. Ora resta la scheda la cui dimensione registrata è quella del file realmente presente sul disco.
+
 ## v1.29.17 — 29 novembre 2026
 
 ### Un file appartiene ormai a una sola serie

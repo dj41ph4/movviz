@@ -1,3 +1,9 @@
+## v1.29.18 — November 29, 2026
+
+### Rewritten file: the real copy on disk decides
+
+- When two titles sharing a name had imported the same path (the Fan-Kai Dragon Ball Z Kaï, then the official one), the arrival date picked the wrong one: a rewrite keeps the first file's date. The title kept is now the one whose recorded size is the size of the file really on disk.
+
 ## v1.29.17 — November 29, 2026
 
 ### A file now belongs to one series only

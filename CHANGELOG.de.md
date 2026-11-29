@@ -1,3 +1,9 @@
+## v1.29.18 — 29. November 2026
+
+### Überschriebene Datei: die echte Kopie auf der Festplatte entscheidet
+
+- Hatten zwei gleichnamige Titel denselben Pfad importiert (Dragon Ball Z Kaï von Fan-Kai, dann der offizielle), wählte das Ankunftsdatum den falschen: Ein Überschreiben behält das Datum der ersten Datei. Behalten wird jetzt der Titel, dessen gespeicherte Größe der Größe der tatsächlich vorhandenen Datei entspricht.
+
 ## v1.29.17 — 29. November 2026
 
 ### Eine Datei gehört nur noch zu einer Serie

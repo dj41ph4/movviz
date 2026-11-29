@@ -9,8 +9,13 @@ import { episodeStatus } from "./releaseSchedule";
  * other show's files as « available » episodes they never had.
  *
  * The owner is decided from what Movviz itself knows, never from a title:
- *   1. the series Movviz imported the file into — the latest import when
- *      several did, since that is the copy actually on disk at that path;
+ *   0. only the holders whose recorded size is the size of the file really
+ *      on disk: an import that rewrote the path (the official Dragon Ball Z
+ *      Kaï over the Fan-Kai one, same folder) leaves the other record with
+ *      a size that no longer exists. The date can't tell: a rewrite keeps
+ *      the first arrival date;
+ *   1. among them, the series Movviz imported the file into — the latest
+ *      import when several did;
  *   2. otherwise the single series Plex linked the file to.
  * No owner (two Plex links, two imports at the same instant) → untouched.
  */
@@ -28,7 +33,10 @@ export type SharedFileFix = { seriesId: string; seasonNumber: number; episodeNum
 
 type Holder = { series: LibrarySeries; ep: LibraryEpisode };
 
-function ownerOf(holders: Holder[]): string | null {
+function ownerOf(all: Holder[], diskSize?: (path: string) => number | null): string | null {
+  const size = diskSize ? diskSize(all[0].ep.file!.diskPath || all[0].ep.file!.path) : null;
+  const sized = size != null ? all.filter((h) => h.ep.file?.size === size) : [];
+  const holders = sized.length > 0 ? sized : all;
   const imported = holders.filter((h) => h.ep.lastImportedInfoHash);
   if (imported.length > 0) {
     const latest = Math.max(...imported.map((h) => h.ep.file?.addedAt ?? 0));
@@ -39,7 +47,7 @@ function ownerOf(holders: Holder[]): string | null {
   return plex.size === 1 ? [...plex][0] : null;
 }
 
-export function planSharedFileFixes(allSeries: readonly LibrarySeries[]): SharedFileFix[] {
+export function planSharedFileFixes(allSeries: readonly LibrarySeries[], diskSize?: (path: string) => number | null): SharedFileFix[] {
   const byPath = new Map<string, Holder[]>();
   for (const series of allSeries) {
     for (const season of series.seasons) {
@@ -55,7 +63,7 @@ export function planSharedFileFixes(allSeries: readonly LibrarySeries[]): Shared
   for (const holders of byPath.values()) {
     // Several episodes of ONE series on one file (double episode, combined file) is normal.
     if (new Set(holders.map((h) => h.series.id)).size < 2) continue;
-    const owner = ownerOf(holders);
+    const owner = ownerOf(holders, diskSize);
     if (!owner) continue;
     for (const h of holders) {
       if (h.series.id === owner) continue;
@@ -99,7 +107,9 @@ export function filesImportedElsewhere(allSeries: readonly LibrarySeries[], seri
 /** Applies planSharedFileFixes to the stored library. Returns the number of episodes detached. */
 export async function fixSharedEpisodeFiles(): Promise<number> {
   const { loadSeries, getSeries, updateSeries } = await import("./store");
-  const fixes = planSharedFileFixes(loadSeries());
+  const fs = await import("node:fs");
+  const diskSize = (p: string) => { try { return fs.statSync(p).size; } catch { return null; } };
+  const fixes = planSharedFileFixes(loadSeries(), diskSize);
   if (fixes.length === 0) return 0;
   const bySeries = new Map<string, SharedFileFix[]>();
   for (const f of fixes) bySeries.set(f.seriesId, [...(bySeries.get(f.seriesId) ?? []), f]);
