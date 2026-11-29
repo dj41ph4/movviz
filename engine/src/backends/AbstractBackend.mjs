@@ -7,6 +7,7 @@ import {
   parseRelease,
   buildContext,
   renderSegment,
+  splitPlexIdHint,
   VIDEO_EXT_RE,
 } from "../naming.mjs";
 import { WEB_CALLBACK_URL, ENGINE_TOKEN, TORRENT_CACHE_DIR } from "../config.mjs";
@@ -1299,7 +1300,9 @@ export class AbstractBackend {
         let dest;
         let stagedFor;
         if (this.cfg.category === "series") {
-          const seriesFolder = explicit?.presentation?.folder ?? renderSegment(naming.seriesFolder, ctx, naming.useDotsInsteadOfSpaces);
+          const { title: plainTitle, hint: plexIdHint } = splitPlexIdHint(ctx.title);
+          const fileCtx = plexIdHint ? { ...ctx, title: plainTitle } : ctx;
+          const seriesFolder = explicit?.presentation?.folder ?? renderSegment(naming.seriesFolder, fileCtx, naming.useDotsInsteadOfSpaces) + (plexIdHint && !naming.useDotsInsteadOfSpaces ? ` ${plexIdHint}` : "");
           // Specials always land in a literal "Specials" folder regardless of
           // the user's season-folder template — Plex specifically expects
           // "Specials" or "Season 00", and there's no real reason to let the
@@ -1318,12 +1321,12 @@ export class AbstractBackend {
           let fileName =
             info.episode == null
               ? path.basename(file.name)
-              : renderSegment(naming.episodeFile, ctx, naming.useDotsInsteadOfSpaces) + ext;
+              : renderSegment(naming.episodeFile, fileCtx, naming.useDotsInsteadOfSpaces) + ext;
           if (explicit) {
             const rendered = parseRelease(fileName);
             if (rendered.season !== info.season || rendered.episode !== info.episode || (rendered.episodeEnd ?? null) !== (info.episodeEnd ?? null)) {
               const range = explicit.placement.episodeEnd ? `-E${String(explicit.placement.episodeEnd).padStart(2, "0")}` : "";
-              fileName = renderSegment("{title} - S{season:00}E{episode:00}", ctx, naming.useDotsInsteadOfSpaces) + range + ext;
+              fileName = renderSegment("{title} - S{season:00}E{episode:00}", fileCtx, naming.useDotsInsteadOfSpaces) + range + ext;
             }
           }
           // Placement explicite (Bleach) : le chemin choisi par le moteur reste celui de la bibliothèque, on garde « (n) ».

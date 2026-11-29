@@ -1,3 +1,9 @@
+## v1.29.17 — 29 novembre 2026
+
+### Un file appartiene ormai a una sola serie
+
+- Plex aveva preso la cartella «Dragon Ball GT FAN-CUT» per il vero Dragon Ball GT: i 5 episodi della versione fan risultavano disponibili sulla scheda ufficiale. 384 file erano contati da due schede insieme (Spider-Noir e Spider-Man, Dark e Dark Matter, Doctor Who…). Ogni file torna ora da solo alla sua vera serie — quella in cui Movviz l'ha importato, altrimenti quella che Plex riconosce — dopo ogni importazione, ogni sincronizzazione Plex e ogni aggiornamento quotidiano, anche senza Plex; l'altra scheda lo lascia senza avviare download. Plex non può più collegare un file importato per un'altra serie. Le nuove cartelle di una versione fan e di due serie omonime portano il loro identificativo («Dragon Ball GT FAN-CUT {tmdb-…}», «Titolo (2009) {tmdb-61709}»): Plex non le confonde più e due omonimi non scrivono più nella stessa cartella.
+
 ## v1.29.16 — 29 novembre 2026
 
 ### Niente più episodi fantasma «mancanti»

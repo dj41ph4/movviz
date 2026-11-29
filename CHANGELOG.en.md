@@ -1,3 +1,9 @@
+## v1.29.17 — November 29, 2026
+
+### A file now belongs to one series only
+
+- Plex took the « Dragon Ball GT FAN-CUT » folder for the real Dragon Ball GT: the fan version's 5 episodes showed as available on the official title. 384 files were counted by two titles at once (Spider-Noir and Spider-Man, Dark and Dark Matter, Doctor Who…). Each file now goes back to its real series on its own — the one Movviz imported it into, otherwise the one Plex recognizes — after every import, every Plex sync and every daily update, Plex or not; the other title lets go of it without starting a download. Plex can no longer link a file imported for another series. New folders of a fan version and of two series sharing a title carry their id (« Dragon Ball GT FAN-CUT {tmdb-…} », « Title (2009) {tmdb-61709} »): Plex no longer mixes them up, and two homonyms no longer write into the same folder.
+
 ## v1.29.16 — November 29, 2026
 
 ### No more ghost "missing" episode

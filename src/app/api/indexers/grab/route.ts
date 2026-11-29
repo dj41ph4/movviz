@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { engineSeriesTitle } from "@/lib/library/seriesFolderTitle";
 import { ENGINE_BASE, engineHeaders } from "@/lib/engine/server";
 import { buildGrabPayload } from "@/lib/indexers/grabPayload";
 import { decodeLibraryRef, encodeLibraryRef } from "@/lib/library/types";
@@ -208,7 +209,7 @@ export async function POST(req: NextRequest) {
         ...resolved,
         category,
         libraryRef,
-        title: body.title ?? null,
+        title: category === "series" ? await engineSeriesTitle(libraryRef, body.title ?? null) : body.title ?? null,
         year: body.year ?? null,
         episodeTarget: single,
         episodeTargets: multiple,

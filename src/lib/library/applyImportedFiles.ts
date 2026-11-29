@@ -722,6 +722,10 @@ export async function applyImportedFiles(ref: LibraryImportRef, files: ImportedF
       const { relocateAnthologyFiles } = await import("@/lib/library/anthology");
       if (await relocateAnthologyFiles(ref.seriesId).catch(() => 0)) refreshLoose("tv");
       if (result.ok) await repairCombinedEpisodesUnderLock(ref.seriesId);
+      // A file this import just wrote may still be held by a homonym series
+      // (same folder name): it lets go now, not at the next sync. After the
+      // lock, since it updates other series too.
+      if (result.ok) setTimeout(() => { void import("@/lib/library/sharedEpisodeFiles").then((m) => m.fixSharedEpisodeFiles()).catch(() => 0); }, 0);
     }
     return result;
   });

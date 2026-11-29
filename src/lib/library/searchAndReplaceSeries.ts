@@ -1,4 +1,5 @@
 import { getSeries, loadSeries, updateSeries } from "@/lib/library/store";
+import { engineSeriesTitle } from "@/lib/library/seriesFolderTitle";
 import { trackJobProgress } from "@/lib/jobs/cancelScope";
 import { DEFAULT_QUALITY_PROFILES } from "@/lib/library/qualityProfiles";
 import { encodeLibraryRef, type LibrarySeries } from "@/lib/library/types";
@@ -333,7 +334,7 @@ export async function grabEpisodeUpgradeCandidate(seriesId: string, seasonNumber
         ...payload,
         category: "series",
         libraryRef,
-        title: series.title,
+        title: await engineSeriesTitle(libraryRef, series.title),
         episodeTarget: planned.targets ? planned.single : withFanVersionTarget(libraryRef, planned.single),
       }),
       signal: AbortSignal.timeout(ENGINE_TIMEOUT_MS),

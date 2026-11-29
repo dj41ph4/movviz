@@ -27,6 +27,7 @@ import { yieldToUser, yieldToEventLoop } from "@/lib/priority/userActivity";
 import { runBackground } from "@/lib/priority/lane";
 import { registerMarkerCandidate } from "./markerSync";
 import { loadTrash } from "@/lib/library/trashStore";
+import { fixSharedEpisodeFiles, filesImportedElsewhere, physicalSuffixKey } from "@/lib/library/sharedEpisodeFiles";
 import path from "node:path";
 
 /**
@@ -198,6 +199,7 @@ async function runSync(cfg: PlexServerConfig, adminToken: string, force: boolean
   // info populated until a full reconcile runs.
   await backfillMissingMediaInfo(cfg, adminToken);
   await applyPendingPlexOrdering(cfg, adminToken);
+  await fixSharedEpisodeFiles().catch(() => 0);
 
   saveSyncState({ moviesLastSyncedAt: runStartedAt, seriesLastSyncedAt: runStartedAt });
   return { moviesAdded, moviesMatched, seriesAdded, seriesMatched };
@@ -888,7 +890,12 @@ async function syncShowSection(cfg: PlexServerConfig, token: string, section: Pl
 
     // Bleach keeps its own normalized coordinates; every other show is
     // linked by file first (see matchPlexEpisodesToLibrary).
-    const linked = bleach ? null : matchPlexEpisodesToLibrary(existing.seasons, episodes, loadPathMappings());
+    // Plex can take a folder for another show (« Dragon Ball GT FAN-CUT » read
+    // as the official Dragon Ball GT): a file Movviz imported into another
+    // series is never linked here, whatever show Plex files it under.
+    const elsewhere = bleach ? null : filesImportedElsewhere(loadSeries(), existing.id);
+    const ownEpisodes = elsewhere && elsewhere.size > 0 ? episodes.filter((pe) => !pe.file?.path || !elsewhere.has(physicalSuffixKey(pe.file.path))) : episodes;
+    const linked = bleach ? null : matchPlexEpisodesToLibrary(existing.seasons, ownEpisodes, loadPathMappings());
     const plexFor = (seasonNumber: number, episodeNumber: number) => linked
       ? linked.get(`${seasonNumber}-${episodeNumber}`)
       : episodes.find((pe) => pe.seasonNumber === seasonNumber && pe.episodeNumber === episodeNumber);
@@ -1132,7 +1139,8 @@ export async function reconcileSeriesPlayback(
   if (needsPlex && cfg.hostname && cfg.adminToken && series.plexRatingKey) {
     const plexEpisodes = series.tmdbId === BLEACH_TMDB_ID ? (await cachedBleachPlexSnapshot(cfg, cfg.adminToken))?.items : await getShowEpisodes(cfg, series.plexRatingKey, cfg.adminToken);
     if (!plexEpisodes) return series;
-    const linked = series.tmdbId === BLEACH_TMDB_ID ? null : matchPlexEpisodesToLibrary(seasons, plexEpisodes, loadPathMappings());
+    const elsewhere = filesImportedElsewhere(loadSeries(), series.id);
+    const linked = series.tmdbId === BLEACH_TMDB_ID ? null : matchPlexEpisodesToLibrary(seasons, plexEpisodes.filter((pe) => !pe.file?.path || !elsewhere.has(physicalSuffixKey(pe.file.path))), loadPathMappings());
     seasons = seasons.map((season) => ({
       ...season,
       episodes: season.episodes.map((ep) => {

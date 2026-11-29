@@ -1,3 +1,9 @@
+## v1.29.17 — 29 november 2026
+
+### Een bestand hoort nu bij één serie
+
+- Plex zag de map ‘Dragon Ball GT FAN-CUT’ aan voor de echte Dragon Ball GT: de 5 afleveringen van de fanversie stonden als beschikbaar op de officiële titel. 384 bestanden werden zo door twee titels tegelijk geteld (Spider-Noir en Spider-Man, Dark en Dark Matter, Doctor Who…). Elk bestand gaat nu vanzelf terug naar zijn echte serie — die waarin Movviz het importeerde, anders die welke Plex herkent — na elke import, elke Plex-synchronisatie en elke dagelijkse update, ook zonder Plex; de andere titel laat het los zonder een download te starten. Plex kan geen bestand meer koppelen dat voor een andere serie is geïmporteerd. Nieuwe mappen van een fanversie en van twee series met dezelfde naam dragen hun id (‘Dragon Ball GT FAN-CUT {tmdb-…}’, ‘Titel (2009) {tmdb-61709}’): Plex haalt ze niet meer door elkaar, en twee naamgenoten schrijven niet meer in dezelfde map.
+
 ## v1.29.16 — 29 november 2026
 
 ### Geen spookaflevering meer die ‘ontbreekt’

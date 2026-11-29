@@ -115,6 +115,9 @@ export async function syncSeriesEpisodes(): Promise<{ checked: number; updated: 
     if (outcome === "skip") skipped++;
     else if (typeof outcome === "number") { updated++; episodesAdded += outcome; }
   }
+  // Also runs without Plex: a file held by two series goes back to its owner.
+  const { fixSharedEpisodeFiles } = await import("@/lib/library/sharedEpisodeFiles");
+  await fixSharedEpisodeFiles().catch(() => 0);
   return { checked, updated, episodesAdded, skipped };
 }
 

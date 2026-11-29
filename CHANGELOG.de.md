@@ -1,3 +1,9 @@
+## v1.29.17 — 29. November 2026
+
+### Eine Datei gehört nur noch zu einer Serie
+
+- Plex hielt den Ordner „Dragon Ball GT FAN-CUT“ für das echte Dragon Ball GT: Die 5 Folgen der Fan-Version erschienen auf dem offiziellen Titel als verfügbar. 384 Dateien wurden so von zwei Titeln gleichzeitig gezählt (Spider-Noir und Spider-Man, Dark und Dark Matter, Doctor Who…). Jede Datei geht jetzt von selbst an ihre echte Serie zurück — die, in die Movviz sie importiert hat, sonst die, die Plex erkennt — nach jedem Import, jeder Plex-Synchronisierung und jeder täglichen Aktualisierung, auch ohne Plex; der andere Titel gibt sie frei, ohne einen Download zu starten. Plex kann keine Datei mehr verknüpfen, die für eine andere Serie importiert wurde. Neue Ordner einer Fan-Version und zweier gleichnamiger Serien tragen ihre Kennung („Dragon Ball GT FAN-CUT {tmdb-…}“, „Titel (2009) {tmdb-61709}“): Plex verwechselt sie nicht mehr, und zwei gleichnamige Serien schreiben nicht mehr in denselben Ordner.
+
 ## v1.29.16 — 29. November 2026
 
 ### Keine „fehlende“ Geisterfolge mehr

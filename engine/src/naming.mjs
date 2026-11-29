@@ -138,6 +138,19 @@ export function parseRelease(rawName) {
   };
 }
 
+/**
+ * Plex reads an id written at the end of a show folder, « Title (2009) {tmdb-61709} »,
+ * and matches that show instead of guessing from the name (it took the
+ * « Dragon Ball GT FAN-CUT » folder for the official Dragon Ball GT). The web
+ * appends it to the title it sends; it belongs to the folder only, never to
+ * the file names.
+ */
+const PLEX_ID_HINT_RE = /\s*\{(?:tmdb|tvdb|imdb)-[^{}]+\}\s*$/i;
+export function splitPlexIdHint(title) {
+  const m = typeof title === "string" ? title.match(PLEX_ID_HINT_RE) : null;
+  return m ? { title: title.slice(0, m.index), hint: m[0].trim() } : { title, hint: null };
+}
+
 export function buildContext(info) {
   const quality = [info.source, info.resolution].filter(Boolean).join(" ");
   return { ...info, quality };

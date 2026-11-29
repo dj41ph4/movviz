@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { engineSeriesTitle } from "@/lib/library/seriesFolderTitle";
 import { trackJobProgress } from "@/lib/jobs/cancelScope";
 import path from "node:path";
 import { isFankaiId } from "@/lib/metadata/fankaiWikitext";
@@ -1033,7 +1034,7 @@ async function sendToEngine(
     const res = await fetch(`${ENGINE_BASE}/torrents`, {
       method: "POST",
       headers: engineHeaders({ "content-type": "application/json" }),
-      body: JSON.stringify({ ...payload, category, libraryRef, title, episodeTarget: single, episodeTargets: multiple, rejectMissingSeriesPack, autoPackReleaseTitle: rejectMissingSeriesPack ? release.title : undefined }),
+      body: JSON.stringify({ ...payload, category, libraryRef, title: await engineSeriesTitle(libraryRef, title), episodeTarget: single, episodeTargets: multiple, rejectMissingSeriesPack, autoPackReleaseTitle: rejectMissingSeriesPack ? release.title : undefined }),
       signal: AbortSignal.timeout(ENGINE_TIMEOUT_MS),
     });
     const torrent = await res.json();
