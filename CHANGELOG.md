@@ -1,3 +1,9 @@
+## v1.29.16 — 29 novembre 2026
+
+### Plus d'épisode fantôme « manquant »
+
+- Une entrée qu'aucune source ne connaît (« Épisode 98 » en saison 1 de Dragon Ball Z Kai, après 26 épisodes) restait affichée comme manquante et empêchait toute mise à jour de la série. La mise à jour quotidienne des épisodes retire désormais seule ces entrées quand TMDb ne les connaît pas, qu'elles n'ont ni date ni vrai titre et aucun fichier ; une entrée qui porte un fichier n'est jamais retirée.
+
 ## v1.29.15 — 29 novembre 2026
 
 ### Packs partiels : plus d'épisode bloqué à 99 % ni importé tronqué

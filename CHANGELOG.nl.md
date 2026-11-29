@@ -1,3 +1,9 @@
+## v1.29.16 — 29 november 2026
+
+### Geen spookaflevering meer die ‘ontbreekt’
+
+- Een item dat geen enkele bron kent (‘Aflevering 98’ in seizoen 1 van Dragon Ball Z Kai, na 26 afleveringen) bleef als ontbrekend zichtbaar en blokkeerde elke update van de serie. De dagelijkse afleveringsupdate verwijdert zulke items nu zelf als TMDb ze niet kent en ze geen datum, echte titel of bestand hebben; een item met een bestand wordt nooit verwijderd.
+
 ## v1.29.15 — 29 november 2026
 
 ### Gedeeltelijke packs: geen aflevering meer die op 99 % blijft hangen of ingekort wordt geïmporteerd

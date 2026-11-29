@@ -61,3 +61,21 @@ test("nothing changes when the library already matches TMDb", () => {
   );
   assert.equal(result?.changed, false);
 });
+
+test("entrée parasite absente de TMDb (Dragon Ball Z Kai S1E98) : retirée, la série se synchronise", () => {
+  const s1 = (extra: Record<string, unknown> = {}) => series([{ seasonNumber: 1, name: "Saison 1", monitored: true, episodes: [
+    ep(1, { seasonNumber: 1 }), ep(2, { seasonNumber: 1 }),
+    ep(98, { seasonNumber: 1, title: "Épisode 98", airDate: null, status: "missing", file: null, ...extra }),
+  ] }]);
+  const tmdb = [{ seasonNumber: 1, name: "Saison 1", episodeCount: 2, airDate: null, posterPath: null, episodes: [tmdbEp(1, 1, "2009-04-05", "Le début du combat"), tmdbEp(1, 2, "2009-04-12", "Goku, ton frère")] }];
+  const result = mergeSeasons(s1(), tmdb);
+  assert.ok(result, "la série n'est plus bloquée");
+  assert.equal(result.changed, true);
+  assert.deepEqual(result.seasons[0].episodes.map((e) => e.episodeNumber), [1, 2]);
+  // Une entrée qui porte un fichier ou un téléchargement n'est jamais retirée (comportement inchangé).
+  assert.equal(mergeSeasons(s1({ file }), tmdb), null);
+  assert.equal(mergeSeasons(s1({ activeInfoHash: "abc", status: "downloading" }), tmdb), null);
+  // Un vrai titre ou une date : ce n'est pas un parasite.
+  assert.equal(mergeSeasons(s1({ title: "Le Monde retrouve la paix" }), tmdb), null);
+  assert.equal(mergeSeasons(s1({ airDate: "2011-03-27" }), tmdb), null);
+});

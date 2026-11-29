@@ -1,3 +1,9 @@
+## v1.29.16 — 29 novembre 2026
+
+### Niente più episodi fantasma «mancanti»
+
+- Una voce che nessuna fonte conosce («Episodio 98» nella stagione 1 di Dragon Ball Z Kai, dopo 26 episodi) restava indicata come mancante e bloccava ogni aggiornamento della serie. L'aggiornamento quotidiano degli episodi ora rimuove da solo queste voci quando TMDb non le conosce e non hanno data, titolo vero né file; una voce con un file non viene mai rimossa.
+
 ## v1.29.15 — 29 novembre 2026
 
 ### Pack parziali: nessun episodio bloccato al 99 % o importato troncato

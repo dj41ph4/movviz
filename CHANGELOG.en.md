@@ -1,3 +1,9 @@
+## v1.29.16 — November 29, 2026
+
+### No more ghost "missing" episode
+
+- An entry no source knows ("Episode 98" in Dragon Ball Z Kai season 1, after 26 episodes) kept showing as missing and blocked every update of the series. The daily episode update now removes such entries on its own when TMDb does not know them and they have no date, no real title and no file; an entry holding a file is never removed.
+
 ## v1.29.15 — November 29, 2026
 
 ### Partial packs: no more episode stuck at 99% or imported truncated

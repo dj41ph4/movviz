@@ -133,9 +133,33 @@ export async function repairLongCutSeasons(): Promise<number> {
   return repaired;
 }
 
+/**
+ * Entrée parasite : absente de la saison TMDb, sans date, au titre générique (« Épisode 98 »),
+ * sans fichier ni téléchargement. Elle ne vient d'aucune source fiable (Dragon Ball Z Kai :
+ * S1E98 après une saison 1 de 26 épisodes), apparaît « manquante » partout et bloquait la
+ * synchronisation de toute la série. Une entrée qui porte un fichier n'est jamais retirée ici.
+ */
+export function isStrayEpisode(ep: LibraryEpisode, tmdbNumbers: Set<number>): boolean {
+  return !tmdbNumbers.has(ep.episodeNumber) && !ep.airDate && isPlaceholderEpisodeTitle(ep.title) &&
+    !ep.file && !ep.activeInfoHash && ep.status !== "downloading" && ep.status !== "searching";
+}
+
 /** Returns null when the library structure is incompatible with TMDb's. */
 export function mergeSeasons(series: LibrarySeries, tmdbSeasons: MetaSeason[], opts?: { partial?: boolean }): { seasons: LibrarySeason[]; changed: boolean; added: number } | null {
   const tmdbByNumber = new Map(tmdbSeasons.map((s) => [s.seasonNumber, s] as const));
+  let strayRemoved = false;
+  series = {
+    ...series,
+    seasons: series.seasons.map((ls) => {
+      const ts = tmdbByNumber.get(ls.seasonNumber);
+      if (!ts) return ls;
+      const tmdbNumbers = new Set(ts.episodes.map((e) => e.episodeNumber));
+      const episodes = ls.episodes.filter((e) => !isStrayEpisode(e, tmdbNumbers));
+      if (episodes.length === ls.episodes.length) return ls;
+      strayRemoved = true;
+      return { ...ls, episodes };
+    }),
+  };
   for (const ls of series.seasons) {
     const ts = tmdbByNumber.get(ls.seasonNumber);
     if (!ts) {
@@ -147,7 +171,7 @@ export function mergeSeasons(series: LibrarySeries, tmdbSeasons: MetaSeason[], o
     if (ls.episodes.some((e) => !tmdbNumbers.has(e.episodeNumber))) return null;
   }
 
-  let changed = false;
+  let changed = strayRemoved;
   let added = 0;
   const seasons: LibrarySeason[] = series.seasons.map((ls) => {
     const ts = tmdbByNumber.get(ls.seasonNumber);

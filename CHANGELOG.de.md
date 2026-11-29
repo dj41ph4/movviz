@@ -1,3 +1,9 @@
+## v1.29.16 — 29. November 2026
+
+### Keine „fehlende“ Geisterfolge mehr
+
+- Ein Eintrag, den keine Quelle kennt („Folge 98“ in Staffel 1 von Dragon Ball Z Kai, nach 26 Folgen), wurde weiter als fehlend angezeigt und blockierte jede Aktualisierung der Serie. Die tägliche Folgenaktualisierung entfernt solche Einträge jetzt selbst, wenn TMDb sie nicht kennt und sie weder Datum noch echten Titel noch Datei haben; ein Eintrag mit Datei wird nie entfernt.
+
 ## v1.29.15 — 29. November 2026
 
 ### Teilpakete: keine Folge mehr bei 99 % hängend oder abgeschnitten importiert
