@@ -1,3 +1,9 @@
+## v1.29.21 — 30 novembre 2026
+
+### Rinominare una serie di una sola stagione non la annida più nella vecchia cartella
+
+- Per una serie con tutti gli episodi in una sola stagione, la rinomina scambiava la cartella «Stagione 1» per quella della serie e creava la nuova cartella dentro la vecchia: Plex continuava a leggere il vecchio nome. Ora la cartella viene sostituita al livello giusto, e una cartella già annidata così torna al suo posto alla rinomina successiva.
+
 ## v1.29.20 — 30 novembre 2026
 
 ### Rinominare una versione fan la separa anche in Plex

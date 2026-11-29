@@ -120,3 +120,19 @@ test("the rename gives a fan version its Plex id, never an official series", asy
   assert.equal(fanVersionFolderSuffix({ tmdbId: 1908270467 }), " {tmdb-1908270467}");
   assert.equal(fanVersionFolderSuffix({ tmdbId: 12697 }), "", "official Dragon Ball GT keeps its folder and its Plex watch state");
 });
+
+test("renaming a one-season series replaces its folder instead of nesting into it", async () => {
+  const path = (await import("node:path")).posix;
+  const { renameSeriesRoots } = await import("../src/lib/library/renameExec.ts");
+  const eps = [1, 2, 3].map((n) => `/data/série/Dragon Ball GT FAN-CUT/Saison 1/Dragon Ball GT FAN-CUT - S01E0${n}.mkv`);
+  assert.deepEqual(renameSeriesRoots(path, eps, "Dragon Ball GT FAN-CUT {tmdb-1908270467}"), { seriesRoot: "/data/série/Dragon Ball GT FAN-CUT", base: "/data/série" });
+  // The nested layout the old rename left (2026-11-30) climbs back to the library level.
+  const nested = eps.map((e) => e.replace("FAN-CUT/Saison", "FAN-CUT/Dragon Ball GT FAN-CUT {tmdb-1908270467}/Saison"));
+  assert.equal(renameSeriesRoots(path, nested, "Dragon Ball GT FAN-CUT {tmdb-1908270467}").base, "/data/série");
+  // Several seasons: unchanged behaviour.
+  const multi = ["/data/série/Dark/Saison 1/Dark - S01E01.mkv", "/data/série/Dark/Saison 2/Dark - S02E01.mkv"];
+  assert.deepEqual(renameSeriesRoots(path, multi, "Dark"), { seriesRoot: "/data/série/Dark", base: "/data/série" });
+  // A flat show folder whose name starts like a season word is never climbed out of.
+  const flat = ["/data/série/Series of Unfortunate Events/ep1.mkv", "/data/série/Series of Unfortunate Events/ep2.mkv"];
+  assert.deepEqual(renameSeriesRoots(path, flat, "Les Désastreuses Aventures"), { seriesRoot: "/data/série/Series of Unfortunate Events", base: "/data/série" });
+});

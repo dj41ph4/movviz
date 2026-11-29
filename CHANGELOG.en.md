@@ -1,3 +1,9 @@
+## v1.29.21 — November 30, 2026
+
+### Renaming a one-season series no longer nests it inside its old folder
+
+- For a series whose episodes all sit in one season, renaming took the « Season 1 » folder for the series folder and created the new folder inside the old one: Plex kept reading the old name. The folder is now replaced at the right level, and a folder already nested that way goes back to its place on the next rename.
+
 ## v1.29.20 — November 30, 2026
 
 ### Renaming a fan version also separates it in Plex

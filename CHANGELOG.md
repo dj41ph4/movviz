@@ -1,3 +1,9 @@
+## v1.29.21 — 30 novembre 2026
+
+### Renommer une série d'une seule saison ne l'imbrique plus dans son ancien dossier
+
+- Pour une série dont tous les épisodes sont dans une seule saison, le renommage prenait le dossier « Saison 1 » pour celui de la série et créait le nouveau dossier à l'intérieur de l'ancien : Plex continuait de lire l'ancien nom. Le dossier est désormais remplacé au bon niveau, et un dossier déjà imbriqué de cette façon revient à sa place au renommage suivant.
+
 ## v1.29.20 — 30 novembre 2026
 
 ### Renommer une version fan la sépare aussi dans Plex

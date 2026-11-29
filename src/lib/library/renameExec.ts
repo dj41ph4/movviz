@@ -308,6 +308,33 @@ async function renameMovie(id: string, language: string, log: LogFn): Promise<Re
 
 // ---- series ----
 
+// A pure season label only: a flat « Series of… » show folder must never be
+// taken for a season, or the library root would become its series folder.
+const SEASON_FOLDER_RE = /^(?:(?:saison|season|staffel|stagione|seizoen|temporada)\s*\d{1,3}|specials?|s\d{1,2})$/i;
+const PLEX_ID_HINT_RE = /\s*\{(?:tmdb|tvdb|imdb)-[^{}]+\}\s*$/i;
+
+/**
+ * Where a series lives and the folder its renamed folder goes into.
+ * A one-season series has every episode in one folder: that folder is its
+ * season, not the series — taking it for the series nested the renamed
+ * folder inside the old one (« Dragon Ball GT FAN-CUT/Dragon Ball GT FAN-CUT
+ * {tmdb-…}/Saison 1 », 2026-11-30), and Plex kept reading the outer name.
+ * A base still named after this series (that nested layout) is climbed out
+ * of, so renaming again puts the folder back at the library level.
+ */
+export function renameSeriesRoots(p: typeof import("node:path").posix, episodePaths: string[], expectedFolder: string): { seriesRoot: string; base: string } {
+  const epParents = episodePaths.map((path) => p.dirname(path));
+  let seriesRoot = new Set(epParents).size === 1 ? epParents[0] : p.dirname(epParents[0]);
+  for (const parent of epParents) {
+    while (!parent.startsWith(seriesRoot)) seriesRoot = p.dirname(seriesRoot);
+  }
+  if (new Set(epParents).size === 1 && SEASON_FOLDER_RE.test(p.basename(seriesRoot))) seriesRoot = p.dirname(seriesRoot);
+  const plain = expectedFolder.replace(PLEX_ID_HINT_RE, "");
+  let base = p.dirname(seriesRoot);
+  while ([plain, expectedFolder].includes(p.basename(base)) && p.dirname(base) !== base) base = p.dirname(base);
+  return { seriesRoot, base };
+}
+
 async function renameSeries(id: string, language: string, log: LogFn): Promise<RenameResult> {
   const list = loadSeries();
   const series = list.find((s) => s.id === id);
@@ -340,14 +367,9 @@ async function renameSeries(id: string, language: string, log: LogFn): Promise<R
   // dirname(dirname(...)) to climb too high (into the parent of all shows)
   // and sweepResidualFolder would then move every show into one folder.
   const allEpisodePaths = series.seasons.flatMap(s => s.episodes).filter(e => e.file?.diskPath ?? e.file?.path).map(e => (e.file!.diskPath ?? e.file!.path)!);
-  const epParents = allEpisodePaths.map(path => p.dirname(path));
-  let seriesRoot = new Set(epParents).size === 1 ? epParents[0] : p.dirname(epParents[0]);
-  for (const parent of epParents) {
-    while (!parent.startsWith(seriesRoot)) seriesRoot = p.dirname(seriesRoot);
-  }
   // NEVER allow the series root to be at the same level as the rename target's parent —
   // that would mean sweeping an entire library folder into a single show.
-  const base = p.dirname(seriesRoot);
+  const { seriesRoot, base } = renameSeriesRoots(p, allEpisodePaths, expectedFolder);
   // SAFETY: if the common ancestor is at the filesystem root level,
   // we cannot safely determine the series folder — sweepResidualFolder
   // would risk moving the entire parent directory. Skip sweeping but

@@ -1,3 +1,9 @@
+## v1.29.21 — 30. November 2026
+
+### Umbenennen einer Serie mit nur einer Staffel verschachtelt sie nicht mehr im alten Ordner
+
+- Bei einer Serie, deren Folgen alle in einer Staffel liegen, hielt das Umbenennen den Ordner „Staffel 1“ für den Serienordner und legte den neuen Ordner im alten an: Plex las weiter den alten Namen. Der Ordner wird jetzt auf der richtigen Ebene ersetzt, und ein bereits so verschachtelter Ordner kehrt beim nächsten Umbenennen an seinen Platz zurück.
+
 ## v1.29.20 — 30. November 2026
 
 ### Umbenennen trennt eine Fan-Version auch in Plex

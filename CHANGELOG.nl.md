@@ -1,3 +1,9 @@
+## v1.29.21 — 30 november 2026
+
+### Een serie met één seizoen hernoemen nest haar niet meer in de oude map
+
+- Bij een serie waarvan alle afleveringen in één seizoen staan, zag het hernoemen de map ‘Seizoen 1’ aan voor de seriemap en maakte de nieuwe map binnen de oude: Plex bleef de oude naam lezen. De map wordt nu op het juiste niveau vervangen, en een map die al zo genest is, keert bij de volgende hernoeming terug naar haar plaats.
+
 ## v1.29.20 — 30 november 2026
 
 ### Hernoemen scheidt een fanversie ook in Plex
