@@ -59,14 +59,13 @@ jobs:
           echo "MOVVIZ_SPK_BROWSER_DIR=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
       - name: Download FFmpeg runtime for DSM
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [[ '${{ matrix.arch }}' == x86_64 ]]; then ffarch=linux64; else ffarch=linuxarm64; fi
-          archive="ffmpeg-n9.0-latest-${ffarch}-lgpl-9.0.tar.xz"
-          curl --fail --location --show-error --retry 4 --retry-all-errors --connect-timeout 30 --max-time 600 \
-            "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/${archive}" -o "$RUNNER_TEMP/ffmpeg.tar.xz"
-          mkdir -p "$RUNNER_TEMP/ffmpeg-runtime"
-          tar -xJf "$RUNNER_TEMP/ffmpeg.tar.xz" -C "$RUNNER_TEMP/ffmpeg-runtime" --strip-components=2 --wildcards '*/bin/ffmpeg' '*/bin/ffprobe'
+          # Newest FFmpeg 9.x LGPL, name looked up in the release (packaging/ffmpeg/fetch-ffmpeg.sh).
+          sh packaging/ffmpeg/fetch-ffmpeg.sh "$ffarch" "$RUNNER_TEMP/ffmpeg-runtime"
           "$RUNNER_TEMP/ffmpeg-runtime/ffmpeg" -version > "$RUNNER_TEMP/ffmpeg-version.txt"
           "$RUNNER_TEMP/ffmpeg-runtime/ffprobe" -version > "$RUNNER_TEMP/ffprobe-version.txt"
           head -n 1 "$RUNNER_TEMP/ffmpeg-version.txt" "$RUNNER_TEMP/ffprobe-version.txt"

@@ -1,3 +1,9 @@
+## v1.29.19 — November 29, 2026
+
+### Synology and Windows packages published again
+
+- Versions 1.29.17 and 1.29.18 had no Synology package and no Windows installer: the FFmpeg provider replaced its 9.0 build with 9.1 and moved, and the hard-coded file name no longer existed. Both builds now look up the newest FFmpeg 9.x themselves.
+
 ## v1.29.18 — November 29, 2026
 
 ### Rewritten file: the real copy on disk decides

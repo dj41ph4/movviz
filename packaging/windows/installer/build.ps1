@@ -121,8 +121,15 @@ Step "Staging FFmpeg media runtime"
 $ffmpegRuntimeDir = Join-Path $stage "runtime\ffmpeg"
 New-Item -ItemType Directory -Force $ffmpegRuntimeDir | Out-Null
 $ffmpegZip = Join-Path $stage ".tools\ffmpeg.zip"
-$ffmpegUrl = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-lgpl-9.0.zip"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+# BtbN renames its pinned builds on every FFmpeg point release (n9.0 → n9.1
+# vanished on 2026-11-29 and every release build failed on a 404): the newest
+# 9.x LGPL archive is read from the release itself, never typed here.
+$ffmpegRelease = Invoke-RestMethod -Uri "https://api.github.com/repos/FFmpeg-Builds/FFmpeg-Builds/releases/tags/latest" -Headers @{ "User-Agent" = "movviz-build" }
+$ffmpegAsset = $ffmpegRelease.assets | Where-Object { $_.name -match '^ffmpeg-n9\.\d+-latest-win64-lgpl-9\.\d+\.zip$' } | Sort-Object { [version]($_.name -replace '^ffmpeg-n(9\.\d+)-.*$', '$1') } | Select-Object -Last 1
+if (-not $ffmpegAsset) { throw "No FFmpeg 9.x win64 LGPL build in the FFmpeg-Builds latest release" }
+$ffmpegUrl = $ffmpegAsset.browser_download_url
+Write-Host "  FFmpeg: $($ffmpegAsset.name)"
 $ffmpegExtract = Join-Path $stage ".tools\ffmpeg-extract"
 $ffmpegReady = $false
 for ($attempt = 1; $attempt -le 4; $attempt++) {
