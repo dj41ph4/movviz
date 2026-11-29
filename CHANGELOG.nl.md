@@ -1,3 +1,9 @@
+## v1.29.14 — 29 november 2026
+
+### Complete packs met titels: elke aflevering vindt haar plek
+
+- In een pack waarvan de bestanden de titel tussen aanhalingstekens dragen (‘Dragon Ball Z Kaï 159 VF ''Tiens Bon Kakarot !…'' … BluRay1080p ! 2015’), verborgen de seriesnaam, het nummer en de technische staart de titel: de engine viel terug op getallen in de naam en zette ‘Le Combat Contre C-18’ als S1E18, en de meeste bestanden werden niet eens gedownload. Nu wordt alleen de titel tussen aanhalingstekens vergeleken, en afleveringen die maar in één versie bestaan (167 Japanse bestanden voor 159 TMDb-afleveringen) verschuiven hun buren niet meer: bij Dragon Ball Z Kai zijn alle 158 afleveringen van de pagina op volgorde gevuld, de 9 extra afleveringen blijven buiten beschouwing.
+
 ## v1.29.13 — 29 november 2026
 
 ### Dragon Ball Z Kai: de officiële complete serie blijft op haar eigen pagina

@@ -12,6 +12,8 @@ const STOPWORDS = new Set([
   "le", "la", "les", "l", "un", "une", "de", "du", "des", "d", "the", "a", "an", "of", "et", "and", "und", "en", "au", "aux", "a",
 ]);
 const VIDEO_EXT_RE = /\.(mkv|mp4|avi|m4v|mov|wmv|ts|m2ts|webm)$/i;
+// Mots trop courants pour départager deux titres proches (étape 4 seulement).
+const TIE_STOPWORDS = new Set(["pour", "avec", "dans", "plus", "sont", "nous", "vous", "tout", "tous", "toute", "cette", "from", "with", "your", "this", "that", "über", "sein", "deux", "trois"]);
 
 /** Titre normalisé d'un nom de fichier ou d'un titre d'épisode : sans numéro de tête,
  *  sans extension, sans accents ni ponctuation, partie (1re partie, (1), part 1) extraite. */
@@ -35,6 +37,18 @@ export function normalizeEpisodeTitle(raw) {
   const tokens = s.split(" ").filter(Boolean);
   const significant = tokens.filter((t) => !STOPWORDS.has(t));
   return { base: tokens.join(" "), tokens: significant.length ? significant : tokens, part };
+}
+
+/** Le titre d'épisode qu'un nom de fichier met entre guillemets, sinon le nom entier.
+ *  « Dragon Ball Z Kaï 159 VF ''Tiens Bon Kakarot ! …'' ... BluRay1080p ! 2015.mkv » : comparé
+ *  en entier, le nom de la série, le numéro et la fin technique noyaient le titre et moins de
+ *  60 % du pack était reconnu — le repli par numéro rangeait alors « Le Combat Contre C-18 »
+ *  en S1E18 (confirmé sur l'intégrale C411, 2026-11-29). Un guillemet fermant manquant
+ *  (« … ''Survivre Dans La Nature.mkv ») va jusqu'au bout du nom. */
+export function fileEpisodeTitleSource(name) {
+  const s = String(name ?? "").replace(VIDEO_EXT_RE, "");
+  const quoted = s.match(/(?:''|"|«)\s*(.+?)\s*(?:''|"|»|$)/);
+  return quoted && /[a-z]{3}/i.test(quoted[1]) ? quoted[1] : s;
 }
 
 function bigrams(s) {
@@ -65,7 +79,9 @@ function similarity(a, b) {
 const partsCompatible = (a, b) => a.part == null || b.part == null || a.part === b.part;
 
 function fileNumber(name) {
-  const m = String(name ?? "").match(/^\s*(\d{1,4})\b/);
+  const s = String(name ?? "");
+  // En tête (« 002 Le Chat… »), sinon juste avant le titre entre guillemets (« … Kaï 159 VF ''Titre'' »).
+  const m = s.match(/^\s*(\d{1,4})\b/) ?? s.match(/\b(\d{1,4})\b[^'"«\d]*(?:''|"|«)/);
   return m ? Number(m[1]) : null;
 }
 
@@ -84,7 +100,7 @@ export function assignFilesByTitle(files, targets, isCandidate) {
   const candidates = files.filter((f) => VIDEO_EXT_RE.test(f.name) && isCandidate(f));
   if (candidates.length === 0) return null;
 
-  const fileInfo = new Map(candidates.map((f) => [f, normalizeEpisodeTitle(f.name)]));
+  const fileInfo = new Map(candidates.map((f) => [f, normalizeEpisodeTitle(fileEpisodeTitleSource(f.name))]));
   const targetInfo = new Map(titled.map((t) => [t, normalizeEpisodeTitle(t.title)]));
   const assigned = new Map(); // file → target
   const usedTargets = new Set();
@@ -148,9 +164,11 @@ export function assignFilesByTitle(files, targets, isCandidate) {
   // 4. Restes : titres traduits différemment (« Amour de Glace » / « Amour on ice »). Le décalage
   //    entre le numéro du fichier et le rang de l'épisode est constant autour d'un épisode isolé :
   //    on s'en sert uniquement quand les deux voisins appariés s'accordent, jamais autrement.
-  {
-    const ordered = [...titled].sort((x, y) => x.season - y.season || x.episode - y.episode);
-    const ordinal = new Map(ordered.map((t, i) => [t, i]));
+  //    Plusieurs passes : un épisode placé ici devient le voisin d'un autre (fin de série).
+  const ordered = [...titled].sort((x, y) => x.season - y.season || x.episode - y.episode);
+  const ordinal = new Map(ordered.map((t, i) => [t, i]));
+  for (let pass = 0, placed = -1; pass < 4 && placed !== assigned.size; pass++) {
+    placed = assigned.size;
     const offsets = new Map(); // ordinal → numéro du fichier − ordinal
     for (const [f, t] of assigned) {
       const n = fileNumber(f.name);
@@ -164,12 +182,37 @@ export function assignFilesByTitle(files, targets, isCandidate) {
       const after = sortedOrdinals.find((o) => o > k);
       const offBefore = before != null ? offsets.get(before) : undefined;
       const offAfter = after != null ? offsets.get(after) : undefined;
-      if (offBefore != null && offAfter != null && offBefore !== offAfter) continue;
-      const offset = offBefore ?? offAfter;
-      if (offset == null) continue;
-      const wanted = k + offset;
-      const f = candidates.find((c) => !assigned.has(c) && fileNumber(c.name) === wanted && partsCompatible(fileInfo.get(c), targetInfo.get(t)));
-      if (f) pair(f, t);
+      if (offBefore == null && offAfter == null) continue;
+      if (offBefore != null && offAfter != null && offBefore === offAfter) {
+        const wanted = k + offBefore;
+        const f = candidates.find((c) => !assigned.has(c) && fileNumber(c.name) === wanted && partsCompatible(fileInfo.get(c), targetInfo.get(t)));
+        if (f) pair(f, t);
+        continue;
+      }
+      // Voisins en désaccord (épisodes en plus entre eux : version japonaise de Dragon Ball Z
+      // Kai, 167 fichiers pour 159 épisodes TMDb) ou un seul voisin (fin de série) : le décalage
+      // n'est plus sûr. Parmi les quelques fichiers possibles, seul un titre nettement plus
+      // proche que les autres décide ; sinon rien — « La Paix Est Revenue » (165, absent de TMDb)
+      // prenait la place de « Et 10 ans plus tard » (166).
+      const lo = Math.min(offBefore ?? offAfter, offAfter ?? offBefore);
+      const hi = Math.max(offBefore ?? offAfter, offAfter ?? offBefore) + (offBefore == null || offAfter == null ? 3 : 0);
+      const pool = candidates
+        .filter((c) => !assigned.has(c) && partsCompatible(fileInfo.get(c), targetInfo.get(t)))
+        .filter((c) => { const n = fileNumber(c.name); return n != null && n >= k + lo && n <= k + hi; })
+        .map((c) => ({ c, score: similarity(fileInfo.get(c), targetInfo.get(t)) }))
+        .sort((a, b) => b.score - a.score);
+      if (!pool.length || pool[0].score < 0.3) continue;
+      if (pool.length === 1 || pool[0].score - pool[1].score >= 0.1) { pair(pool[0].c, t); continue; }
+      if (offBefore == null || offAfter == null) continue; // fenêtre large : jamais de départage
+      // Scores trop proches (deux traductions : « Goku, Notre Héros ! La Défaite De Boo » /
+      // « Goku est le plus fort d'entre nous !! Boo est anéanti ») : départage par les mots
+      // significatifs partagés, seulement si un fichier en partage strictement plus que les autres.
+      const close = pool.filter((p) => pool[0].score - p.score < 0.1);
+      const words = (info) => new Set(info.tokens.filter((w) => w.length >= 4 && !TIE_STOPWORDS.has(w)));
+      const wanted = words(targetInfo.get(t));
+      const shared = close.map((p) => ({ ...p, n: [...words(fileInfo.get(p.c))].filter((w) => wanted.has(w)).length }))
+        .sort((a, b) => b.n - a.n);
+      if (shared[0].n >= 1 && shared[0].n > (shared[1]?.n ?? 0) && shared[0].score >= 0.3) pair(shared[0].c, t);
     }
   }
 

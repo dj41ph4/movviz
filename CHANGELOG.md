@@ -1,3 +1,9 @@
+## v1.29.14 — 29 novembre 2026
+
+### Intégrales à titres : chaque épisode trouve sa place
+
+- Dans un pack dont les fichiers portent le titre entre guillemets (« Dragon Ball Z Kaï 159 VF ''Tiens Bon Kakarot !…'' … BluRay1080p ! 2015 »), le nom de la série, le numéro et la fin technique cachaient le titre : le moteur se rabattait sur les nombres du nom et rangeait « Le Combat Contre C-18 » en S1E18, et la plupart des fichiers n'étaient même pas téléchargés. Seul le titre entre guillemets est désormais comparé, et les épisodes présents dans une seule version (167 fichiers japonais pour 159 épisodes TMDb) ne décalent plus leurs voisins : sur l'intégrale Dragon Ball Z Kai, les 158 épisodes de la fiche sont remplis dans l'ordre, les 9 épisodes en plus restent de côté.
+
 ## v1.29.13 — 29 novembre 2026
 
 ### Dragon Ball Z Kai : l'intégrale officielle reste sur sa fiche

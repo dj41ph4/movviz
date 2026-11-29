@@ -1,3 +1,9 @@
+## v1.29.14 — November 29, 2026
+
+### Title-named complete packs: every episode finds its place
+
+- In a pack whose files carry the title in quotes ("Dragon Ball Z Kaï 159 VF ''Tiens Bon Kakarot !…'' … BluRay1080p ! 2015"), the show name, number and technical tail hid the title: the engine fell back to numbers in the name and filed "Le Combat Contre C-18" as S1E18, and most files were not even downloaded. Only the quoted title is now compared, and episodes that exist in a single version (167 Japanese files for 159 TMDb episodes) no longer shift their neighbours: on the Dragon Ball Z Kai complete series, all 158 episodes of the page are filled in order, the 9 extra episodes are left aside.
+
 ## v1.29.13 — November 29, 2026
 
 ### Dragon Ball Z Kai: the official complete series stays on its own page

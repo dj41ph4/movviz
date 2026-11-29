@@ -1,3 +1,9 @@
+## v1.29.14 — 29. November 2026
+
+### Gesamtausgaben mit Titeln: jede Folge findet ihren Platz
+
+- In einem Paket, dessen Dateien den Titel in Anführungszeichen tragen („Dragon Ball Z Kaï 159 VF ''Tiens Bon Kakarot !…'' … BluRay1080p ! 2015“), verdeckten Serienname, Nummer und technischer Anhang den Titel: Die Engine griff auf Zahlen im Namen zurück und legte „Le Combat Contre C-18“ als S1E18 ab, die meisten Dateien wurden nicht einmal geladen. Jetzt wird nur der Titel in Anführungszeichen verglichen, und Folgen, die es nur in einer Fassung gibt (167 japanische Dateien für 159 TMDb-Folgen), verschieben ihre Nachbarn nicht mehr: Bei Dragon Ball Z Kai sind alle 158 Folgen der Seite in der richtigen Reihenfolge belegt, die 9 zusätzlichen Folgen bleiben außen vor.
+
 ## v1.29.13 — 29. November 2026
 
 ### Dragon Ball Z Kai: die offizielle Gesamtausgabe bleibt auf ihrer Seite
