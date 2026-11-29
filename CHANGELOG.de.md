@@ -1,3 +1,9 @@
+## v1.29.13 — 29. November 2026
+
+### Dragon Ball Z Kai: die offizielle Gesamtausgabe bleibt auf ihrer Seite
+
+- Ein Release, das auf der Seite einer offiziellen Serie mit demselben Namen wie eine Fan-Kai-Version gewählt wurde („Dragon Ball Z Kai“, Toei 2009), wurde immer der Fan-Version zugeordnet: die Blu-ray-Gesamtausgabe mit 159 Folgen landete bei einer Version mit 3 Teilen. Auf der offiziellen Seite gewählt, bleibt es nun dort; eine echte Fan-Version behält ihre Zuordnung.
+
 ## v1.29.12 — 29. November 2026
 
 ### Android: kein schwarzer Bildschirm mehr bei MKVs mit Spuren am Dateiende

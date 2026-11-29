@@ -1,6 +1,25 @@
-import { matchFankaiRelease } from "@/lib/metadata/fankai";
+import { matchFankaiRelease, type FankaiEntry } from "@/lib/metadata/fankai";
+import { isFankaiId } from "@/lib/metadata/fankaiWikitext";
+import { fanReleaseName, normalizeTitle } from "@/lib/library/matching";
 import { getSeriesByTmdbId } from "@/lib/library/store";
 import type { LibraryRef, LibrarySeries } from "@/lib/library/types";
+
+/**
+ * A fan version can bear the exact name of an official series: the Fan-Kai
+ * « Dragon Ball Z Kaï » and Toei's « Dragon Ball Z Kai » (2009). A release
+ * picked from that official series' own fiche is the official one — relinking
+ * it to the fan fiche sent a 159-episode Blu-ray intégrale to a 3-part fan
+ * version (confirmed live, 2026-11-29).
+ */
+export function isOfficialHomonym(
+  current: Pick<LibrarySeries, "tmdbId" | "title" | "originalTitle" | "aliases"> | null,
+  entry: Pick<FankaiEntry, "title" | "aliases">,
+): boolean {
+  if (!current || isFankaiId(current.tmdbId)) return false;
+  const fanNames = new Set([entry.title, ...entry.aliases].map((n) => normalizeTitle(fanReleaseName(n))).filter(Boolean));
+  return [current.title, current.originalTitle ?? "", ...(current.aliases ?? [])]
+    .some((n) => !!n && fanNames.has(normalizeTitle(n)));
+}
 
 /**
  * A release picked in an indexer search that is a Fan-Kai version (« Death
@@ -21,6 +40,7 @@ export async function linkFankaiRelease(
   const match = matchFankaiRelease(releaseTitle);
   if (!match) return null;
   const { entry, part } = match;
+  if (isOfficialHomonym(current, entry)) return null;
   let series = getSeriesByTmdbId(entry.id);
   if (!series) {
     const { addSeriesToLibrary } = await import("@/lib/library/autoGrabSeries");
