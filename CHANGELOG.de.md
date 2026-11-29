@@ -1,3 +1,9 @@
+## v1.29.12 — 29. November 2026
+
+### Android: kein schwarzer Bildschirm mehr bei MKVs mit Spuren am Dateiende
+
+- Manche MKVs (z. B. „Le Meilleur Pâtissier“ S15E01, mit ffmpeg gemuxt) geben ihre Spuren erst ganz am Ende der Datei an, nach dem Video. Plex und der Browser finden sie; der Android-Player nicht, er lief auf einem stummen schwarzen Bild. Der Server erkennt solche Dateien jetzt an ihrem Anfang, und die Android-TV- und Mobil-Apps spielen sie über den lokalen Remux ab, ohne Video oder kompatiblen Ton neu zu kodieren. Kommt ein anderer Titel ganz ohne lesbare Spur, wechselt der Player selbst auf denselben Remux, statt schwarz zu bleiben.
+
 ## v1.29.10 — 28. November 2026
 
 ### Serien: eine Folge mit Datum im Namen wird nicht mehr verworfen

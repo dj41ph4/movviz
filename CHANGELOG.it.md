@@ -1,3 +1,9 @@
+## v1.29.12 — 29 novembre 2026
+
+### Android: niente più schermo nero sugli MKV con le tracce scritte in fondo al file
+
+- Alcuni MKV (es. «Le Meilleur Pâtissier» S15E01, creato con ffmpeg) dichiarano le tracce alla fine del file, dopo il video. Plex e il browser le trovano; il lettore Android no e andava avanti su uno schermo nero e muto. Ora il server riconosce questi file leggendone l’inizio, e le app Android TV e mobile li riproducono tramite il remux locale, senza ricodificare né il video né un audio compatibile. Se un altro titolo arriva senza alcuna traccia leggibile, il lettore passa da solo allo stesso remux invece di restare nero.
+
 ## v1.29.10 — 28 novembre 2026
 
 ### Serie: un episodio con la data nel nome non viene più scartato

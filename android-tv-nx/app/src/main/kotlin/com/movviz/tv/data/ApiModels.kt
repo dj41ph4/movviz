@@ -811,6 +811,8 @@ data class LocalPlaybackInfoDto(
     val audioCodec: String? = null,
     val localRemuxAvailable: Boolean = false,
     val durationMs: Long? = null,
+    // MKV aux pistes après les données : la lecture directe Media3 y est muette et noire.
+    val containerNeedsRemux: Boolean = false,
 )
 
 @JsonClass(generateAdapter = true)

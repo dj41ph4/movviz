@@ -1,3 +1,9 @@
+## v1.29.12 — November 29, 2026
+
+### Android: no more black screen on MKVs with their tracks written at the end
+
+- Some MKVs (e.g. "Le Meilleur Pâtissier" S15E01, muxed by ffmpeg) declare their tracks at the very end of the file, after the video. Plex and the browser find them; the Android player did not and ran on a silent black screen. The server now spots these files by reading their start, and the Android TV and mobile apps play them through the local remux, without re-encoding the video or a compatible audio track. If another title comes with no readable track at all, the player switches to that same remux on its own instead of staying black.
+
 ## v1.29.10 — November 28, 2026
 
 ### Series: an episode dated in its name is no longer rejected

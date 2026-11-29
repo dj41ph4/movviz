@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/guard";
 import { resolveMoviePlayback } from "@/lib/playback/sourceResolver";
 import { getLocalStreamInfo } from "@/lib/playback/localStreamInfo";
+import { mkvNeedsRemuxForLinearDemuxer } from "@/lib/playback/mkvLayout";
 import { getMovie } from "@/lib/library/store";
 
 export const dynamic = "force-dynamic";
@@ -31,5 +32,8 @@ export async function GET(req: NextRequest, context: Ctx) {
     plexRatingKey: resolved.value.plexRatingKey,
     size,
     ...streamInfo,
+    // MKV aux pistes écrites après les données : illisible en lecture directe
+    // par Media3 (écran noir), les clients Android passent par le remux.
+    containerNeedsRemux: await mkvNeedsRemuxForLinearDemuxer(resolved.value.path),
   }, { headers: { "cache-control": "private, no-store" } });
 }

@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth/guard";
 import { resolveEpisodePlayback } from "@/lib/playback/sourceResolver";
 import { isFfprobeEnabled } from "@/lib/settings/ffprobe";
 import { getLocalStreamInfo } from "@/lib/playback/localStreamInfo";
+import { mkvNeedsRemuxForLinearDemuxer } from "@/lib/playback/mkvLayout";
 import { getSeries } from "@/lib/library/store";
 
 export const dynamic = "force-dynamic";
@@ -46,5 +47,8 @@ export async function GET(req: NextRequest, context: Ctx) {
     // Markers are looked up under the Plex rating key and the Movviz id
     // (`seriesId:sXeY`), merged across sources.
     ...streamInfo,
+    // MKV aux pistes écrites après les données : illisible en lecture directe
+    // par Media3 (écran noir), les clients Android passent par le remux.
+    containerNeedsRemux: await mkvNeedsRemuxForLinearDemuxer(resolved.value.path),
   }, { headers: { "cache-control": "private, no-store" } });
 }

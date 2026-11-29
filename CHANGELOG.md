@@ -1,3 +1,9 @@
+## v1.29.12 — 29 novembre 2026
+
+### Android : plus d'écran noir sur les MKV aux pistes écrites en fin de fichier
+
+- Certains MKV (ex. « Le Meilleur Pâtissier » S15E01, muxé par ffmpeg) déclarent leurs pistes à la toute fin du fichier, après la vidéo. Plex et le navigateur les retrouvent ; le lecteur Android ne les voyait pas et avançait sur un écran noir sans son. Le serveur repère désormais ces fichiers en lisant leur début, et les apps Android TV et mobile les lisent par le remux local, sans ré-encoder ni la vidéo ni un son compatible. Si un autre titre arrive sans aucune piste lisible, le lecteur bascule de lui-même sur ce même remux au lieu de rester noir.
+
 ## v1.29.10 — 28 novembre 2026
 
 ### Séries : un épisode daté dans son nom n'est plus écarté

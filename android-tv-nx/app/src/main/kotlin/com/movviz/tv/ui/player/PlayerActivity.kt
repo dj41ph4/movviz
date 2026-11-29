@@ -983,8 +983,13 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         val videoDecodable = videoMime == null || hasPlatformVideoDecoder(videoMime)
         val audioDecodable = audioMime == null || hasPlatformAudioDecoder(audioMime)
         // La route ffmpeg passe par la clé Plex : un épisode local n'y a droit que s'il en a une.
-        level1FfmpegAvailable = info?.ffmpegAvailable == true || (localInfo?.ffmpegAvailable == true && localInfo.plexRatingKey != null) || localPlan != null
-        level1RemuxKey = if (localPlan == null) null
+        // MKV aux pistes écrites après les données (signalé par le serveur) : Media3
+        // n'y trouve aucune piste et lit un écran noir muet. Le remux ffmpeg lit le
+        // fichier local et copie vidéo ET audio compatible, sans rien ré-encoder.
+        val containerRemux = localInfo?.containerNeedsRemux == true &&
+            (localInfo.ffmpegAvailable || localInfo.localRemuxAvailable)
+        level1FfmpegAvailable = info?.ffmpegAvailable == true || (localInfo?.ffmpegAvailable == true && localInfo.plexRatingKey != null) || localPlan != null || containerRemux
+        level1RemuxKey = if (localPlan == null && !containerRemux) null
             else if (localEpisode) "${current.localKey}:s${current.seasonNumber}e${current.episodeNumber}"
             else current.localKey
         remuxDurationMs = knownDuration ?: localInfo?.durationMs ?: 0L
@@ -994,6 +999,7 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
             // pour un titre sans liaison Plex (le seul chemin qui le serve).
             planned && !videoDecodable -> if (!current.ratingKey.all { it.isDigit() } && level1FfmpegAvailable) 3 else 2
             planned && !audioDecodable -> 1
+            containerRemux -> 1
             else -> 0
         }
         // Sonde visible : la décision (et la raison) est dans le logcat pour
@@ -1078,6 +1084,20 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                     // La durée n'est plus stockée à la racine : PlayerProgressBar
                     // la lit directement depuis le player (voir NOTE PERF).
                     hasRenderedFrame = true
+                    // Filet de sécurité : lecture directe « prête » sans aucune piste
+                    // vidéo ni audio (conteneur que Media3 ne sait pas lire, ex. MKV aux
+                    // pistes en fin de fichier lu via Plex) → remux ffmpeg (copie vidéo)
+                    // au lieu d'un écran noir qui avance en silence. Une seule fois.
+                    val tracks = exoPlayer.currentTracks
+                    if (fallbackLevel == 0 && level1FfmpegAvailable &&
+                        !tracks.containsType(C.TRACK_TYPE_VIDEO) && !tracks.containsType(C.TRACK_TYPE_AUDIO)) {
+                        fallbackLevel = 1
+                        val resumePos = timelinePos()
+                        val item = queue[currentIndex]
+                        Log.i(TAG, "Aucune piste lisible en direct pour ${item.ratingKey} : remux ffmpeg à ${resumePos}ms")
+                        fallbackNotice = "Compatibilité optimisée…"
+                        load(item, resumePos, level = 1, autoplay = exoPlayer.playWhenReady)
+                    }
                 }
                 if (state == Player.STATE_ENDED) {
                     // currentIndex (état Compose) est lu ici à chaud plutôt
