@@ -158,6 +158,64 @@ export function filesImportedElsewhere(allSeries: readonly LibrarySeries[], seri
   return out;
 }
 
+export type OverflowAdoption = { seriesId: string; seasonNumber: number; episodeNumber: number; path: string; size: number; template: NonNullable<LibraryEpisode["file"]> };
+
+const OVERFLOW_FILE_RE = /S(\d{1,2})E(\d{1,3})\.(?:mkv|mp4|avi|m4v|ts)$/i;
+
+/**
+ * A season folder numbered past the season's end: « Dragon Ball/Saison 1 »
+ * holds S01E14…S01E26 while TMDb's season 1 has 13 episodes — the older
+ * numbering, where they are the 14th…26th episodes, i.e. TMDb's S2E01–13. Such
+ * a file is the next episode in absolute order. Adopted only when the whole
+ * season is present in that one folder, the file is held by nobody and the
+ * episode it lands on, in a later season, has no file.
+ */
+export function planOverflowAdoptions(
+  allSeries: readonly LibrarySeries[],
+  listDir: (dir: string) => readonly string[],
+  fileSize: (path: string) => number | null,
+): OverflowAdoption[] {
+  const held = new Set<string>();
+  for (const s of allSeries) for (const se of s.seasons) for (const e of se.episodes) if (e.file?.path) held.add(samePathKey(e.file.path));
+  const out: OverflowAdoption[] = [];
+  for (const series of allSeries) {
+    if (anthologyFor(series.tmdbId)) continue;
+    const seasons = series.seasons.filter((s) => s.seasonNumber > 0).sort((a, b) => a.seasonNumber - b.seasonNumber)
+      .map((s) => ({ ...s, episodes: [...s.episodes].sort((a, b) => a.episodeNumber - b.episodeNumber) }));
+    const absolute = seasons.flatMap((s) => s.episodes);
+    if (!absolute.some((e) => !e.file)) continue;
+    let offset = 0;
+    for (const season of seasons) {
+      const count = season.episodes.length;
+      const start = offset;
+      offset += count;
+      if (count === 0 || season.episodes.some((e) => !e.file?.path)) continue;
+      const dirs = new Set(season.episodes.map((e) => e.file!.path.replace(/\\/g, "/").replace(/\/[^/]*$/, "")));
+      if (dirs.size !== 1) continue;
+      if (!absolute.slice(start + count).some((e) => !e.file)) continue;
+      const dir = [...dirs][0];
+      const overflow = listDir(dir)
+        .map((name) => ({ name, m: name.match(OVERFLOW_FILE_RE) }))
+        .filter(({ m }) => m && Number(m[1]) === season.seasonNumber && Number(m[2]) > count)
+        .sort((a, b) => Number(a.m![2]) - Number(b.m![2]));
+      // A run that carries on straight from the season's end (14, 15, 16…), never a stray number.
+      if (!overflow.length || overflow.some(({ m }, i) => Number(m![2]) !== count + 1 + i)) continue;
+      for (const { name, m } of overflow) {
+        if (!m) continue;
+        const path = `${dir}/${name}`;
+        if (held.has(samePathKey(path))) continue;
+        const target = absolute[start + Number(m[2]) - 1];
+        if (!target || target.seasonNumber <= season.seasonNumber || target.file) continue;
+        const size = fileSize(path);
+        if (size == null) continue;
+        out.push({ seriesId: series.id, seasonNumber: target.seasonNumber, episodeNumber: target.episodeNumber, path, size, template: season.episodes[0].file! });
+        held.add(samePathKey(path));
+      }
+    }
+  }
+  return out;
+}
+
 /** Applies planSharedFileFixes to the stored library. Returns the number of episodes detached. */
 export async function fixSharedEpisodeFiles(): Promise<number> {
   const { loadSeries, getSeries, updateSeries } = await import("./store");
@@ -165,7 +223,7 @@ export async function fixSharedEpisodeFiles(): Promise<number> {
   const diskSize = (p: string) => { try { return fs.statSync(p).size; } catch { return null; } };
   const all = loadSeries();
   const fixes = [...planSharedFileFixes(all, diskSize), ...planForeignFolderFixes(all)];
-  if (fixes.length === 0) return 0;
+  if (fixes.length === 0) return adoptOverflowFiles();
   const bySeries = new Map<string, SharedFileFix[]>();
   for (const f of fixes) bySeries.set(f.seriesId, [...(bySeries.get(f.seriesId) ?? []), f]);
   let detached = 0;
@@ -189,5 +247,38 @@ export async function fixSharedEpisodeFiles(): Promise<number> {
     const owner = getSeries(list[0].ownerSeriesId);
     recordSearchLog("info", "library.shared_file", `${series.title} : ${n} épisode(s) rendaient les fichiers de « ${owner?.title ?? list[0].ownerSeriesId} » — liens retirés`);
   }
-  return detached;
+  return detached + await adoptOverflowFiles();
+}
+
+/** Applies planOverflowAdoptions. Returns the number of episodes that got their file. */
+async function adoptOverflowFiles(): Promise<number> {
+  const { loadSeries, getSeries, updateSeries } = await import("./store");
+  const fs = await import("node:fs");
+  const adoptions = planOverflowAdoptions(
+    loadSeries(),
+    (dir) => { try { return fs.readdirSync(dir); } catch { return []; } },
+    (p) => { try { const st = fs.statSync(p); return st.isFile() ? st.size : null; } catch { return null; } },
+  );
+  if (adoptions.length === 0) return 0;
+  const { recordSearchLog } = await import("@/lib/diagnostic/searchLog");
+  let adopted = 0;
+  for (const a of adoptions) {
+    const series = getSeries(a.seriesId);
+    if (!series) continue;
+    let done = false;
+    const seasons = series.seasons.map((season) => season.seasonNumber !== a.seasonNumber ? season : {
+      ...season,
+      episodes: season.episodes.map((ep) => {
+        if (ep.episodeNumber !== a.episodeNumber || ep.file) return ep;
+        done = true;
+        return { ...ep, status: "available" as const, monitored: true, activeInfoHash: null, plexRatingKey: null, playbackSource: null,
+          file: { ...a.template, path: a.path, diskPath: undefined, size: a.size, addedAt: Date.now() } };
+      }),
+    });
+    if (!done) continue;
+    updateSeries(series.id, { seasons });
+    adopted++;
+    recordSearchLog("info", "library.overflow_file", `${series.title} S${a.seasonNumber}E${a.episodeNumber} : « ${a.path.split("/").pop()} » (numérotation d'origine) rattaché`);
+  }
+  return adopted;
 }

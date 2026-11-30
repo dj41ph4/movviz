@@ -1,3 +1,9 @@
+## v1.29.25 — 30. November 2026
+
+### Eine nach alter Zählung abgelegte Folge findet ihren Platz wieder
+
+- Der Ordner „Dragon Ball/Saison 1“ enthielt S01E14 bis S01E26, während Staffel 1 bei TMDb nach 13 Folgen endet: Es sind die Folgen 14 bis 26, also S02E01 bis S02E13 in der TMDb-Zählung. Diese Dateien waren mit nichts verknüpft. Eine Datei, die eine vollständige Staffel so fortsetzt, im eigenen Ordner und ohne Lücke in der Zählung, wird jetzt der nächsten Folge in absoluter Reihenfolge zugeordnet, wenn diese fehlt und kein anderer Titel die Datei hält.
+
 ## v1.29.24 — 30. November 2026
 
 ### Eine lange Suche löscht keinen Download mehr, der während ihres Laufs gestartet wurde

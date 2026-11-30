@@ -1,3 +1,9 @@
+## v1.29.25 — 30 november 2026
+
+### Een aflevering volgens de oude nummering vindt haar plaats terug
+
+- De map ‘Dragon Ball/Saison 1’ bevatte S01E14 tot S01E26, terwijl seizoen 1 bij TMDb na 13 afleveringen stopt: het zijn de afleveringen 14 tot 26, dus S02E01 tot S02E13 in de TMDb-nummering. Deze bestanden waren nergens aan gekoppeld. Een bestand dat een volledig seizoen zo voortzet, in de eigen map en zonder gat in de nummering, wordt nu aan de volgende aflevering in absolute volgorde gekoppeld, als die ontbreekt en geen andere titel het bestand houdt.
+
 ## v1.29.24 — 30 november 2026
 
 ### Een lange zoekopdracht wist geen download meer die tijdens het zoeken is gestart

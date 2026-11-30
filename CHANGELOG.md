@@ -1,3 +1,9 @@
+## v1.29.25 — 30 novembre 2026
+
+### Un épisode rangé selon l'ancienne numérotation retrouve sa place
+
+- Le dossier « Dragon Ball/Saison 1 » contenait S01E14 à S01E26, alors que la saison 1 de TMDb s'arrête à 13 épisodes : ce sont les épisodes 14 à 26, c'est-à-dire S02E01 à S02E13 dans la numérotation de TMDb. Ces fichiers n'étaient rattachés à rien. Un fichier qui prolonge ainsi une saison complète, dans son propre dossier et sans trou dans la numérotation, est désormais rattaché à l'épisode suivant dans l'ordre absolu, s'il est manquant et si aucune autre fiche ne tient ce fichier.
+
 ## v1.29.24 — 30 novembre 2026
 
 ### Une longue recherche n'efface plus un téléchargement lancé pendant qu'elle tourne
