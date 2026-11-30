@@ -146,6 +146,38 @@ export function parseRelease(rawName) {
  * the file names.
  */
 const PLEX_ID_HINT_RE = /\s*\{(?:tmdb|tvdb|imdb)-[^{}]+\}\s*$/i;
+
+/**
+ * Numbers in a file name that are never an episode number: CRC, resolution,
+ * video codec, bit depth, audio codec and layout, year, version. Read as an
+ * episode, « x265.10bits » filed a five-episode compilation as episode 10
+ * (Dragon Ball Z FUSION S09, 2026-11-30).
+ */
+const TECHNICAL_NUMBER_RE = /\[[0-9a-f]{8}\]|\b(?:2160|1440|1080|720|576|480)[pi]\b|\b(?:x|h)[ .]?26[45]\b|\b(?:12|10|8)[ -]?bits?\b|(?<!\d)[257]\.[01](?!\d)|\b(?:e-?)?ac-?3\b|\bmp3\b|\b(?:19|20)\d{2}\b|\bv\d\b/gi;
+
+export function stripTechnicalNumbers(name) {
+  return String(name ?? "").replace(VIDEO_EXT_RE, "").replace(TECHNICAL_NUMBER_RE, " ");
+}
+
+/**
+ * A file holding three or more episodes in a row, « …FUSION.254-258… » : it is
+ * no single episode of the library, so no number in its name may place it.
+ * A two-episode file (« 01-02 ») keeps its former behaviour.
+ */
+export function isEpisodeRangeCompilation(name) {
+  const clean = stripTechnicalNumbers(name);
+  for (const m of clean.matchAll(/(?<![\p{L}\p{N}])(\d{1,4})-(\d{1,4})(?![\p{L}\p{N}])/gu)) {
+    const a = parseInt(m[1], 10), b = parseInt(m[2], 10);
+    if (a >= 1 && b - a >= 2 && b - a <= 50) return true;
+  }
+  return false;
+}
+
+/** Every number of a season-less file name that may be its episode number. */
+export function looseEpisodeNumbers(name) {
+  if (isEpisodeRangeCompilation(name)) return [];
+  return [...stripTechnicalNumbers(name).matchAll(/(\d+)/g)].map((m) => parseInt(m[1], 10));
+}
 export function splitPlexIdHint(title) {
   const m = typeof title === "string" ? title.match(PLEX_ID_HINT_RE) : null;
   return m ? { title: title.slice(0, m.index), hint: m[0].trim() } : { title, hint: null };

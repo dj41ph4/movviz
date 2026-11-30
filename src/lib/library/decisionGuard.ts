@@ -38,6 +38,36 @@ export function isBlockedForAutoGrab(
   return { blocked: !!matchedTerm, matchedTerm };
 }
 
+/**
+ * « FUSION » releases (JOYSTICK, Dragon Ball Z) glue five or six episodes into
+ * each file: no file is one episode of the library. Grabbed automatically on
+ * 2026-11-30, four packs (41 GB) placed nothing right and one compilation of
+ * episodes 254-258 landed as S09E10. Refused unless the series' own title
+ * carries the word.
+ */
+export function isEpisodeCompilationRelease(releaseTitle: string, seriesTitle: string): boolean {
+  const word = /(?<![\p{L}\p{N}])fusion(?![\p{L}\p{N}])/iu;
+  return word.test(releaseTitle) && !word.test(seriesTitle);
+}
+
+/** Automatic series grab: blocked words, plus episode compilations. */
+export function isBlockedForSeriesAutoGrab(
+  releaseTitle: string,
+  rules: ReleaseRules,
+  seriesTitle: string
+): { blocked: boolean; matchedTerm: string | null } {
+  if (!isUnrestricted() && isEpisodeCompilationRelease(releaseTitle, seriesTitle)) {
+    recordDecision({
+      refTitle: seriesTitle,
+      releaseTitle,
+      decision: "rejected",
+      reasons: [{ type: "episode_compilation", message: "Compilation : plusieurs épisodes fusionnés dans chaque fichier" }],
+    });
+    return { blocked: true, matchedTerm: "FUSION" };
+  }
+  return isBlockedForAutoGrab(releaseTitle, rules, seriesTitle);
+}
+
 /** Structured explanation of an automatic-grab decision — one candidate at a
  *  time. Only the two checks decisionGuard itself owns (release date via the
  *  caller-supplied `releasedYet`, and the blocked-word veto) are represented

@@ -1,3 +1,9 @@
+## v1.29.23 — 30 novembre 2026
+
+### Le compilation di più episodi non vengono più prese per un episodio
+
+- La ricerca automatica aveva preso per Dragon Ball Z quattro pacchetti «FUSION» (41 GB), in cui ogni file unisce cinque o sei episodi di fila. Uno di essi, gli episodi da 254 a 258, era stato archiviato come S09E10: il «10» di «10bits» era stato letto come numero di episodio. Le uscite FUSION sono ora rifiutate dalla ricerca automatica delle serie; un file che copre tre o più episodi non viene più assegnato a un solo episodio, e le indicazioni tecniche di un nome (risoluzione, codec, profondità, audio, anno) non vengono più lette come numero. Un file del genere già importato viene rimosso da solo, spostato nel cestino, e l'episodio viene cercato di nuovo.
+
 ## v1.29.22 — 30 novembre 2026
 
 ### Un episodio archiviato nella cartella di un'altra serie torna a lei

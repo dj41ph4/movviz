@@ -9,6 +9,9 @@ import {
   renderSegment,
   splitPlexIdHint,
   VIDEO_EXT_RE,
+  stripTechnicalNumbers,
+  isEpisodeRangeCompilation,
+  looseEpisodeNumbers,
 } from "../naming.mjs";
 import { WEB_CALLBACK_URL, ENGINE_TOKEN, TORRENT_CACHE_DIR } from "../config.mjs";
 import { fankaiPartNumber, targetsLookLikeFanVersion } from "../fankaiNames.mjs";
@@ -1706,10 +1709,8 @@ export class AbstractBackend {
   /** Episode number of a season-less file name, ignoring resolution, codec,
    * year, audio layout and release-group tokens. null when nothing credible. */
   _bareEpisodeNumber(name) {
-    const clean = name.replace(VIDEO_EXT_RE, "")
-      .replace(/\[[0-9a-f]{8}\]/gi, " ")
-      .replace(/\b(?:2160|1440|1080|720|576|480)[pi]\b/gi, " ")
-      .replace(/\b(?:x|h)[ .]?26[45]\b|\b(?:10|8)[ -]?bits?\b|\b(?:5|7)\.1\b|\b(?:19|20)\d{2}\b|\bv\d\b/gi, " ");
+    if (isEpisodeRangeCompilation(name)) return null;
+    const clean = stripTechnicalNumbers(name);
     const m = clean.match(/(?:^|[\s._\-\]\)#])(\d{1,3})(?=$|[\s._\-\[\(])/);
     return m ? parseInt(m[1], 10) : null;
   }
@@ -1783,20 +1784,13 @@ export class AbstractBackend {
       // that simply can't exist for this release shape, and fall back to the
       // same embedded-episode-number heuristic used below.
       if (pathSeason == null && info.season == null) {
-        const nums = [...f.name.replace(VIDEO_EXT_RE, "").matchAll(/(\d+)/g)];
-        for (const n of nums) {
-          if (parseInt(n[1], 10) === target.episode) return true;
-        }
-        return false;
+        return looseEpisodeNumbers(f.name).includes(target.episode);
       }
       if (pathSeason == null) return false;
       if (pathSeason !== target.season) return false;
       if (info.season == null && info.episode === target.episode) return true;
       if (info.season == null && info.episode == null) {
-        const nums = [...f.name.replace(VIDEO_EXT_RE, "").matchAll(/(\d+)/g)];
-        for (const n of nums) {
-          if (parseInt(n[1], 10) === target.episode) return true;
-        }
+        if (looseEpisodeNumbers(f.name).includes(target.episode)) return true;
       }
     }
     return false;

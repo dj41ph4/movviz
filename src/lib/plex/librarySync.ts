@@ -200,6 +200,7 @@ async function runSync(cfg: PlexServerConfig, adminToken: string, force: boolean
   await backfillMissingMediaInfo(cfg, adminToken);
   await applyPendingPlexOrdering(cfg, adminToken);
   await fixSharedEpisodeFiles().catch(() => 0);
+  void import("@/lib/library/compilationImports").then((m) => m.fixCompilationImports()).catch(() => 0);
 
   saveSyncState({ moviesLastSyncedAt: runStartedAt, seriesLastSyncedAt: runStartedAt });
   return { moviesAdded, moviesMatched, seriesAdded, seriesMatched };

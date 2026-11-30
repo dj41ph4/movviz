@@ -9,7 +9,7 @@ import { parseRelease } from "@/lib/naming/parser";
 import { releaseTitleMatches, seasonEpisodeMatches, seriesNeedsReleaseYear, seriesYearIsCompatible, releaseYearTarget, seriesSearchTitles } from "@/lib/library/matching";
 import { isFankaiId } from "@/lib/metadata/fankaiWikitext";
 import { withinSizeLimit, loadReleaseRules, normalizeCodec } from "@/lib/library/releaseRules";
-import { isBlockedForAutoGrab } from "@/lib/library/decisionGuard";
+import { isBlockedForSeriesAutoGrab } from "@/lib/library/decisionGuard";
 import { searchTv } from "@/lib/indexers/torznab";
 import { isRecentlyFailedRelease } from "@/lib/library/failedReleases";
 import { buildGrabPayload } from "@/lib/indexers/grabPayload";
@@ -78,7 +78,7 @@ function computeSafeEpisodeMatches(
     // Seulement s'il existe un homonyme : sinon l'année d'une release de série (année de la
     // saison ou de la première diffusion selon les groupes) ne doit jamais écarter une release légitime.
     .filter(({ parsed }) => series.tmdbId === BLEACH_TMDB_ID || !requireYear || seriesYearIsCompatible(parsed.year, releaseYearTarget(series), true))
-    .filter(({ release }) => !isBlockedForAutoGrab(release.title, rules, series.title).blocked)
+    .filter(({ release }) => !isBlockedForSeriesAutoGrab(release.title, rules, series.title).blocked)
     .filter(({ parsed }) => parsed.resolution && profile.allowedResolutions.includes(parsed.resolution))
     // Equal or better resolution only — a "replace" is never a downgrade in quality.
     .filter(({ parsed }) => rank(parsed.resolution) >= rank(currentResolution))

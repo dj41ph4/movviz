@@ -103,7 +103,7 @@ test("Gintama: season packs take priority over an available integral", () => {
       tvdbConfigured: () => false, specialsEnabled: () => false,
       searchFromCache: () => releases, loadIndexers: () => [], withoutRateLimited: items => items, countNewlyRateLimited: () => 0,
       loadReleaseRules: () => ({ sizePreference: 'balanced' }), withinSizeLimit: () => true,
-      compareBySizePreference: () => 0, isBlockedForAutoGrab: () => ({ blocked: false }),
+      compareBySizePreference: () => 0, isBlockedForAutoGrab: () => ({ blocked: false }), isBlockedForSeriesAutoGrab: () => ({ blocked: false }),
       isRecentlyFailedRelease: () => false,
       getReleaseMatchPool: () => ({ run: async ({ releases: raw, seasonNumber, episodeNumber, filterPack }) => {
         const survivors = raw.map((r, idx) => ({ idx, parsed: parseRelease(r.title) }))

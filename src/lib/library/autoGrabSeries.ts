@@ -25,7 +25,7 @@ import type { ReleaseInfo } from "@/lib/naming/types";
 import { looksLikeSeriesRelease, releaseTitleMatches, seriesNeedsReleaseYear, seriesYearIsCompatible, partPackInfo, pickSearchTitle, releaseYearTarget, seriesSearchTitles } from "@/lib/library/matching";
 import { getReleaseMatchPool } from "@/lib/workers/releaseMatchPool";
 import { withinSizeLimit, loadReleaseRules, compareBySizePreference, perceptualSizeBytes, type ReleaseRules } from "@/lib/library/releaseRules";
-import { isBlockedForAutoGrab } from "@/lib/library/decisionGuard";
+import { isBlockedForSeriesAutoGrab } from "@/lib/library/decisionGuard";
 import { isUnrestricted } from "@/lib/library/unrestricted";
 import { markManualGrab } from "@/lib/library/manualGrab";
 import { recordDecision } from "@/lib/library/decisionLog";
@@ -877,7 +877,7 @@ async function grabRelease(
   // Known homonyms require the exact debut year, including for yearless releases.
   const stepYear = step4.filter(({ parsed, release }) => series.tmdbId === BLEACH_TMDB_ID ? bleachReleaseYearCompatible(release.title, seasonNumber) : seriesYearIsCompatible(parsed.year, releaseYearTarget(series), requireYear));
   // Decision Guard: a blocked term is a hard veto here — no score, however high, can rescue a release an admin explicitly forbade.
-  const stepBlocked = stepYear.filter(({ release }) => !isBlockedForAutoGrab(release.title, rules, series.title).blocked);
+  const stepBlocked = stepYear.filter(({ release }) => !isBlockedForSeriesAutoGrab(release.title, rules, series.title).blocked);
   const step5 = stepBlocked.filter(({ parsed }) => !parsed.resolution || profile.allowedResolutions.includes(parsed.resolution));
   const step6 = step5.filter(({ release }) => release.score >= profile.minScore);
   const step7 = step6.filter(({ release }) => withinSizeLimit(release.size, filterPack ? "season" : "episode"));
@@ -933,7 +933,7 @@ async function grabRelease(
     });
     const target = matched.survivors.map(({ idx, parsed }) => ({ release: directReleases[idx], parsed })).filter(({ release }) => coversTarget(release));
     const year = target.filter(({ parsed, release }) => series.tmdbId === BLEACH_TMDB_ID ? bleachReleaseYearCompatible(release.title, seasonNumber) : seriesYearIsCompatible(parsed.year, releaseYearTarget(series), requireYear));
-    const blocked = year.map(({ release }) => isBlockedForAutoGrab(release.title, rules, series.title));
+    const blocked = year.map(({ release }) => isBlockedForSeriesAutoGrab(release.title, rules, series.title));
     const allowed = year.filter((_, index) => !blocked[index].blocked);
     const preferred = allowed.filter(({ parsed }) => !parsed.resolution || profile.allowedResolutions.includes(parsed.resolution));
     // Repli : rien dans les résolutions du profil → on prend ce qui existe plutôt que de ne rien télécharger du tout.
@@ -1791,7 +1791,7 @@ export async function searchCompleteSeriesCandidates(
     .filter(({ parsed }) => series.tmdbId === BLEACH_TMDB_ID || seriesYearIsCompatible(parsed.year, releaseYearTarget(series), requireYear))
     .filter(({ release, parsed }) => series.tmdbId === BLEACH_TMDB_ID ? bleachCompletePackCovers(release.title, targets) : isCompleteSeriesPackTitle(release.title, seasonCount, targetSeasons, parsed.episode, parsed.season))
     // Decision Guard: a blocked term is a hard veto here — no score, however high, can rescue a release an admin explicitly forbade.
-    .filter(({ release }) => !isBlockedForAutoGrab(release.title, rules, series.title).blocked)
+    .filter(({ release }) => !isBlockedForSeriesAutoGrab(release.title, rules, series.title).blocked)
     .filter(({ parsed }) => !parsed.resolution || profile.allowedResolutions.includes(parsed.resolution))
     .filter(({ release }) => release.score >= profile.minScore)
     .filter(({ release }) => withinSizeLimit(release.size, "series"))
@@ -1833,7 +1833,7 @@ export async function searchCompleteSeriesCandidates(
     // year; unrelated series keep the existing year tolerance.
     .filter(({ parsed }) => series.tmdbId === BLEACH_TMDB_ID || seriesYearIsCompatible(parsed.year, releaseYearTarget(series), requireYear))
     .filter(({ release, parsed }) => series.tmdbId === BLEACH_TMDB_ID ? bleachCompletePackCovers(release.title, targets) : isCompleteSeriesPackTitle(release.title, seasonCount, targetSeasons, parsed.episode, parsed.season))
-    .filter(({ release }) => !isBlockedForAutoGrab(release.title, rules, series.title).blocked)
+    .filter(({ release }) => !isBlockedForSeriesAutoGrab(release.title, rules, series.title).blocked)
       .filter(({ parsed }) => !parsed.resolution || profile.allowedResolutions.includes(parsed.resolution))
       .filter(({ release }) => release.score >= profile.minScore)
       .filter(({ release }) => withinSizeLimit(release.size, "series"))

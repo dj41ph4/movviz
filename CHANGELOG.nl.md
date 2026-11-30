@@ -1,3 +1,9 @@
+## v1.29.23 — 30 november 2026
+
+### Compilaties van meerdere afleveringen gelden niet meer als één aflevering
+
+- Het automatisch zoeken had voor Dragon Ball Z vier ‘FUSION’-pakketten (41 GB) gepakt, waarin elk bestand vijf of zes afleveringen achter elkaar bevat. Een daarvan, de afleveringen 254 tot 258, was als S09E10 opgeslagen: de ‘10’ van ‘10bits’ werd als afleveringsnummer gelezen. FUSION-releases worden nu door het automatisch zoeken naar series geweigerd; een bestand met drie of meer afleveringen wordt niet meer op één aflevering geplaatst, en technische termen in een naam (resolutie, codec, bitdiepte, audio, jaar) worden niet meer als nummer gelezen. Zo'n al geïmporteerd bestand wordt vanzelf verwijderd, naar de prullenbak verplaatst, en de aflevering wordt opnieuw gezocht.
+
 ## v1.29.22 — 30 november 2026
 
 ### Een aflevering in de map van een andere serie gaat terug naar die serie

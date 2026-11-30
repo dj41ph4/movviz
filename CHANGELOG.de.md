@@ -1,3 +1,9 @@
+## v1.29.23 — 30. November 2026
+
+### Zusammenschnitte mehrerer Folgen gelten nicht mehr als eine Folge
+
+- Die automatische Suche hatte für Dragon Ball Z vier „FUSION“-Pakete (41 GB) geladen, in denen jede Datei fünf oder sechs Folgen aneinanderreiht. Eine davon, die Folgen 254 bis 258, landete als S09E10: Die „10“ aus „10bits“ wurde als Folgennummer gelesen. FUSION-Veröffentlichungen werden von der automatischen Seriensuche jetzt abgelehnt; eine Datei mit drei oder mehr Folgen wird nicht mehr einer einzelnen Folge zugeordnet, und technische Angaben im Namen (Auflösung, Codec, Farbtiefe, Audio, Jahr) gelten nicht mehr als Nummer. Eine bereits importierte solche Datei wird selbstständig entfernt, in den Papierkorb verschoben, und die Folge wird erneut gesucht.
+
 ## v1.29.22 — 30. November 2026
 
 ### Eine im Ordner einer anderen Serie abgelegte Folge geht an diese zurück
