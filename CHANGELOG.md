@@ -1,3 +1,9 @@
+## v1.29.27 — 30 novembre 2026
+
+### Plus aucun chemin automatique ne mélange les séries Dragon Ball
+
+- Un audit indépendant a trouvé quatre portes encore ouvertes. Un titre qui commence par une autre série de la famille, suivi d'autres mots (« Dragon Ball Z Remastered », « Dragon Ball Z Kai The Final Chapters », « Super Dragon Ball Heroes Ultra God Mission »), est désormais refusé pour Dragon Ball ou Dragon Ball Z, y compris par la recherche d'intégrale et le remplacement par une meilleure version. Dans un pack, un fichier rangé sous une autre série de la famille n'est jamais placé. La synchro Plex ne relie plus un épisode, sur son seul numéro, à un élément Plex rangé dans le dossier d'une autre série. Une recherche infructueuse ne remet plus en « manquant » un épisode passé en téléchargement entre-temps. « Fusions » est refusé comme « FUSION », et les parties des versions fan, qui couvrent volontairement plusieurs épisodes, ne sont jamais prises pour des compilations.
+
 ## v1.29.26 — 30 novembre 2026
 
 ### Une sortie d'une autre série Dragon Ball n'est plus prise pour la vôtre

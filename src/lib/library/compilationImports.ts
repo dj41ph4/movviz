@@ -1,5 +1,6 @@
 import type { LibrarySeries } from "./types";
 import { episodeStatus } from "./releaseSchedule";
+import { isFankaiId } from "@/lib/metadata/fankaiWikitext";
 
 /**
  * Same rule as the engine (engine/src/naming.mjs): numbers that are never an
@@ -40,6 +41,8 @@ export function planCompilationFixes(
 ): CompilationFix[] {
   const fixes: CompilationFix[] = [];
   for (const series of allSeries) {
+    // A fan version's part covers a range on purpose (« Saga Baby (Ep 1-16) »).
+    if (isFankaiId(series.tmdbId)) continue;
     for (const season of series.seasons) {
       for (const ep of season.episodes) {
         const hash = ep.lastImportedInfoHash;

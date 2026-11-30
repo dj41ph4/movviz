@@ -46,7 +46,7 @@ export function isBlockedForAutoGrab(
  * carries the word.
  */
 export function isEpisodeCompilationRelease(releaseTitle: string, seriesTitle: string): boolean {
-  const word = /(?<![\p{L}\p{N}])fusion(?![\p{L}\p{N}])/iu;
+  const word = /(?<![\p{L}\p{N}])fusions?(?![\p{L}\p{N}])/iu;
   return word.test(releaseTitle) && !word.test(seriesTitle);
 }
 

@@ -1061,10 +1061,13 @@ function setEpisodeStatus(
   setEpisodesStatus(series, seasonNumber, [episodeNumber], patch);
 }
 
-/** Le passage en « recherche » épargne un épisode déjà en téléchargement : pris entre-temps par une autre release
- * (intégrale lancée à la main pendant une longue recherche), il garde son statut et son torrent. */
+/** Une recherche qui démarre (« recherche ») ou finit sans rien (« manquant ») épargne un épisode déjà en
+ * téléchargement ou disponible : pris entre-temps par une autre release (intégrale lancée à la main pendant une
+ * longue recherche), il garde son statut et son torrent au lieu d'être recherché une seconde fois. */
 export function searchFlipAllowed(e: LibraryEpisode, patch: Partial<LibraryEpisode>): boolean {
-  return patch.status !== "searching" || e.status !== "downloading";
+  if (patch.status === "searching") return e.status !== "downloading";
+  if (patch.status === "missing" && patch.file === undefined) return e.status !== "downloading" && e.status !== "available";
+  return true;
 }
 
 /**

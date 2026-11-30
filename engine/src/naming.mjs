@@ -173,6 +173,49 @@ export function isEpisodeRangeCompilation(name) {
   return false;
 }
 
+/** Same series of one franchise as src/lib/library/matching.ts (FRANCHISE_SERIES). */
+const FRANCHISE_SERIES = [
+  ["Dragon Ball"],
+  ["Dragon Ball Z"],
+  ["Dragon Ball GT"],
+  ["Dragon Ball Super"],
+  ["Dragon Ball Z Kai", "Dragon Ball Kai"],
+  ["Dragon Ball Daima"],
+  ["Super Dragon Ball Heroes", "Dragon Ball Heroes"],
+  ["Dragon Ball Super Beerus"],
+].map((names) => new Set(names.map(normalizeFranchiseTitle)));
+
+function normalizeFranchiseTitle(s) {
+  return String(s ?? "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "")
+    .replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").replace(/^(the|a|an)\s+/, "").trim();
+}
+
+/**
+ * A file of a pack that sits under (or is named after) ANOTHER series of the
+ * franchise than the one grabbed: « Dragon.Ball.INTEGRALE.DB.DBZ.GT/Dragon
+ * Ball Z/Saison 1/Dragon Ball Z - S01E01.mkv » is never Dragon Ball S01E01.
+ */
+export function isForeignFranchiseFile(filePath, seriesTitle) {
+  const own = normalizeFranchiseTitle(splitPlexIdHint(seriesTitle ?? "").title);
+  if (!own) return false;
+  const segments = String(filePath ?? "").split(/[\\/]/).filter(Boolean);
+  for (const segment of segments) {
+    const raw = normalizeFranchiseTitle(segment.replace(VIDEO_EXT_RE, ""));
+    const title = normalizeFranchiseTitle(parseRelease(segment).title);
+    let sibling = null, siblingLength = 0;
+    for (const names of FRANCHISE_SERIES) {
+      for (const name of names) {
+        if (name.length > siblingLength && (title === name || title.startsWith(`${name} `))) { sibling = names; siblingLength = name.length; }
+      }
+    }
+    if (!sibling || sibling.has(own)) continue;
+    // « -CUT » reads as a release group: the raw name keeps « FAN-CUT ».
+    const ownLength = [title, raw].some((t) => t === own || t.startsWith(`${own} `)) ? own.length : 0;
+    if (siblingLength > ownLength) return true;
+  }
+  return false;
+}
+
 /** Every number of a season-less file name that may be its episode number. */
 export function looseEpisodeNumbers(name) {
   if (isEpisodeRangeCompilation(name)) return [];

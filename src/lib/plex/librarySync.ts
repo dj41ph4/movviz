@@ -400,15 +400,36 @@ export function matchPlexEpisodesToLibrary<P extends { seasonNumber: number; epi
       if (hit) { out.set(`${season.seasonNumber}-${ep.episodeNumber}`, hit); claimed.add(hit); }
     }
   }
+  // By number only when nothing contradicts it: a Plex item filed in another
+  // series' folder (Plex once put the « Dragon Ball GT FAN-CUT » folder under
+  // the official GT) is never taken on its number alone. A second version in
+  // the series' own folder (VF next to VOSTFR) still is.
+  const seriesFolders = new Set<string>();
+  for (const season of seasons) for (const ep of season.episodes) {
+    const p = ep.file?.path ?? ep.file?.diskPath;
+    const folder = p ? seriesFolderOf(p) : null;
+    if (folder) seriesFolders.add(folder);
+  }
   for (const season of seasons) {
     for (const ep of season.episodes) {
       const key = `${season.seasonNumber}-${ep.episodeNumber}`;
       if (out.has(key)) continue;
-      const atNumber = (byNumber.get(key) ?? []).find((pe) => !claimed.has(pe));
+      const atNumber = (byNumber.get(key) ?? []).find((pe) => {
+        if (claimed.has(pe)) return false;
+        if (!pe.file?.path) return true;
+        const folder = seriesFolderOf(pe.file.path);
+        return seriesFolders.size === 0 || !folder || seriesFolders.has(folder);
+      });
       if (atNumber) { out.set(key, atNumber); claimed.add(atNumber); }
     }
   }
   return out;
+}
+
+/** « …/<series folder>/<season folder>/<file> » → the series folder, normalized; null for a flat layout. */
+function seriesFolderOf(p: string): string | null {
+  const parts = p.replace(/\\/g, "/").split("/").filter(Boolean);
+  return parts.length >= 4 ? parts[parts.length - 3].normalize("NFC").toLowerCase() : null;
 }
 
 

@@ -380,9 +380,31 @@ export function belongsToAnotherLibraryTitle(parsedTitle: string, targetTitle: s
   if (!np) return false;
   const own = [targetTitle, ...aliases].map(normalizeTitle);
   if (own.some((t) => t === np)) return false;
-  const sibling = FRANCHISE_SERIES.find((names) => names.has(np));
-  if (sibling && !own.some((t) => sibling.has(t))) return true;
+  if (franchiseSiblingConflict(np, own)) return true;
   return titleIndexHolder.__movvizLibraryTitleIndex?.().has(np) ?? false;
+}
+
+const startsWithName = (title: string, name: string) => title === name || title.startsWith(`${name} `);
+
+/**
+ * The release starts with the name of another series of the franchise, longer
+ * than any name of the target: « Dragon Ball Z Remastered » is Dragon Ball Z
+ * for « Dragon Ball », « Dragon Ball Z Kai The Final Chapters » is Kai for
+ * « Dragon Ball Z ». Extra words after the target's own name stay accepted
+ * (« Dragon Ball Z Remastered » for Dragon Ball Z).
+ */
+function franchiseSiblingConflict(release: string, own: string[]): boolean {
+  let sibling: ReadonlySet<string> | null = null;
+  let siblingLength = 0;
+  for (const names of FRANCHISE_SERIES) {
+    for (const name of names) {
+      if (name.length > siblingLength && startsWithName(release, name)) { sibling = names; siblingLength = name.length; }
+    }
+  }
+  if (!sibling) return false;
+  if (own.some((t) => sibling.has(t))) return false;
+  const ownLength = Math.max(0, ...own.filter((t) => startsWithName(release, t)).map((t) => t.length));
+  return siblingLength > ownLength;
 }
 
 /**

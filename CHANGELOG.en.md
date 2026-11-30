@@ -1,3 +1,9 @@
+## v1.29.27 — November 30, 2026
+
+### No automatic path mixes the Dragon Ball series any more
+
+- An independent audit found four doors still open. A title that starts with another series of the family followed by more words (« Dragon Ball Z Remastered », « Dragon Ball Z Kai The Final Chapters », « Super Dragon Ball Heroes Ultra God Mission ») is now refused for Dragon Ball or Dragon Ball Z, including by the complete-series search and the better-version replacement. In a pack, a file filed under another series of the family is never placed. Plex sync no longer links an episode, on its number alone, to a Plex item filed in another series' folder. A search that finds nothing no longer turns back to « missing » an episode that started downloading meanwhile. « Fusions » is refused like « FUSION », and fan-version parts, which cover several episodes on purpose, are never taken for compilations.
+
 ## v1.29.26 — November 30, 2026
 
 ### A release of another Dragon Ball series is no longer taken for yours

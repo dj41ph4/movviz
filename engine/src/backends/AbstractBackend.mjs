@@ -12,6 +12,7 @@ import {
   stripTechnicalNumbers,
   isEpisodeRangeCompilation,
   looseEpisodeNumbers,
+  isForeignFranchiseFile,
 } from "../naming.mjs";
 import { WEB_CALLBACK_URL, ENGINE_TOKEN, TORRENT_CACHE_DIR } from "../config.mjs";
 import { fankaiPartNumber, targetsLookLikeFanVersion } from "../fankaiNames.mjs";
@@ -414,7 +415,7 @@ export class AbstractBackend {
     const importedPaths = new Set(previousFiles.map((file) => torrentPath(file.originalPath)).filter(Boolean));
     const requested = episodeTargetsOf(opts);
     const titleMap = this._titleAssignment(files, requested);
-    const remaining = files.filter((file) => VIDEO_EXT_RE.test(file.name) && !importedPaths.has(torrentPath(file.path)));
+    const remaining = files.filter((file) => VIDEO_EXT_RE.test(file.name) && !importedPaths.has(torrentPath(file.path)) && !isForeignFranchiseFile(file.path ?? file.name, opts?.title ?? hist?.title));
     const targets = requested.filter((target) => remaining.some((file) => this._matchesEpisode(file, target, requested, titleMap)));
     return targets.length ? { targets, previousFiles } : null;
   }
@@ -1139,6 +1140,7 @@ export class AbstractBackend {
       if (f.selected === false) return false;
       if (!targetList) return true;
       if (fanVersion && !VIDEO_EXT_RE.test(f.name)) return false;
+      if (isForeignFranchiseFile(f.path ?? f.name, m.title)) return false;
       const matches = targetList.filter((t) => this._matchesEpisode(f, t, targetList, titleMap));
       if (matches.length) {
         matchedTargetByFile.set(f, matches[0]);
@@ -1816,6 +1818,7 @@ export class AbstractBackend {
     const titleMap = this._titleAssignment(handle.files, targets);
     handle.files.forEach((f, i) => {
       if (fanVersion && !VIDEO_EXT_RE.test(f.name)) return;
+      if (isForeignFranchiseFile(f.path ?? f.name, meta.title)) return;
       for (const target of targets) {
         if (this._matchesEpisode(f, target, targets, titleMap)) { matches.push(i); break; }
       }

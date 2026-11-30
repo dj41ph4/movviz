@@ -1,3 +1,9 @@
+## v1.29.27 — 30 november 2026
+
+### Geen enkel automatisch pad mengt nog de Dragon Ball-series
+
+- Een onafhankelijke controle vond vier deuren die nog openstonden. Een titel die begint met een andere serie van de familie gevolgd door meer woorden (‘Dragon Ball Z Remastered’, ‘Dragon Ball Z Kai The Final Chapters’, ‘Super Dragon Ball Heroes Ultra God Mission’) wordt nu geweigerd voor Dragon Ball of Dragon Ball Z, ook bij het zoeken naar volledige series en bij vervanging door een betere versie. In een pakket wordt een bestand dat onder een andere serie van de familie staat nooit geplaatst. De Plex-synchronisatie koppelt een aflevering niet meer alleen op haar nummer aan een Plex-item in de map van een andere serie. Een zoekopdracht zonder resultaat zet een aflevering die intussen wordt gedownload niet meer terug op ‘ontbreekt’. ‘Fusions’ wordt geweigerd zoals ‘FUSION’, en delen van fanversies, die bewust meerdere afleveringen beslaan, gelden nooit als compilaties.
+
 ## v1.29.26 — 30 november 2026
 
 ### Een release van een andere Dragon Ball-serie geldt niet meer als de uwe

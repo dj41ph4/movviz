@@ -87,5 +87,33 @@ test("a season search never flips an episode another download already took", asy
   const e = (status: string) => ({ status } as unknown as LibraryEpisode);
   assert.equal(searchFlipAllowed(e("downloading"), { status: "searching" }), false);
   assert.equal(searchFlipAllowed(e("missing"), { status: "searching" }), true);
-  assert.equal(searchFlipAllowed(e("downloading"), { status: "missing" }), true);
+  assert.equal(searchFlipAllowed(e("downloading"), { status: "missing" }), false);
+});
+
+test("a pack never gives a file of another franchise series", async () => {
+  const { isForeignFranchiseFile } = await import("../engine/src/naming.mjs");
+  assert.equal(isForeignFranchiseFile("Dragon.Ball.INTEGRALE.DB.DBZ.GT/Dragon Ball Z/Saison 1/Dragon Ball Z - S01E01.mkv", "Dragon Ball"), true);
+  assert.equal(isForeignFranchiseFile("Dragon.Ball.INTEGRALE.DB.DBZ.GT/Dragon Ball/Saison 1/Dragon Ball - S01E01.mkv", "Dragon Ball"), false);
+  assert.equal(isForeignFranchiseFile("Dragon Ball Z 1989-1996 [30Th Anniversary] REMASTERED Intégral (291EP) NC MULTI 1080p/001 Un mystérieux guerrier.mkv", "Dragon Ball Z"), false);
+  assert.equal(isForeignFranchiseFile("Dragon Ball Kai/Dragon Ball Kai - 001.mkv", "Dragon Ball Z Kaï"), false);
+  assert.equal(isForeignFranchiseFile("Dragon Ball GT FAN-CUT/Dragon Ball GT FAN-CUT - 01.mkv", "Dragon Ball GT FAN-CUT {tmdb-1908270467}"), false);
+  assert.equal(isForeignFranchiseFile("Pack/Dragon Ball GT/Dragon Ball GT - S01E01.mkv", "Dragon Ball GT FAN-CUT {tmdb-1908270467}"), true);
+  assert.equal(isForeignFranchiseFile("Breaking.Bad.S01/Breaking Bad - S01E01.mkv", "Breaking Bad"), false);
+});
+
+test("« Fusions » is a compilation too", () => {
+  assert.equal(isEpisodeCompilationRelease("Dragon.Ball.Z.Fusions.Integrale.MULTi", "Dragon Ball Z"), true);
+});
+
+test("a fan version's ranged part is never taken for a compilation import", () => {
+  const fanCut = { id: "fc", title: "Dragon Ball GT FAN-CUT", tmdbId: 1908270467, seasons: [{ seasonNumber: 1, episodes: [ep(1, 1, 900000000, { lastImportedInfoHash: "d42f" })] }] } as unknown as LibrarySeries;
+  assert.deepEqual(planCompilationFixes([fanCut], () => [{ name: "Dragon Ball GT FAN-CUT - 01 - Saga Baby (Ep 1-16) [1080p].mkv", length: 900000000 }]), []);
+});
+
+test("a search that finds nothing leaves a downloading or available episode alone", async () => {
+  const { searchFlipAllowed } = await import("../src/lib/library/autoGrabSeries.ts");
+  const e = (status: string) => ({ status } as unknown as LibraryEpisode);
+  assert.equal(searchFlipAllowed(e("downloading"), { status: "missing" }), false);
+  assert.equal(searchFlipAllowed(e("available"), { status: "missing" }), false);
+  assert.equal(searchFlipAllowed(e("searching"), { status: "missing" }), true);
 });
