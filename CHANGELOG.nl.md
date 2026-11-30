@@ -1,3 +1,9 @@
+## v1.29.22 — 30 november 2026
+
+### Een aflevering in de map van een andere serie gaat terug naar die serie
+
+- Dragon Ball Z toonde 13 afleveringen als beschikbaar die in werkelijkheid bestanden uit de map ‘Dragon Ball’ waren; net zo Dark Matter (bestanden uit ‘Dark’), Ben 10: Ultimate Alien (‘Ben 10’), Old Rookie (‘The Rookie’), Bonne Chance Charlie (‘Chance’) en Beauty in Black (‘black-ish’). Een aflevering laat nu zelf een bestand los dat in de map met precies de naam van een andere serie staat, als niets bewijst dat het van haar is (niet door Movviz voor die titel geïmporteerd en niet door Plex gekoppeld), zonder een download te starten. Anthologieën (Monster) blijven ongemoeid.
+
 ## v1.29.21 — 30 november 2026
 
 ### Een serie met één seizoen hernoemen nest haar niet meer in de oude map

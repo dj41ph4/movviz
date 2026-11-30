@@ -1,5 +1,6 @@
 import type { LibraryEpisode, LibrarySeries } from "./types";
 import { episodeStatus } from "./releaseSchedule";
+import { anthologyFor } from "./anthologyIds";
 
 /**
  * One file on disk belongs to one series. 384 episode files were held by two
@@ -73,6 +74,59 @@ export function planSharedFileFixes(allSeries: readonly LibrarySeries[], diskSiz
   return fixes;
 }
 
+function titleKey(s: string | null | undefined): string {
+  return (s ?? "")
+    .normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    .replace(/\{(?:tmdb|tvdb|imdb)-[^{}]+\}/g, "")
+    .replace(/\((?:19|20)\d\d\)/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function seriesNames(series: LibrarySeries): string[] {
+  return [series.title, series.originalTitle, ...(series.aliases ?? [])].map(titleKey).filter(Boolean);
+}
+
+/**
+ * A file filed in another series' own folder. Dragon Ball Z held 13 files of
+ * « Dragon Ball/Saison 1 » (2026-11-30): nothing else held those paths, so
+ * the shared-path rule never saw them. The episode lets go only when nothing
+ * says the file is its own — not imported into it by Movviz, not linked to
+ * it by Plex — and the folder bears exactly the name of one other series of
+ * the library and not its own. Anthologies (Monster: four TMDb series, one
+ * Plex folder) are left alone.
+ */
+export function planForeignFolderFixes(allSeries: readonly LibrarySeries[]): SharedFileFix[] {
+  const byName = new Map<string, Set<string>>();
+  for (const series of allSeries) {
+    for (const name of seriesNames(series)) {
+      const set = byName.get(name);
+      if (set) set.add(series.id); else byName.set(name, new Set([series.id]));
+    }
+  }
+  const fixes: SharedFileFix[] = [];
+  for (const series of allSeries) {
+    if (anthologyFor(series.tmdbId)) continue;
+    const own = new Set(seriesNames(series));
+    for (const season of series.seasons) {
+      for (const ep of season.episodes) {
+        const filePath = ep.file?.path;
+        if (!filePath || ep.lastImportedInfoHash || ep.plexRatingKey) continue;
+        const parts = filePath.replace(/\\/g, "/").split("/").filter(Boolean);
+        // <root…>/<series folder>/<season folder>/<file>: a flat layout has no series folder.
+        if (parts.length < 4) continue;
+        const folder = titleKey(parts[parts.length - 3]);
+        if (!folder || own.has(folder)) continue;
+        const owners = [...(byName.get(folder) ?? [])].filter((id) => id !== series.id);
+        if (owners.length !== 1) continue;
+        const owner = allSeries.find((s) => s.id === owners[0]);
+        if (!owner || anthologyFor(owner.tmdbId)) continue;
+        fixes.push({ seriesId: series.id, seasonNumber: ep.seasonNumber, episodeNumber: ep.episodeNumber, ownerSeriesId: owner.id, path: filePath });
+      }
+    }
+  }
+  return fixes;
+}
+
 /**
  * The episode lets go of a file that belongs to another series. It becomes
  * unmonitored: it never had this file, and turning it « missing » must not
@@ -109,7 +163,8 @@ export async function fixSharedEpisodeFiles(): Promise<number> {
   const { loadSeries, getSeries, updateSeries } = await import("./store");
   const fs = await import("node:fs");
   const diskSize = (p: string) => { try { return fs.statSync(p).size; } catch { return null; } };
-  const fixes = planSharedFileFixes(loadSeries(), diskSize);
+  const all = loadSeries();
+  const fixes = [...planSharedFileFixes(all, diskSize), ...planForeignFolderFixes(all)];
   if (fixes.length === 0) return 0;
   const bySeries = new Map<string, SharedFileFix[]>();
   for (const f of fixes) bySeries.set(f.seriesId, [...(bySeries.get(f.seriesId) ?? []), f]);

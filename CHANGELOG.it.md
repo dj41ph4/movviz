@@ -1,3 +1,9 @@
+## v1.29.22 — 30 novembre 2026
+
+### Un episodio archiviato nella cartella di un'altra serie torna a lei
+
+- Dragon Ball Z mostrava come disponibili 13 episodi che erano in realtà file della cartella «Dragon Ball»; lo stesso per Dark Matter (file di «Dark»), Ben 10: Ultimate Alien («Ben 10»), Old Rookie («The Rookie»), Bonne Chance Charlie («Chance») e Beauty in Black («black-ish»). Ora un episodio lascia da solo un file archiviato nella cartella che porta esattamente il nome di un'altra serie, quando nulla prova che sia suo (né importato da Movviz per quella scheda né collegato da Plex), senza avviare download. Le antologie (Monster) non sono toccate.
+
 ## v1.29.21 — 30 novembre 2026
 
 ### Rinominare una serie di una sola stagione non la annida più nella vecchia cartella

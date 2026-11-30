@@ -136,3 +136,31 @@ test("renaming a one-season series replaces its folder instead of nesting into i
   const flat = ["/data/série/Series of Unfortunate Events/ep1.mkv", "/data/série/Series of Unfortunate Events/ep2.mkv"];
   assert.deepEqual(renameSeriesRoots(path, flat, "Les Désastreuses Aventures"), { seriesRoot: "/data/série/Series of Unfortunate Events", base: "/data/série" });
 });
+
+// 2026-11-30: Dragon Ball Z S1E14–26 held « Dragon Ball/Saison 1 » files that
+// no other series held, so the shared-path rule never saw them.
+test("a file in another series' own folder goes back to it, only without any proof of ownership", async () => {
+  const { planForeignFolderFixes } = await import("../src/lib/library/sharedEpisodeFiles.ts");
+  const db = series("db", "Dragon Ball", 12609, 1986, [ep(1, 1, "/data/série/Dragon Ball/Saison 1/Dragon Ball - S01E01.mkv", { plexRatingKey: "1" })]);
+  const dbz = series("dbz", "Dragon Ball Z", 12971, 1989, [
+    ep(1, 14, "/data/série/Dragon Ball/Saison 1/Dragon Ball - S01E14.mkv"),
+    ep(1, 15, "/data/série/Dragon Ball/Saison 1/Dragon Ball - S01E15.mkv", { plexRatingKey: "9" }),
+    ep(1, 16, "/data/série/Dragon Ball/Saison 1/Dragon Ball - S01E16.mkv", { lastImportedInfoHash: "h" }),
+    ep(1, 1, "/data/série/Dragon Ball Z/Saison 1/Dragon Ball Z - S01E01.mkv"),
+  ]);
+  assert.deepEqual(planForeignFolderFixes([db, dbz]).map((f) => `${f.seriesId}:${f.seasonNumber}x${f.episodeNumber}→${f.ownerSeriesId}`), ["dbz:1x14→db"],
+    "linked by Plex or imported by Movviz: kept; in its own folder: kept");
+});
+
+test("anthologies, flat layouts and ambiguous folder names are never touched", async () => {
+  const { planForeignFolderFixes } = await import("../src/lib/library/sharedEpisodeFiles.ts");
+  const monster = series("m", "Monster", 30981, 2004, []);
+  const edGein = series("eg", "Monstre : L'Histoire d'Ed Gein", 286801, 2025, [ep(3, 1, "/data/série/Monster (2022)/Saison 3/Monster - S03E01.mkv")]);
+  const flat = series("f", "Chance", 66912, 2016, [ep(1, 1, "/data/série/Dark - S01E01.mkv")]);
+  const dark = series("d", "Dark", 70523, 2017, []);
+  const twoDarks = series("d2", "Dark", 1, 2000, []);
+  const darkMatter = series("dm", "Dark Matter", 196322, 2024, [ep(1, 1, "/data/série/Dark/Saison 1/Dark - S01E01.mkv")]);
+  assert.deepEqual(planForeignFolderFixes([monster, edGein, flat, dark]), [], "anthology season and flat layout stay");
+  assert.deepEqual(planForeignFolderFixes([dark, darkMatter]).map((f) => f.seriesId), ["dm"]);
+  assert.deepEqual(planForeignFolderFixes([dark, twoDarks, darkMatter]), [], "two series named Dark: no owner, nothing moves");
+});

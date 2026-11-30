@@ -1,3 +1,9 @@
+## v1.29.22 — November 30, 2026
+
+### An episode filed in another series' folder goes back to it
+
+- Dragon Ball Z showed 13 episodes as available that were really files from the « Dragon Ball » folder; likewise Dark Matter (files from « Dark »), Ben 10: Ultimate Alien (« Ben 10 »), Old Rookie (« The Rookie »), Bonne Chance Charlie (« Chance ») and Beauty in Black (« black-ish »). An episode now lets go on its own of a file filed in the folder bearing exactly another series' name, when nothing proves it is its own (neither imported by Movviz for that title nor linked by Plex), without starting a download. Anthologies (Monster) are not affected.
+
 ## v1.29.21 — November 30, 2026
 
 ### Renaming a one-season series no longer nests it inside its old folder

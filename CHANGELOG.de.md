@@ -1,3 +1,9 @@
+## v1.29.22 — 30. November 2026
+
+### Eine im Ordner einer anderen Serie abgelegte Folge geht an diese zurück
+
+- Dragon Ball Z zeigte 13 Folgen als verfügbar, die in Wahrheit Dateien aus dem Ordner „Dragon Ball“ waren; ebenso Dark Matter (Dateien aus „Dark“), Ben 10: Ultimate Alien („Ben 10“), Old Rookie („The Rookie“), Bonne Chance Charlie („Chance“) und Beauty in Black („black-ish“). Eine Folge gibt eine Datei jetzt selbst frei, die im Ordner mit genau dem Namen einer anderen Serie liegt, wenn nichts beweist, dass sie ihr gehört (weder von Movviz für diesen Titel importiert noch von Plex verknüpft), ohne einen Download zu starten. Anthologien (Monster) sind nicht betroffen.
+
 ## v1.29.21 — 30. November 2026
 
 ### Umbenennen einer Serie mit nur einer Staffel verschachtelt sie nicht mehr im alten Ordner
