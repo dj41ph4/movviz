@@ -1,3 +1,9 @@
+## v1.29.26 — 30 novembre 2026
+
+### Un'uscita di un'altra serie Dragon Ball non viene più presa per la vostra
+
+- L'8 settembre una stagione di «Dragon Ball Super» era stata scaricata per Dragon Ball, il cui titolo è contenuto nel suo: 13 episodi di Dragon Ball Super occupavano la stagione 2 di Dragon Ball. La protezione aggiunta da allora funzionava solo se anche l'altra serie era in libreria. Dragon Ball, Z, GT, Super, Kai, DAIMA, Heroes e Super: Beerus sono ora riconosciute come serie distinte in ogni caso: un'uscita che porta esattamente il nome di una non viene mai presa per un'altra. «Dragon Ball Kai» resta un nome di Kai.
+
 ## v1.29.25 — 30 novembre 2026
 
 ### Un episodio archiviato con la vecchia numerazione ritrova il suo posto

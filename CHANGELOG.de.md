@@ -1,3 +1,9 @@
+## v1.29.26 — 30. November 2026
+
+### Eine Veröffentlichung einer anderen Dragon-Ball-Serie gilt nicht mehr als Ihre
+
+- Am 8. September wurde eine Staffel von „Dragon Ball Super“ für Dragon Ball geladen, dessen Titel sie enthält: 13 Folgen Dragon Ball Super belegten Staffel 2 von Dragon Ball. Der seither hinzugefügte Schutz griff nur, wenn die andere Serie auch in der Bibliothek war. Dragon Ball, Z, GT, Super, Kai, DAIMA, Heroes und Super: Beerus gelten jetzt in jedem Fall als eigene Serien: Eine Veröffentlichung, die genau den Namen einer davon trägt, wird nie einer anderen zugeordnet. „Dragon Ball Kai“ bleibt ein Name von Kai.
+
 ## v1.29.25 — 30. November 2026
 
 ### Eine nach alter Zählung abgelegte Folge findet ihren Platz wieder

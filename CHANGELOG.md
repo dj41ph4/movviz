@@ -1,3 +1,9 @@
+## v1.29.26 — 30 novembre 2026
+
+### Une sortie d'une autre série Dragon Ball n'est plus prise pour la vôtre
+
+- Le 8 septembre, une saison de « Dragon Ball Super » avait été téléchargée pour Dragon Ball, dont le titre est contenu dans le sien : 13 épisodes de Dragon Ball Super occupaient la saison 2 de Dragon Ball. La protection ajoutée depuis ne jouait que si l'autre série était aussi dans la bibliothèque. Dragon Ball, Z, GT, Super, Kaï, DAIMA, Heroes et Super : Beerus sont désormais reconnues comme des séries distinctes dans tous les cas : une sortie qui porte exactement le nom de l'une n'est jamais prise pour une autre. « Dragon Ball Kai » reste un nom de Kaï.
+
 ## v1.29.25 — 30 novembre 2026
 
 ### Un épisode rangé selon l'ancienne numérotation retrouve sa place

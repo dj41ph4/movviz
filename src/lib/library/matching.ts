@@ -378,9 +378,30 @@ export function registerLibraryTitleIndex(index: () => ReadonlySet<string>) {
 export function belongsToAnotherLibraryTitle(parsedTitle: string, targetTitle: string, aliases: string[] = []): boolean {
   const np = normalizeTitle(parsedTitle);
   if (!np) return false;
-  if ([targetTitle, ...aliases].some((t) => normalizeTitle(t) === np)) return false;
+  const own = [targetTitle, ...aliases].map(normalizeTitle);
+  if (own.some((t) => t === np)) return false;
+  const sibling = FRANCHISE_SERIES.find((names) => names.has(np));
+  if (sibling && !own.some((t) => sibling.has(t))) return true;
   return titleIndexHolder.__movvizLibraryTitleIndex?.().has(np) ?? false;
 }
+
+/**
+ * Distinct series of one franchise, each with the names its releases carry. A
+ * release named exactly like one of them belongs to it even when that series
+ * is not in the library: « Dragon Ball Super S02 » went to Dragon Ball S2 on
+ * 2026-09-08 (13 copies found on 2026-11-30), before the library-index check
+ * existed, and it would still go there for a library without Dragon Ball Super.
+ */
+const FRANCHISE_SERIES: ReadonlyArray<ReadonlySet<string>> = [
+  ["Dragon Ball"],
+  ["Dragon Ball Z"],
+  ["Dragon Ball GT"],
+  ["Dragon Ball Super"],
+  ["Dragon Ball Z Kai", "Dragon Ball Kai"],
+  ["Dragon Ball Daima"],
+  ["Super Dragon Ball Heroes", "Dragon Ball Heroes"],
+  ["Dragon Ball Super Beerus"],
+].map((names) => new Set(names.map(normalizeTitleUncached)));
 
 /**
  * A fan version (« Death Note Kaï », « Bleach Yabai ») and the series it is
