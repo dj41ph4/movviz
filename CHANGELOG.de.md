@@ -1,3 +1,9 @@
+## v1.29.24 — 30. November 2026
+
+### Eine lange Suche löscht keinen Download mehr, der während ihres Laufs gestartet wurde
+
+- Eine Komplettserie, die während der Suche „Komplettserie“ einer großen Serie gesendet wurde, verlor ihre 291 Folgen „wird geladen“: Die Suche schrieb die ganze Serie aus der zu Beginn gelesenen Kopie zurück, was auch einen inzwischen abgeschlossenen Import löschen konnte. Jede Statusänderung liest jetzt die gespeicherte Serie neu, eine bereits ladende Folge wird weder wieder auf Suche gesetzt noch ein zweites Mal gesucht, und die Aufgabe „Komplettserie“ hält beim Abbrechen wirklich an.
+
 ## v1.29.23 — 30. November 2026
 
 ### Zusammenschnitte mehrerer Folgen gelten nicht mehr als eine Folge

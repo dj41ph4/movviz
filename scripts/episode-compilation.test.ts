@@ -81,3 +81,11 @@ test("an unknown torrent or an ambiguous size changes nothing", () => {
   assert.deepEqual(planCompilationFixes([dbz], () => null), []);
   assert.deepEqual(planCompilationFixes([dbz], () => [{ name: fusion[0], length: 5 }, { name: fusion[1], length: 5 }]), []);
 });
+
+test("a season search never flips an episode another download already took", async () => {
+  const { searchFlipAllowed } = await import("../src/lib/library/autoGrabSeries.ts");
+  const e = (status: string) => ({ status } as unknown as LibraryEpisode);
+  assert.equal(searchFlipAllowed(e("downloading"), { status: "searching" }), false);
+  assert.equal(searchFlipAllowed(e("missing"), { status: "searching" }), true);
+  assert.equal(searchFlipAllowed(e("downloading"), { status: "missing" }), true);
+});

@@ -1,3 +1,9 @@
+## v1.29.24 — 30 november 2026
+
+### Een lange zoekopdracht wist geen download meer die tijdens het zoeken is gestart
+
+- Een volledige serie die tijdens de zoekopdracht ‘Volledige serie’ van een grote serie werd verstuurd, verloor haar 291 afleveringen ‘wordt gedownload’: de zoekopdracht schreef de hele serie terug vanuit de kopie die bij de start was gelezen, wat ook een intussen voltooide import kon wissen. Elke statuswijziging leest nu de opgeslagen serie opnieuw, een aflevering die al wordt gedownload gaat niet meer terug naar zoeken en wordt niet nog eens gezocht, en de taak ‘Volledige serie’ stopt echt bij annuleren.
+
 ## v1.29.23 — 30 november 2026
 
 ### Compilaties van meerdere afleveringen gelden niet meer als één aflevering

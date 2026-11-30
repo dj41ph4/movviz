@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/guard";
 import { searchAndGrabCompleteSeries } from "@/lib/library/autoGrabSeries";
 import { getSeries } from "@/lib/library/store";
-import { enqueueJob } from "@/lib/jobs/queue";
+import { enqueueJob, isJobCancelled } from "@/lib/jobs/queue";
 import { BLEACH_TMDB_ID, needsBleachRepair } from "@/lib/metadata/bleachEpisodeOrder";
 import { parseBleachSeriesPart } from "@/lib/library/bleachScope";
 
@@ -21,8 +21,9 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (body.seriesPart != null && (!part || series.tmdbId !== BLEACH_TMDB_ID)) return NextResponse.json({ error: "invalid_series_part" }, { status: 400 });
   if (needsBleachRepair(series)) return NextResponse.json({ error: "bleach_repair_required" }, { status: 409 });
 
-  enqueueJob("qualityUpgrade", `Intégrale : ${series.title}`, 1, async (setProgress) => {
-    await searchAndGrabCompleteSeries(id, part);
+  enqueueJob("qualityUpgrade", `Intégrale : ${series.title}`, 1, async (setProgress, ctx) => {
+    // Annulable : sans ce signal, « Annuler » laissait la tâche chercher chaque épisode d'une grande série pendant une heure.
+    await searchAndGrabCompleteSeries(id, part, () => isJobCancelled(ctx.jobId));
     setProgress(1, 1);
   }, `series-complete-search-${id}${part ? `-${part}` : ""}`);
   return NextResponse.json({ queued: true });

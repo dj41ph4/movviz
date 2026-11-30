@@ -1,3 +1,9 @@
+## v1.29.24 — November 30, 2026
+
+### A long search no longer erases a download started while it runs
+
+- A complete series sent during the « Complete series » search of a large show lost its 291 « downloading » episodes: the search rewrote the whole series from the copy read when it started, which could also erase an import finished in the meantime. Every status update now rereads the stored series, an episode already downloading is no longer flipped back to searching nor searched a second time, and the « Complete series » task really stops when cancelled.
+
 ## v1.29.23 — November 30, 2026
 
 ### Multi-episode compilations are no longer taken for an episode

@@ -1,3 +1,9 @@
+## v1.29.24 — 30 novembre 2026
+
+### Una lunga ricerca non cancella più un download avviato mentre è in corso
+
+- Una serie completa inviata durante la ricerca «Serie completa» di una grande serie perdeva i suoi 291 episodi «in download»: la ricerca riscriveva tutta la serie dalla copia letta all'inizio, il che poteva anche cancellare un'importazione finita nel frattempo. Ogni aggiornamento di stato rilegge ora la serie salvata, un episodio già in download non torna più in ricerca né viene cercato una seconda volta, e l'attività «Serie completa» si ferma davvero quando la si annulla.
+
 ## v1.29.23 — 30 novembre 2026
 
 ### Le compilation di più episodi non vengono più prese per un episodio

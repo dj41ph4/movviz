@@ -1061,6 +1061,12 @@ function setEpisodeStatus(
   setEpisodesStatus(series, seasonNumber, [episodeNumber], patch);
 }
 
+/** Le passage en « recherche » épargne un épisode déjà en téléchargement : pris entre-temps par une autre release
+ * (intégrale lancée à la main pendant une longue recherche), il garde son statut et son torrent. */
+export function searchFlipAllowed(e: LibraryEpisode, patch: Partial<LibraryEpisode>): boolean {
+  return patch.status !== "searching" || e.status !== "downloading";
+}
+
 /**
  * Patches several episodes of one season in a single write. Calling
  * setEpisodeStatus in a loop looked equivalent but wasn't: each call rebuilt
@@ -1077,11 +1083,13 @@ function setEpisodesStatus(
   patch: Partial<LibraryEpisode>
 ) {
   const targets = new Set(episodeNumbers);
-  if (series.tmdbId === BLEACH_TMDB_ID) series = getSeries(series.id) ?? series;
+  // Toujours la version stockée : la copie passée par l'appelant date du début de la recherche, et la
+  // réécrire effaçait ce qui avait changé depuis (statuts « en téléchargement » d'une intégrale, import terminé).
+  series = getSeries(series.id) ?? series;
   const seasons = series.seasons.map((s) =>
     s.seasonNumber !== seasonNumber
       ? s
-      : { ...s, episodes: s.episodes.map((e) => (targets.has(e.episodeNumber) ? { ...e, ...patch } : e)) }
+      : { ...s, episodes: s.episodes.map((e) => (targets.has(e.episodeNumber) && searchFlipAllowed(e, patch) ? { ...e, ...patch } : e)) }
   );
   updateSeries(series.id, { seasons });
 }
@@ -1100,12 +1108,14 @@ function setMultiSeasonEpisodesStatus(
   bySeason: Map<number, number[]>,
   patch: Partial<LibraryEpisode>
 ) {
-  if (series.tmdbId === BLEACH_TMDB_ID) series = getSeries(series.id) ?? series;
+  // Toujours la version stockée : la copie passée par l'appelant date du début de la recherche, et la
+  // réécrire effaçait ce qui avait changé depuis (statuts « en téléchargement » d'une intégrale, import terminé).
+  series = getSeries(series.id) ?? series;
   const seasons = series.seasons.map((s) => {
     const episodeNumbers = bySeason.get(s.seasonNumber);
     if (!episodeNumbers) return s;
     const targets = new Set(episodeNumbers);
-    return { ...s, episodes: s.episodes.map((e) => (targets.has(e.episodeNumber) ? { ...e, ...patch } : e)) };
+    return { ...s, episodes: s.episodes.map((e) => (targets.has(e.episodeNumber) && searchFlipAllowed(e, patch) ? { ...e, ...patch } : e)) };
   });
   updateSeries(series.id, { seasons });
 }
@@ -1541,6 +1551,9 @@ async function searchAndGrabSeasonCascade(
     // season loop. Remaining episodes stay "missing" (restored by the
     // finally in searchAndGrabSeason) and are retried on a later run.
     if (options?.shouldCancel?.()) break;
+    // Pris entre-temps par un autre téléchargement (intégrale lancée pendant la recherche) : on ne le double pas.
+    const now = getSeries(seriesId)?.seasons.find((s) => s.seasonNumber === seasonNumber)?.episodes.find((e) => e.episodeNumber === ep.episodeNumber);
+    if (now?.status === "downloading" || now?.status === "available") continue;
     perEpisode.push(await searchAndGrabEpisode(seriesId, seasonNumber, ep.episodeNumber, { skipPackRetry: true }));
     await new Promise<void>((resolve) => setTimeout(resolve, ITEM_DELAY_MS));
   }
@@ -1938,7 +1951,7 @@ function tryGrabSeriesPack(
  * Search each monitored season and its missing episodes before trying an
  * integral for the remaining targets. Serialized per series.
  */
-export async function searchAndGrabCompleteSeries(seriesId: string, part?: BleachSeriesPart | null) {
+export async function searchAndGrabCompleteSeries(seriesId: string, part?: BleachSeriesPart | null, shouldCancel?: () => boolean) {
   return withSearchLock(`series:${seriesId}`, async () => {
     const stored = getSeries(seriesId);
     if (!stored) return { error: "series not found" as const };
@@ -1958,15 +1971,16 @@ export async function searchAndGrabCompleteSeries(seriesId: string, part?: Bleac
     const results = [];
     const orderedSeasons = [...series.seasons].sort((a, b) => a.seasonNumber - b.seasonNumber);
     for (const season of orderedSeasons) {
+      if (shouldCancel?.()) break;
       if (!season.monitored) continue;
       const missing = season.episodes.filter((e) => e.monitored && e.status === "missing");
       if (missing.length === 0) continue;
       await new Promise<void>((resolve) => setTimeout(resolve, ITEM_DELAY_MS));
-      results.push(await searchAndGrabSeason(seriesId, season.seasonNumber, { skipSeriesPackRetry: true }));
+      results.push(await searchAndGrabSeason(seriesId, season.seasonNumber, { skipSeriesPackRetry: true, shouldCancel }));
     }
     const current = getSeries(seriesId);
     const fresh = current?.tmdbId === BLEACH_TMDB_ID ? scopedBleachSeries(current, part) : current;
-    if (fresh) {
+    if (fresh && !shouldCancel?.()) {
       const seriesPack = await tryGrabSeriesPack(fresh, profile);
       if (seriesPack) {
         setMultiSeasonEpisodesStatus(fresh, groupTargetsBySeason(seriesPack.targets), { status: "downloading", activeInfoHash: seriesPack.torrent.infoHash });

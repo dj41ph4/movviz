@@ -1,3 +1,9 @@
+## v1.29.24 — 30 novembre 2026
+
+### Une longue recherche n'efface plus un téléchargement lancé pendant qu'elle tourne
+
+- Une intégrale envoyée pendant la recherche « Intégrale » d'une grande série perdait ses 291 épisodes « en téléchargement » : la recherche réécrivait toute la série depuis la copie lue à son début, ce qui pouvait aussi effacer un import terminé entre-temps. Chaque mise à jour de statut relit désormais la série enregistrée, un épisode déjà en téléchargement n'est plus repassé en recherche ni recherché une seconde fois, et la tâche « Intégrale » s'arrête vraiment quand on l'annule.
+
 ## v1.29.23 — 30 novembre 2026
 
 ### Les compilations de plusieurs épisodes ne sont plus prises pour un épisode
