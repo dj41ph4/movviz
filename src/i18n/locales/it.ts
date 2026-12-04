@@ -189,7 +189,7 @@ export const it: Dictionary = {
       nameOccupied: "Sostituzione impossibile: nome già occupato",
       incomplete: "Sostituzione impossibile: file incompleto",
       unavailable: "Sostituzione impossibile: file non accessibile",
-      retry: "Nuovo tentativo tra 10 min (massimo 3)",
+      retry: "Nuovo tentativo alle {time} (massimo 3, l'ultimo 3 h dopo il precedente)",
       discarded: "Dopo 3 tentativi: nuovo file eliminato, originale conservato",
     },
     liveRate: "Velocità in tempo reale",
@@ -1027,6 +1027,12 @@ export const it: Dictionary = {
   },
 
   activity: {
+    grabMode: {
+      questionSeason: "{count} episodio/i di questa stagione sono già presenti. Cosa deve fare questo pacchetto?",
+      questionSeries: "{count} episodio/i di questa serie sono già presenti. Cosa deve fare questo pacchetto?",
+      complete: "Completa: solo i {count} mancanti",
+      replace: "Sostituisci i {count} episodi presenti",
+    },
     title: "Download",
     description: "Coda di download, cronologia delle operazioni e contenuti ricercati.",
     intro: "Configura cosa appare nei download e rivedi le impostazioni di rilevamento degli aggiornamenti.",

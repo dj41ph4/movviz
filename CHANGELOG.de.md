@@ -1,3 +1,21 @@
+## v1.29.30 — 4. Dezember 2026
+
+### Eine Folge wird nicht mehr unbeobachtet, ohne dass Sie es wählen
+
+- Die Folgen 1 bis 6 von „L’impératrice remariée“ zeigten „fehlt“, wurden aber nicht mehr beobachtet: Ihre Dateien waren am 29. November verschwunden, und zwei automatische Reparaturen (Datei von der Festplatte verschwunden, Datei einer anderen Serie zurückgegeben) entfernten mit der Datei auch die Beobachtung. Die Suche übersprang sie, und „Staffel vervollständigen“ startete auf dem TV wie im Web nichts. Nur eine von Ihnen verlangte Löschung entfernt jetzt die Beobachtung; in allen anderen Fällen wird die Folge eine beobachtete, gesuchte fehlende Folge. „Staffel vervollständigen“ stellt die fehlenden Folgen der angeforderten Staffel außerdem wieder unter Beobachtung.
+
+### Ein Paket für eine begonnene Staffel: ersetzen oder vervollständigen, Sie entscheiden
+
+- Im Web fragt die manuelle Wahl eines Staffel- (oder Komplett-)Pakets, wenn schon Folgen da sind, jetzt, ob nur die fehlenden ergänzt oder die vorhandenen ersetzt werden sollen. Bisher ersetzte das Paket ungefragt alles. Auf Android TV lädt „Staffel vervollständigen“ nur die fehlenden Folgen und rührt vorhandene nie an.
+
+### Eine Serie verliert ihre Dateien nicht mehr an eine namensähnliche
+
+- „L’Impératrice“ und „L’impératrice remariée“ ähneln sich so sehr, dass eine Serie die Dateien der anderen an sich ziehen kann: Die Folgen 1 bis 6 der zweiten verloren zweimal, am 29. und 30. November, ihre Dateien, obwohl sie noch auf der Festplatte lagen. Eine Datei im Ordner, der den Namen einer Serie trägt, gehört jetzt dieser Serie: Sie wird ihr nie entzogen, und Plex verknüpft sie nicht mehr mit einer anderen Serie. Automatische Reparaturen prüfen die Bibliothek im Moment des Handelns unter Sperre erneut, und weder die Plex-Synchronisierung noch der Import eines Downloads schreiben eine Kopie der Serie zurück, die vor dem Warten auf Netz oder Festplatte gelesen wurde: Was sich inzwischen geändert hat (ein Import, eine Verknüpfung, die Beobachtung), wird nicht mehr gelöscht. Ein wiederhergestellter Download geht an die Serie mit dem am besten passenden Titel, nicht an die erste, deren Titel in seinem enthalten ist. Jeder Verlust einer Datei oder der Beobachtung wird jetzt mit der Aufgabe und dem Code erfasst, die ihn verursacht haben.
+
+### Ein blockierter Austausch lässt der Wiedergabe Zeit zum Beenden
+
+- Kann eine neue Datei die alte noch nicht ersetzen (Datei in Benutzung, Name belegt…), erfolgen die neuen Versuche 10 Min., 1 Std. und dann 3 Std. nach der vorherigen Ablehnung statt dreimal im Abstand von 10 Min.: Eine laufende Wiedergabe hat so mehr als 4 Std. Zeit, bevor die neue Datei verworfen wird. Die Download-Warteschlange zeigt die genaue Uhrzeit des nächsten Versuchs.
+
 ## v1.29.29 — 4. Dezember 2026
 
 ### Ausgestrahlte Folgen werden durchsuchbar

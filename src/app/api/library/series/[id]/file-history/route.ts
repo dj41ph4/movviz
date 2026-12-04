@@ -114,7 +114,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     series: { id, title: series.title, monitored: series.monitored, order: series.episodeOrder ?? "tmdb", plexRatingKey: series.plexRatingKey ?? null, linkedNow: now.length, distinctNow: new Set(now).size, sampleNow: now.slice(0, 2) },
     disk: roots.slice(0, 6).map(diskInventory),
     snapshots,
-    transitions: { total: transitions.length, byHour: byDay, last: transitions.slice(0, 5) },
+    transitions: { total: transitions.length, byHour: byDay, last: transitions.slice(0, 30) },
     trash: { root: trashRoot, entries: trash, rootListing: trashRoot ? diskInventory(trashRoot).folders.filter((f) => f.name.toLowerCase().includes(series.title.toLowerCase().split(" ")[0])) : [] },
     plex,
   });

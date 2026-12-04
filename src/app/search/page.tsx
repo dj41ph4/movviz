@@ -12,6 +12,7 @@ import { useShouldReduceMotion } from "@/lib/motion/useReduceMotion";
 import type { IndexerRelease } from "@/lib/indexers/types";
 import type { MediaType } from "@/lib/types";
 import { TitleTargetPicker } from "@/components/activity/v2/TitleTargetPicker";
+import { askSeasonGrabMode } from "@/components/search/seasonGrabMode";
 import {
   Search, Zap, Magnet, Server, Download, Loader2, Settings, Film, Tv, Check, ListFilter, X, AlertTriangle, RotateCw,
 } from "lucide-react";
@@ -194,6 +195,9 @@ function SearchPageInner() {
   };
 
   const grab = async (r: IndexerRelease, resolvedLibraryRef: string | null = libraryRef) => {
+    // Pack sur une saison (ou la série) déjà entamée : remplacer ou compléter, c'est à l'utilisateur de choisir.
+    const replaceExisting = await askSeasonGrabMode(resolvedLibraryRef, r.title, t);
+    if (replaceExisting === null) return;
     setGrabbing(r.guid);
     const quality = (r.title.match(/\b(4320p|2160p|1080p|720p|480p)\b/i)?.[0]?.toLowerCase() ?? "Inconnue");
     try {
@@ -216,6 +220,7 @@ function SearchPageInner() {
           protocol: r.protocol,
           seeders: r.seeders,
           leechers: r.leechers,
+          replaceExisting,
         }),
       });
       if (res.ok) setGrabbed((s) => new Set(s).add(r.guid));

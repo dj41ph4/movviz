@@ -1,3 +1,21 @@
+## v1.29.30 — 4 décembre 2026
+
+### Un épisode ne cesse plus d’être surveillé sans que vous l’ayez choisi
+
+- Les épisodes 1 à 6 de « L’impératrice remariée » affichaient « manquant » mais n’étaient plus surveillés : leurs fichiers avaient disparu le 29 novembre, et deux réparations automatiques (fichier disparu du disque, fichier rendu à une autre série) retiraient la surveillance en plus du fichier. La recherche les ignorait donc, et « Compléter la saison », sur TV comme sur le web, ne lançait rien. Seule une suppression que vous demandez retire désormais la surveillance ; dans tous les autres cas, l’épisode redevient un manquant surveillé et recherché. « Compléter la saison » remet aussi sous surveillance les manquants de la saison qu’il demande.
+
+### Un pack sur une saison entamée : remplacer ou compléter, c’est vous qui choisissez
+
+- Sur le web, choisir à la main un pack de saison (ou d’intégrale) alors que des épisodes sont déjà là demande désormais s’il faut seulement compléter les manquants ou remplacer les épisodes présents. Jusqu’ici, le pack remplaçait tout sans rien demander. Sur Android TV, « Compléter la saison » ne télécharge que les manquants et ne touche jamais aux épisodes déjà là.
+
+### Une série ne perd plus ses fichiers au profit d’un homonyme
+
+- « L’Impératrice » et « L’impératrice remariée » se ressemblent assez pour qu’une série puisse emporter les fichiers de l’autre : les épisodes 1 à 6 de la seconde ont perdu leurs fichiers deux fois, les 29 et 30 novembre, alors qu’ils étaient toujours sur le disque. Un fichier rangé dans le dossier qui porte le nom d’une série lui appartient désormais : il ne lui est jamais retiré, et Plex ne le relie plus à une autre série. Les réparations automatiques revérifient la bibliothèque au moment d’agir, sous verrou, et la synchro Plex comme l’import d’un téléchargement n’écrivent plus une copie de la série lue avant d’attendre le réseau ou le disque : ce qui a changé entre-temps (un import, un lien, une surveillance) n’est plus effacé. Un téléchargement récupéré est rattaché à la série dont le titre correspond le mieux, plus à la première dont le titre est contenu dans le sien. Chaque perte de fichier ou de surveillance est maintenant enregistrée avec la tâche et le code qui l’ont faite.
+
+### Un remplacement bloqué laisse à la lecture le temps de finir
+
+- Quand un nouveau fichier ne peut pas encore remplacer l’ancien (fichier utilisé, nom occupé…), les nouvelles tentatives ont lieu 10 min, 1 h puis 3 h après le refus précédent, au lieu de trois essais à 10 min d’intervalle : une lecture en cours a ainsi plus de 4 h pour se terminer avant que le nouveau fichier soit écarté. La file de téléchargement affiche l’heure exacte de la prochaine tentative.
+
 ## v1.29.29 — 4 décembre 2026
 
 ### Les épisodes diffusés deviennent recherchables

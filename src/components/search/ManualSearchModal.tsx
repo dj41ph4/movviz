@@ -8,6 +8,7 @@ import type { IndexerRelease } from "@/lib/indexers/types";
 import { ManualSearchReleaseRow } from "./ManualSearchReleaseRow";
 import { Loader2, X, Settings, AlertTriangle } from "lucide-react";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
+import { askSeasonGrabMode } from "./seasonGrabMode";
 import Link from "next/link";
 import type { BleachPart } from "@/lib/metadata/bleachPresentation";
 
@@ -80,6 +81,9 @@ export function ManualSearchModal({
 
   const grab = async (r: IndexerRelease) => {
     if (replaceItemId && !(await confirmDialog(t("downloads.confirmReplace", { title: r.title })))) return;
+    // Pack sur une saison (ou la série) déjà entamée : remplacer ou compléter, c'est à l'utilisateur de choisir.
+    const replaceExisting = replaceItemId ? undefined : await askSeasonGrabMode(libraryRef, r.title, t, seriesPart);
+    if (replaceExisting === null) return;
     setGrabbing(r.guid);
     setGrabError(null);
     const quality = parseRelease(r.title).resolution ?? "Inconnue";
@@ -110,6 +114,7 @@ export function ManualSearchModal({
           // torrent we're about to delete, instead of them briefly (and
           // incorrectly) falling back to "missing" once it's removed.
           replacingInfoHash: replaceItemId ?? undefined,
+          replaceExisting,
         }),
       });
       if (res.ok) {

@@ -189,7 +189,7 @@ export const en: Dictionary = {
       nameOccupied: "Cannot replace: name already occupied",
       incomplete: "Cannot replace: incomplete file",
       unavailable: "Cannot replace: file unavailable",
-      retry: "Retry in 10 min (3 maximum)",
+      retry: "Next attempt at {time} (3 maximum, the last one 3 h after the previous)",
       discarded: "After 3 retries: new file deleted, original kept",
     },
     liveRate: "Live throughput",
@@ -1027,6 +1027,12 @@ export const en: Dictionary = {
   },
 
   activity: {
+    grabMode: {
+      questionSeason: "{count} episode(s) of this season are already here. What should this pack do?",
+      questionSeries: "{count} episode(s) of this series are already here. What should this pack do?",
+      complete: "Complete: only the {count} missing",
+      replace: "Replace the {count} present episode(s)",
+    },
     title: "Downloads",
     description: "Download queue, operation history and wanted content.",
     intro: "Configure what appears in downloads and review the upgrade detection settings.",

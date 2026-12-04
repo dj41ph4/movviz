@@ -187,7 +187,7 @@ export const fr = {
       nameOccupied: "Remplacement impossible : nom déjà occupé",
       incomplete: "Remplacement impossible : fichier incomplet",
       unavailable: "Remplacement impossible : fichier inaccessible",
-      retry: "Nouvelle tentative dans 10 min (3 maximum)",
+      retry: "Nouvelle tentative à {time} (3 maximum, la dernière 3 h après la précédente)",
       discarded: "Après 3 nouvelles tentatives : nouveau supprimé, ancien conservé",
     },
     liveRate: "Débit en direct",
@@ -1025,6 +1025,12 @@ export const fr = {
   },
 
   activity: {
+    grabMode: {
+      questionSeason: "{count} épisode(s) de cette saison sont déjà là. Que faire avec ce pack ?",
+      questionSeries: "{count} épisode(s) de cette série sont déjà là. Que faire avec ce pack ?",
+      complete: "Compléter : seulement les {count} manquant(s)",
+      replace: "Remplacer les {count} épisode(s) présent(s)",
+    },
     title: "Téléchargements",
     description: "File de téléchargement, historique des opérations et contenu recherché.",
     intro: "Configurez ce qui apparaît dans les téléchargements et examinez les paramètres de détection de mise à niveau.",

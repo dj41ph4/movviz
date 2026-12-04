@@ -64,12 +64,12 @@ test("paths compare whatever the case and slashes", () => {
   assert.deepEqual(planSharedFileFixes([a, b]).map((f) => f.seriesId), ["b"]);
 });
 
-test("a detached episode has no file and starts no download", () => {
+test("a detached episode has no file and keeps the user's monitoring", () => {
   const out = detachForeignFile(ep(1, 1, fan(1), { plexRatingKey: "1", playbackSource: "movviz", lastImportedInfoHash: "x" }));
   assert.equal(out.file, null);
   assert.equal(out.plexRatingKey, null);
   assert.equal(out.lastImportedInfoHash, null);
-  assert.equal(out.monitored, false);
+  assert.equal(out.monitored, true);
   assert.equal(out.status, "missing");
 });
 

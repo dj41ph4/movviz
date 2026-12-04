@@ -1,3 +1,21 @@
+## v1.29.30 — 4 december 2026
+
+### Een aflevering wordt niet meer onbewaakt zonder dat u dat kiest
+
+- Afleveringen 1 tot 6 van ‘L’impératrice remariée’ stonden op ‘ontbreekt’ maar werden niet meer bewaakt: hun bestanden waren op 29 november verdwenen, en twee automatische reparaties (bestand van de schijf verdwenen, bestand teruggegeven aan een andere serie) haalden samen met het bestand ook de bewaking weg. Zoekopdrachten sloegen ze over, en ‘Seizoen aanvullen’ startte op tv en op het web niets. Alleen een verwijdering die u vraagt haalt de bewaking nu weg; in alle andere gevallen wordt de aflevering een bewaakte ontbrekende aflevering die wordt gezocht. ‘Seizoen aanvullen’ zet de ontbrekende afleveringen van het gevraagde seizoen ook weer onder bewaking.
+
+### Een pakket voor een begonnen seizoen: vervangen of aanvullen, u kiest
+
+- Op het web vraagt het handmatig kiezen van een seizoens- (of volledige-serie)pakket, terwijl er al afleveringen zijn, nu of alleen de ontbrekende moeten worden aangevuld of de aanwezige vervangen. Tot nu toe verving het pakket alles zonder te vragen. Op Android TV downloadt ‘Seizoen aanvullen’ alleen de ontbrekende afleveringen en raakt het nooit de aanwezige aan.
+
+### Een serie verliest haar bestanden niet meer aan een naamgenoot
+
+- ‘L’Impératrice’ en ‘L’impératrice remariée’ lijken genoeg op elkaar dat de ene serie de bestanden van de andere kan overnemen: afleveringen 1 tot 6 van de tweede raakten twee keer, op 29 en 30 november, hun bestanden kwijt terwijl die nog op de schijf stonden. Een bestand in de map die de naam van een serie draagt, hoort nu bij die serie: het wordt haar nooit afgenomen, en Plex koppelt het niet meer aan een andere serie. Automatische reparaties controleren de bibliotheek opnieuw op het moment dat ze handelen, onder vergrendeling, en noch de Plex-synchronisatie noch het importeren van een download schrijft een kopie van de serie terug die vóór het wachten op netwerk of schijf is gelezen: wat intussen veranderde (een import, een koppeling, bewaking) wordt niet meer gewist. Een herstelde download gaat naar de serie waarvan de titel het best overeenkomt, niet naar de eerste waarvan de titel in de zijne voorkomt. Elk verlies van een bestand of van bewaking wordt nu vastgelegd met de taak en de code die het veroorzaakten.
+
+### Een geblokkeerde vervanging laat het afspelen eerst afronden
+
+- Als een nieuw bestand het oude nog niet kan vervangen (bestand in gebruik, naam bezet…), volgen nieuwe pogingen nu 10 min, 1 u en daarna 3 u na de vorige weigering, in plaats van drie pogingen met 10 min tussenruimte: een lopende weergave heeft zo meer dan 4 u om af te ronden voordat het nieuwe bestand wordt verwijderd. De downloadwachtrij toont het exacte tijdstip van de volgende poging.
+
 ## v1.29.29 — 4 december 2026
 
 ### Uitgezonden afleveringen worden doorzoekbaar

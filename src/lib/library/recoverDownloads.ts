@@ -189,6 +189,24 @@ function matchesTitle(parsedTitle: string, item: { title: string; originalTitle?
   return fuzzyMatch(parsedTitle, item.title) || (!!item.originalTitle && fuzzyMatch(parsedTitle, item.originalTitle));
 }
 
+/**
+ * The library item a release belongs to. A title contained in another
+ * (« L'Impératrice » in « L'impératrice remariée ») matches both: the exact
+ * title wins, then the longest one, never simply the first in the list.
+ */
+export function bestTitleMatch<T extends { title: string; originalTitle?: string | null }>(parsedTitle: string, items: readonly T[]): T | undefined {
+  const p = normalized(parsedTitle).text;
+  let best: T | undefined;
+  let bestScore = -1;
+  for (const item of items) {
+    if (!matchesTitle(parsedTitle, item)) continue;
+    const names = [item.title, item.originalTitle].filter((n): n is string => !!n).map((n) => normalized(n).text);
+    const score = names.some((n) => n === p) ? Number.MAX_SAFE_INTEGER : Math.max(...names.filter((n) => p.includes(n) || n.includes(p)).map((n) => n.length), 0);
+    if (score > bestScore) { best = item; bestScore = score; }
+  }
+  return best;
+}
+
 async function scanVideoFiles(dir: string, background: boolean): Promise<string[]> {
   const results: string[] = [];
   async function walk(d: string) {
@@ -611,7 +629,7 @@ export async function recoverDownloads(stuck?: StuckDownload[], opts: RecoverOpt
         let importRef: import("@/lib/library/applyImportedFiles").LibraryImportRef | null = null;
 
         if (inst.category === "movie") {
-          const match = refMatch?.kind === "movie" ? refMatch.movie : movies.find((m) => matchesTitle(parsedTitle, m));
+          const match = refMatch?.kind === "movie" ? refMatch.movie : bestTitleMatch(parsedTitle, movies);
           if (match) {
             const ctx = buildContext({ ...parsed, title: match.title, year: String(match.year ?? "") } as ReleaseInfo);
             const folder = renderSegment(naming.movieFolder, ctx, naming.useDotsInsteadOfSpaces);
@@ -622,7 +640,7 @@ export async function recoverDownloads(stuck?: StuckDownload[], opts: RecoverOpt
             importRef = { kind: "movie", movieId: match.id };
           }
         } else if (inst.category === "series") {
-          const sMatch = refMatch?.kind === "series" ? refMatch.series : series.find((s) => matchesTitle(parsedTitle, s));
+          const sMatch = refMatch?.kind === "series" ? refMatch.series : bestTitleMatch(parsedTitle, series);
           if (sMatch && parsed.season != null) {
             const ctx = buildContext({ ...parsed, title: sMatch.title, year: String(sMatch.year ?? "") } as ReleaseInfo);
             const seriesFolder = renderSegment(naming.seriesFolder, ctx, naming.useDotsInsteadOfSpaces);
@@ -651,7 +669,7 @@ export async function recoverDownloads(stuck?: StuckDownload[], opts: RecoverOpt
             // series instance for exactly this reason) takes priority over
             // the fuzzy guess, same as the movie/season branches already do —
             // this branch was the one spot still fuzzy-only.
-            const movieMatch = refMatch?.kind === "movie" ? refMatch.movie : movies.find((m) => matchesTitle(parsedTitle, m));
+            const movieMatch = refMatch?.kind === "movie" ? refMatch.movie : bestTitleMatch(parsedTitle, movies);
             const movieInst = instances.find((i) => i.category === "movie");
             if (movieMatch && movieInst?.completedPath) {
               const ctx = buildContext({ ...parsed, title: movieMatch.title, year: String(movieMatch.year ?? "") } as ReleaseInfo);

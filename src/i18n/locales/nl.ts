@@ -189,7 +189,7 @@ export const nl: Dictionary = {
       nameOccupied: "Vervangen mislukt: naam al bezet",
       incomplete: "Vervangen mislukt: onvolledig bestand",
       unavailable: "Vervangen mislukt: bestand niet beschikbaar",
-      retry: "Nieuwe poging over 10 min (maximaal 3)",
+      retry: "Nieuwe poging om {time} (maximaal 3, de laatste 3 u na de vorige)",
       discarded: "Na 3 pogingen: nieuw bestand verwijderd, origineel behouden",
     },
     liveRate: "Live doorvoer",
@@ -1027,6 +1027,12 @@ export const nl: Dictionary = {
   },
 
   activity: {
+    grabMode: {
+      questionSeason: "{count} aflevering(en) van dit seizoen zijn er al. Wat moet dit pakket doen?",
+      questionSeries: "{count} aflevering(en) van deze serie zijn er al. Wat moet dit pakket doen?",
+      complete: "Aanvullen: alleen de {count} ontbrekende",
+      replace: "De {count} aanwezige aflevering(en) vervangen",
+    },
     title: "Downloads",
     description: "Downloadwachtrij, bewerkingsgeschiedenis en gezochte content.",
     intro: "Configureer wat er bij downloads verschijnt en bekijk de upgrade-detectie-instellingen.",

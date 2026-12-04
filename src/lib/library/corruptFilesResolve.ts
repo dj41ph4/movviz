@@ -85,7 +85,7 @@ async function removeEpisode(item: CorruptItem, action: CorruptAction, username:
         rating: series.rating, overview: series.overview, snapshot: ep,
         seriesTmdbId: series.tmdbId, seasonNumber, episodeNumber, origin: "manual", deletedAt: Date.now(),
       });
-      clearEpisodeFile(item.id, seasonNumber, episodeNumber);
+      clearEpisodeFile(item.id, seasonNumber, episodeNumber, { unmonitor: true });
     } else {
       // Remplacement : l'épisode redevient manquant ET surveillé, pour que la
       // recherche habituelle des manquants le reprenne.

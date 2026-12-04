@@ -38,7 +38,7 @@ test("episode removal is admin-only and never deletes a shared video", () => {
       assert.equal(cleared.length, 0);
       assert.equal(trashed.length, 0);
       assert.equal((await DELETE(req(false), ctx)).status, 200);
-      assert.deepEqual(cleared, [['sr_one', 2, 4]]);
+      assert.deepEqual(cleared, [['sr_one', 2, 4, { unmonitor: true }]]);
       assert.equal(trashed[0].type, 'episode');
       assert.equal(trashed[0].snapshot.file.path, '/media/show/s02e04.mkv');
     `,

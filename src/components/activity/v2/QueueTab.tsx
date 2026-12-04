@@ -870,7 +870,7 @@ const QueueItemRow = memo(function QueueItemRow({
               </div>
             )}
 
-            {item.replacementFailure && <p className="mt-1 text-[11px] leading-snug text-down">{t(`downloads.replacement.${item.replacementFailure.reason}`)} · {item.replacementFailure.discarded ? t("downloads.replacement.discarded") : t("downloads.replacement.retry")}</p>}
+            {item.replacementFailure && <p className="mt-1 text-[11px] leading-snug text-down">{t(`downloads.replacement.${item.replacementFailure.reason}`)} · {item.replacementFailure.discarded ? t("downloads.replacement.discarded") : t("downloads.replacement.retry", { time: item.replacementFailure.retryAt ? new Date(item.replacementFailure.retryAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—" })}</p>}
             {item.seedStatus && (
               <p className={cn("mt-1 text-[11px] leading-snug", item.seedStatus.state === "unavailable" ? "text-down" : "text-ink-dim")}>
                 {item.seedStatus.state === "unavailable"

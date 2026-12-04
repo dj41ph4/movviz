@@ -14,19 +14,34 @@ interface ConfirmOptions {
   cancelLabel?: string;
 }
 
+export interface DialogChoice {
+  value: string;
+  label: string;
+  /** Mise en avant (couleur de marque, focus par défaut). */
+  primary?: boolean;
+}
+
 interface ConfirmState extends ConfirmOptions {
   id: number;
   message: string;
-  resolve: (value: boolean) => void;
+  /** Fenêtre à choix : un bouton par choix, au lieu de confirmer/annuler. */
+  choices?: DialogChoice[];
+  resolve: (value: boolean | string | null) => void;
 }
 
 let nextId = 1;
-let requestFn: ((message: string, options?: ConfirmOptions) => Promise<boolean>) | null = null;
+let requestFn: ((message: string, options?: ConfirmOptions & { choices?: DialogChoice[] }) => Promise<boolean | string | null>) | null = null;
 
 /** Drop-in, promise-based replacement for window.confirm() — resolves true/false. */
 export function confirmDialog(message: string, options?: ConfirmOptions): Promise<boolean> {
   if (!requestFn) return Promise.resolve(false);
-  return requestFn(message, options);
+  return requestFn(message, options).then((v) => v === true);
+}
+
+/** Fenêtre à plusieurs choix : résout la valeur du choix cliqué, ou null si annulé. */
+export function choiceDialog(message: string, choices: DialogChoice[], options?: Pick<ConfirmOptions, "cancelLabel">): Promise<string | null> {
+  if (!requestFn) return Promise.resolve(null);
+  return requestFn(message, { ...options, tone: "default", choices }).then((v) => (typeof v === "string" ? v : null));
 }
 
 export function ConfirmDialogHost() {
@@ -35,8 +50,8 @@ export function ConfirmDialogHost() {
   const t = useT();
   const [state, setState] = useState<ConfirmState | null>(null);
 
-  const request = useCallback((message: string, options?: ConfirmOptions) => {
-    return new Promise<boolean>((resolve) => {
+  const request = useCallback((message: string, options?: ConfirmOptions & { choices?: DialogChoice[] }) => {
+    return new Promise<boolean | string | null>((resolve) => {
       setState({ id: nextId++, message, resolve, ...options });
     });
   }, []);
@@ -46,8 +61,8 @@ export function ConfirmDialogHost() {
     return () => { requestFn = null; };
   }, [request]);
 
-  const settle = (value: boolean) => {
-    state?.resolve(value);
+  const settle = (value: boolean | string) => {
+    state?.resolve(state.choices && value === false ? null : value);
     setState(null);
   };
 
@@ -91,6 +106,29 @@ export function ConfirmDialogHost() {
                 {danger ? <AlertTriangle className="h-5 w-5" /> : <HelpCircle className="h-5 w-5" />}
               </div>
               <p className="mt-4 text-sm font-semibold leading-relaxed text-ink">{state.message}</p>
+              {state.choices ? (
+                <div className="mt-6 flex w-full flex-col gap-2">
+                  {state.choices.map((choice) => (
+                    <button
+                      key={choice.value}
+                      onClick={() => settle(choice.value)}
+                      autoFocus={choice.primary}
+                      className={cn(
+                        "min-h-11 w-full rounded-xl px-4 py-2 text-sm font-bold transition",
+                        choice.primary ? "brand-gradient text-white shadow-lg hover:scale-[1.02]" : "glass text-ink hover:bg-white/10"
+                      )}
+                    >
+                      {choice.label}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => settle(false)}
+                    className="h-11 w-full rounded-xl text-sm font-bold text-ink-soft transition hover:bg-white/10"
+                  >
+                    {state.cancelLabel ?? t("common.cancel")}
+                  </button>
+                </div>
+              ) : (
               <div className="mt-6 flex w-full gap-2">
                 <button
                   onClick={() => settle(false)}
@@ -109,6 +147,7 @@ export function ConfirmDialogHost() {
                   {state.confirmLabel ?? t("common.confirm")}
                 </button>
               </div>
+              )}
             </div>
           </motion.div>
         </div>

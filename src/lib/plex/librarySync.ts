@@ -2,12 +2,13 @@ import fs from "node:fs";
 import { trackJobProgress } from "@/lib/jobs/cancelScope";
 import { plexArrivalDate } from "./arrivalDate";
 import { loadPlexConfig, savePlexConfig } from "./store";
+import { mergeSeasonsOntoCurrent } from "@/lib/library/mergeSeasons";
 import { loadSyncState, saveSyncState } from "./syncState";
 import { getLibrarySections, getSectionItems, getShowEpisodes, getServerIdentity, refreshSection, batchTmdbIds, setPlexEpisodeOrdering, getRawItemDetail, getEpisodeIdentities } from "./client";
 import type { PlexServerConfig, PlexSection, PlexLibraryItem } from "./types";
 import {
   getMovieByTmdbId, addMovie, updateMovie, updateMovies, loadMovies,
-  getSeriesByTmdbId, addSeries, updateSeries, loadSeries,
+  getSeriesByTmdbId, addSeries, updateSeries, loadSeries, getSeries,
 } from "@/lib/library/store";
 import { configuredQualityProfile } from "@/lib/library/defaultQualityProfile";
 import type { LibraryFile, LibraryFileVersion, LibraryMovie, LibrarySeries, LibrarySeason, LibraryEpisode } from "@/lib/library/types";
@@ -1018,7 +1019,9 @@ async function syncShowSection(cfg: PlexServerConfig, token: string, section: Pl
       if (keptFromOtherShow > 0) {
         recordSearchLog("info", "plex.sync_kept", `${existing.title} : ${keptFromOtherShow} épisode(s) absents de la fiche Plex « ${show.title} » (clé ${show.ratingKey}) mais toujours connus de Plex — liens conservés`);
       }
-      updateSeries(existing.id, { seasons: newSeasons, plexRatingKey: existing.plexRatingKey ?? show.ratingKey, ...bleachPlexKeysPatch(existing, bleach) });
+      // La série a été lue avant les appels à Plex : on n'applique que nos changements sur la version actuelle.
+      const current = getSeries(existing.id);
+      updateSeries(existing.id, { seasons: current ? mergeSeasonsOntoCurrent(existing.seasons, newSeasons, current.seasons) : newSeasons, plexRatingKey: existing.plexRatingKey ?? show.ratingKey, ...bleachPlexKeysPatch(existing, bleach) });
       matched++;
       for (const pe of probedEpisodes) probeEpisodeInBackground(existing.id, pe.season, pe.episode, pe.path);
     }
@@ -1186,7 +1189,9 @@ export async function reconcileSeriesPlayback(
   }
 
   if (!changed) return series;
-  return updateSeries(series.id, { seasons });
+  // Lue avant l'appel à Plex : seuls nos changements s'appliquent sur la version actuelle.
+  const current = getSeries(series.id);
+  return updateSeries(series.id, { seasons: current ? mergeSeasonsOntoCurrent(series.seasons, seasons, current.seasons) : seasons });
 }
 
 /**

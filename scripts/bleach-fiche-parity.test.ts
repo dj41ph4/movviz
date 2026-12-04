@@ -109,6 +109,21 @@ test("both fiches can acquire before Plex exists and retain independent ratings,
     }
     assert.equal((accepted[0].episodeTargets as unknown[]).length, 21);
     assert.equal((accepted[1].episodeTargets as unknown[]).length, 13);
+    // The first pack already claimed every episode in season 2.
+    const nothingMissing = await grabRoute.POST(new NextRequest("http://localhost/api/indexers/grab", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        libraryRef: "season:sr_parity:2",
+        seriesPart: "original",
+        releaseTitle: "Bleach.S02.COMPLETE.1080p",
+        magnetUrl: "magnet:?xt=urn:btih:0000000000000000000000000000000000000002",
+        replaceExisting: false,
+      }),
+    }));
+    assert.equal(nothingMissing.status, 409);
+    assert.deepEqual(await nothingMissing.json(), { error: "no_missing_episodes" });
+    assert.equal(accepted.length, 2);
     const itemRoute = await import("../src/app/api/library/series/[id]/route");
     const params = { params: Promise.resolve({ id: "sr_parity" }) };
     const patched = await itemRoute.PATCH(new NextRequest("http://localhost/api/library/series/sr_parity", { method: "PATCH", headers, body: JSON.stringify({ seriesPart: "original", qualityProfileId: "original-only", aliases: ["Original Bleach"] }) }), params);

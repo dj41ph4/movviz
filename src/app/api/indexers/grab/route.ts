@@ -186,15 +186,16 @@ export async function POST(req: NextRequest) {
         if (!s.monitored && series.tmdbId !== BLEACH_TMDB_ID) continue;
         for (const ep of s.episodes) {
           if (series.tmdbId === BLEACH_TMDB_ID && !bleachEpisodeInScope(s.seasonNumber, ep.episodeNumber, seriesPart, bleachPart)) continue;
-          // Choix manuel d'une release : elle REMPLACE ce qui existe déjà dans la portée choisie
-          // (saison ou série), pas seulement ce qui manque. Les fichiers déjà présents sont remplacés
-          // à l'import (prepareEpisodeReplacements), jamais doublonnés en « (2) ».
-          if (series.tmdbId === BLEACH_TMDB_ID || (ep.monitored && (replaceExisting || ep.status === "missing" || ep.status === "searching"))) {
+          if (!replaceExisting && (ep.file || (ep.status !== "missing" && ep.status !== "searching"))) continue;
+          if (series.tmdbId === BLEACH_TMDB_ID || ep.monitored) {
             targets.push({ season: s.seasonNumber, episode: ep.episodeNumber });
           }
         }
       }
       if (targets.length > 0) episodeTargets = targets;
+    }
+    if (!replaceExisting && !episodeTargets) {
+      return NextResponse.json({ error: "no_missing_episodes" }, { status: 409 });
     }
   }
 

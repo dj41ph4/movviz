@@ -54,7 +54,7 @@ test("Inception reste lisible pendant le remplacement, sans résidu après impor
         return true;
       });
       assert.equal(await fsp.readFile(final, "utf8"), "nouvelle version");
-      now += 600_000;
+      now += [600_000, 3_600_000, 10_800_000, 0][attempt - 1];
     }
     assert.deepEqual(await fsp.readdir(folder), [path.basename(final)]);
     assert.equal(getMovie("mv_inception")?.file?.path, final);

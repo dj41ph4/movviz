@@ -61,7 +61,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
       rating: series.rating, overview: series.overview, snapshot: ep,
       seriesTmdbId: series.tmdbId, seasonNumber, episodeNumber, origin: "manual", deletedAt: Date.now(),
     });
-    clearEpisodeFile(id, seasonNumber, episodeNumber);
+    clearEpisodeFile(id, seasonNumber, episodeNumber, { unmonitor: true });
     if (trashedPath) addTrashEntry({ id: `episode:${id}:${seasonNumber}:${episodeNumber}:${Date.now()}`, kind: "series", title: `${series.title} — S${seasonNumber}E${episodeNumber}`, trashPath: trashedPath, deletedAt: Date.now() });
     logActivity("removed", admin.username, `${series.title} — S${seasonNumber}E${episodeNumber}`, null);
     return NextResponse.json({ removed: true, filesDeleted: deleteFiles });

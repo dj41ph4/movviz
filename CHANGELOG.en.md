@@ -1,3 +1,21 @@
+## v1.29.30 — December 4, 2026
+
+### An episode no longer stops being monitored unless you chose it
+
+- Episodes 1 to 6 of « L’impératrice remariée » showed « missing » but were no longer monitored: their files had vanished on November 29, and two automatic repairs (file gone from disk, file given back to another series) removed monitoring along with the file. Searches skipped them, and « Complete the season », on TV as on the web, started nothing. Only a deletion you ask for now removes monitoring; in every other case the episode becomes a monitored missing episode that gets searched. « Complete the season » also puts back under monitoring the missing episodes of the season it requests.
+
+### A pack on a started season: replace or complete, your choice
+
+- On the web, picking a season (or complete-series) pack by hand while episodes are already here now asks whether to only complete the missing ones or replace the present episodes. Until now the pack replaced everything without asking. On Android TV, « Complete the season » only downloads the missing episodes and never touches those already here.
+
+### A series no longer loses its files to a homonym
+
+- « L’Impératrice » and « L’impératrice remariée » are close enough for one series to take the other’s files: episodes 1 to 6 of the second lost their files twice, on November 29 and 30, while they were still on disk. A file filed in the folder bearing a series’ name now belongs to it: it is never taken from it, and Plex no longer links it to another series. Automatic repairs re-check the library at the moment they act, under lock, and neither Plex sync nor a download import writes back a copy of the series read before waiting on the network or the disk: what changed meanwhile (an import, a link, monitoring) is no longer erased. A recovered download goes to the series whose title matches best, not the first one whose title is contained in it. Every loss of a file or of monitoring is now recorded with the task and code that made it.
+
+### A blocked replacement gives playback time to finish
+
+- When a new file cannot replace the old one yet (file in use, name taken…), retries now happen 10 min, 1 h and then 3 h after the previous refusal, instead of three tries 10 min apart: an ongoing playback now has more than 4 h to finish before the new file is discarded. The download queue shows the exact time of the next attempt.
+
 ## v1.29.29 — December 4, 2026
 
 ### Aired episodes become searchable

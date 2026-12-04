@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { LibraryStatus } from "@/lib/library/types";
+import { currentJobId } from "@/lib/jobs/cancelScope";
 
 /**
  * Traçabilité des transitions de statut — décision de cadrage LOT2.1b :
@@ -29,6 +30,20 @@ export interface StatusTransition {
   title: string;
   from: LibraryStatus;
   to: LibraryStatus;
+  /** Ce qui a changé en plus du statut (fichier délié, surveillance retirée). */
+  note?: string;
+  /** Qui l'a fait : job en cours et fonctions appelantes. Posé sur toute perte (fichier, surveillance, disponibilité). */
+  source?: string;
+}
+
+/** Job en cours + appelants (hors store/journal) : rend une perte de fichier ou de surveillance attribuable. */
+export function captureChangeSource(): string {
+  const frames = (new Error().stack ?? "").split("\n").slice(1)
+    .map((line) => line.trim().replace(/^at\s+/, "").replace(/\s*\(.*\)$/, "").replace(/^async\s+/, ""))
+    .filter((name) => name && !/^(captureChangeSource|recordStatusTransition|recordEpisodeStatusDiff|updateSeries|updateSeriesList|Array\.|new Promise|process\.|node:|file:|\/)/.test(name))
+    .slice(0, 6);
+  const job = currentJobId();
+  return [job ? `job:${job}` : null, ...frames].filter(Boolean).join(" < ");
 }
 
 const g = globalThis as typeof globalThis & {
@@ -71,7 +86,7 @@ function scheduleFlush() {
 }
 
 export function recordStatusTransition(entry: Omit<StatusTransition, "t">) {
-  if (entry.from === entry.to) return;
+  if (entry.from === entry.to && !entry.note) return;
   buffer.push({ t: Date.now(), ...entry });
   while (buffer.length > MAX_LINES) buffer.shift();
   scheduleFlush();

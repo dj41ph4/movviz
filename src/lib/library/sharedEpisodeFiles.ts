@@ -64,7 +64,13 @@ export function planSharedFileFixes(allSeries: readonly LibrarySeries[], diskSiz
   for (const holders of byPath.values()) {
     // Several episodes of ONE series on one file (double episode, combined file) is normal.
     if (new Set(holders.map((h) => h.series.id)).size < 2) continue;
-    const owner = ownerOf(holders, diskSize);
+    // The folder named after a series is the strongest proof there is: the
+    // series it is named after owns the file, and that holder is never
+    // detached (« L'impératrice remariée » lost its own files to the
+    // homonym « L'Impératrice » on 2026-11-29).
+    // Homonymous series (same name, two TMDb ids) both « own » the folder: it proves nothing then.
+    const inOwnFolder = new Set(holders.filter((h) => fileInOwnFolder(h.series, h.ep.file!.path)).map((h) => h.series.id));
+    const owner = inOwnFolder.size === 1 ? [...inOwnFolder][0] : ownerOf(holders, diskSize);
     if (!owner) continue;
     for (const h of holders) {
       if (h.series.id === owner) continue;
@@ -84,6 +90,16 @@ function titleKey(s: string | null | undefined): string {
 
 function seriesNames(series: LibrarySeries): string[] {
   return [series.title, series.originalTitle, ...(series.aliases ?? [])].map(titleKey).filter(Boolean);
+}
+
+/** <root…>/<series folder>/<season folder>/<file>, the series folder bearing one of this series' own names. */
+export function fileInOwnFolder(series: LibrarySeries, filePath: string): boolean {
+  // Anthologies share one folder between several TMDb series (Monster): the name proves nothing there.
+  if (anthologyFor(series.tmdbId)) return false;
+  const parts = filePath.replace(/\\/g, "/").split("/").filter(Boolean);
+  if (parts.length < 4) return false;
+  const folder = titleKey(parts[parts.length - 3]);
+  return !!folder && seriesNames(series).includes(folder);
 }
 
 /**
@@ -128,9 +144,9 @@ export function planForeignFolderFixes(allSeries: readonly LibrarySeries[]): Sha
 }
 
 /**
- * The episode lets go of a file that belongs to another series. It becomes
- * unmonitored: it never had this file, and turning it « missing » must not
- * start a download nobody asked for (Doctor Who 1963 would have meant 800).
+ * The episode lets go of a file that belongs to another series. Its
+ * monitoring stays exactly as the user set it: only the user decides to stop
+ * monitoring an episode, never an automatic fix.
  */
 export function detachForeignFile(ep: LibraryEpisode): LibraryEpisode {
   return {
@@ -140,18 +156,23 @@ export function detachForeignFile(ep: LibraryEpisode): LibraryEpisode {
     plexRatingKey: null,
     playbackSource: null,
     lastImportedInfoHash: null,
-    monitored: false,
   };
 }
 
-/** Suffix keys of the files Movviz imported into another series than `seriesId`. */
+/**
+ * Suffix keys of the files another series than `seriesId` owns for sure:
+ * Movviz imported them into it, or they sit in the folder named after it.
+ */
 export function filesImportedElsewhere(allSeries: readonly LibrarySeries[], seriesId: string): Set<string> {
   const out = new Set<string>();
+  const self = allSeries.find((s) => s.id === seriesId);
   for (const series of allSeries) {
     if (series.id === seriesId) continue;
     for (const season of series.seasons) {
       for (const ep of season.episodes) {
-        if (ep.file?.path && ep.lastImportedInfoHash) out.add(physicalSuffixKey(ep.file.path));
+        // The folder only counts when it isn't also named after this series (homonyms prove nothing).
+        const ownedByFolder = !!ep.file?.path && fileInOwnFolder(series, ep.file.path) && !(self && fileInOwnFolder(self, ep.file.path));
+        if (ep.file?.path && (ep.lastImportedInfoHash || ownedByFolder)) out.add(physicalSuffixKey(ep.file.path));
       }
     }
   }
@@ -228,24 +249,32 @@ export async function fixSharedEpisodeFiles(): Promise<number> {
   for (const f of fixes) bySeries.set(f.seriesId, [...(bySeries.get(f.seriesId) ?? []), f]);
   let detached = 0;
   const { recordSearchLog } = await import("@/lib/diagnostic/searchLog");
-  for (const [seriesId, list] of bySeries) {
-    const series = getSeries(seriesId);
-    if (!series) continue;
-    const wanted = new Set(list.map((f) => `${f.seasonNumber}-${f.episodeNumber}|${samePathKey(f.path)}`));
-    let n = 0;
-    const seasons = series.seasons.map((season) => ({
-      ...season,
-      episodes: season.episodes.map((ep) => {
-        if (!ep.file?.path || !wanted.has(`${ep.seasonNumber}-${ep.episodeNumber}|${samePathKey(ep.file.path)}`)) return ep;
-        n++;
-        return detachForeignFile(ep);
-      }),
-    }));
-    if (n === 0) continue;
-    updateSeries(seriesId, { seasons });
-    detached += n;
-    const owner = getSeries(list[0].ownerSeriesId);
-    recordSearchLog("info", "library.shared_file", `${series.title} : ${n} épisode(s) rendaient les fichiers de « ${owner?.title ?? list[0].ownerSeriesId} » — liens retirés`);
+  const { withKeyLock } = await import("./locks");
+  const key = (f: { seasonNumber: number; episodeNumber: number; path: string }) => `${f.seasonNumber}-${f.episodeNumber}|${samePathKey(f.path)}`;
+  for (const [seriesId] of bySeries) {
+    await withKeyLock(`series:${seriesId}`, async () => {
+      // Re-planned on the library as it is NOW, under the series lock: an
+      // import or a Plex link that landed since the first plan is never undone.
+      const now = loadSeries();
+      const still = [...planSharedFileFixes(now, diskSize), ...planForeignFolderFixes(now)].filter((f) => f.seriesId === seriesId);
+      const series = getSeries(seriesId);
+      if (!series || still.length === 0) return;
+      const wanted = new Map(still.map((f) => [key(f), f]));
+      const detachedEpisodes: string[] = [];
+      const seasons = series.seasons.map((season) => ({
+        ...season,
+        episodes: season.episodes.map((ep) => {
+          if (!ep.file?.path || !wanted.has(key({ seasonNumber: ep.seasonNumber, episodeNumber: ep.episodeNumber, path: ep.file.path }))) return ep;
+          detachedEpisodes.push(`S${String(ep.seasonNumber).padStart(2, "0")}E${String(ep.episodeNumber).padStart(2, "0")}`);
+          return detachForeignFile(ep);
+        }),
+      }));
+      if (detachedEpisodes.length === 0) return;
+      updateSeries(seriesId, { seasons });
+      detached += detachedEpisodes.length;
+      const owner = getSeries(still[0].ownerSeriesId);
+      recordSearchLog("info", "library.shared_file", `${series.title} : ${detachedEpisodes.join(", ")} rendaient les fichiers de « ${owner?.title ?? still[0].ownerSeriesId} » — liens retirés`);
+    });
   }
   return detached + await adoptOverflowFiles();
 }

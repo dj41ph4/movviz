@@ -677,7 +677,7 @@ export async function applyImportedFiles(ref: LibraryImportRef, files: ImportedF
   const lockKey = ref.kind === "movie" ? `movie:${ref.movieId}` : `series:${ref.seriesId}`;
   return withKeyLock(lockKey, async () => {
     const replacingMovie = ref.kind === "movie" && !!getMovie(ref.movieId)?.file && !!infoHash;
-    // Épisodes : même budget que les films (1 essai + 3 reprises espacées de 10 min, puis le
+    // Épisodes : même budget que les films (1 essai + 3 reprises à 10 min, 1 h puis 3 h, puis le
     // nouveau fichier est écarté et l'ancien gardé). Sans lui, un refus de remplacement
     // renvoyait une erreur 500 que le moteur réessayait toutes les 15 s sans fin.
     const budgeted = replacingMovie || (ref.kind !== "movie" && !!infoHash && hasReplacementRecord(infoHash));
@@ -894,7 +894,7 @@ async function applyImportedFilesLocked(ref: LibraryImportRef, files: ImportedFi
     const renamedPaths = await prepareEpisodeReplacements(series, (seasonNumber, episodeNumber) =>
       seasonNumber === ref.season ? fileForEpisode(seasonFiles, episodeNumber) ?? null : null);
     const probedEpisodes: { season: number; episode: number; path: string }[] = [];
-    const seasons = series.seasons.map((season) => {
+    const seasons = (getSeries(series.id) ?? series).seasons.map((season) => {
       if (season.seasonNumber !== ref.season) return season;
       const episodes = season.episodes.map((ep) => {
         const match = fileForEpisode(seasonFiles, ep.episodeNumber);
@@ -955,7 +955,7 @@ async function applyImportedFilesLocked(ref: LibraryImportRef, files: ImportedFi
     const renamedPaths = await prepareEpisodeReplacements(series, (seasonNumber, episodeNumber) =>
       fileForEpisode(normalizedFiles.filter((f) => f.season === seasonNumber), episodeNumber) ?? null);
     const probedEpisodes: { season: number; episode: number; path: string }[] = [];
-    const seasons = series.seasons.map((season) => {
+    const seasons = (getSeries(series.id) ?? series).seasons.map((season) => {
       const seasonFiles = normalizedFiles.filter((f) => f.season === season.seasonNumber);
       const episodes = season.episodes.map((ep) => {
         const match = fileForEpisode(seasonFiles, ep.episodeNumber);
@@ -1033,7 +1033,7 @@ async function applyImportedFilesLocked(ref: LibraryImportRef, files: ImportedFi
     return fileForEpisode(seasonFiles, episodeNumber) ?? null;
   });
   const probedEpisodes: { season: number; episode: number; path: string }[] = [];
-  const seasons = series.seasons.map((season) => {
+  const seasons = (getSeries(series.id) ?? series).seasons.map((season) => {
     if (season.seasonNumber !== ref.season) return season;
     const episodes = season.episodes.map((ep) => {
       if (singleFile) {

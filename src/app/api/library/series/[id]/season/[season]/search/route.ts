@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/guard";
 import { canCompleteMissing } from "@/lib/auth/permissions";
 import { searchAndGrabSeason, withSearchLock } from "@/lib/library/autoGrabSeries";
-import { getSeries } from "@/lib/library/store";
+import { getSeries, updateSeries } from "@/lib/library/store";
 import { enqueueJob } from "@/lib/jobs/queue";
 import { runUnrestricted } from "@/lib/library/unrestricted";
 import { BLEACH_TMDB_ID, needsBleachRepair } from "@/lib/metadata/bleachEpisodeOrder";
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const series = getSeries(id);
   if (!series) return NextResponse.json({ error: "series not found" }, { status: 404 });
   // Un utilisateur ne complète qu'une saison où il manque réellement quelque chose ; le reste est réservé aux admins.
-  if (user.role !== "admin" && !series.seasons.find((s) => s.seasonNumber === Number(season))?.episodes.some((e) => e.monitored && e.status === "missing")) {
+  if (user.role !== "admin" && !series.seasons.find((s) => s.seasonNumber === Number(season))?.episodes.some((e) => e.status === "missing")) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   if (needsBleachRepair(series)) return NextResponse.json({ error: "bleach_repair_required" }, { status: 409 });
@@ -35,7 +35,24 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (unrestricted && user.role !== "admin") return NextResponse.json({ error: "forbidden" }, { status: 403 });
 
   enqueueJob("qualityUpgrade", `Recherche${unrestricted ? " sans restriction" : ""} : ${series.title} — S${season}`, 1, async (setProgress) => {
-    const run = () => withSearchLock(`series:${id}`, () => searchAndGrabSeason(id, Number(season), { bleachPart }));
+    const run = () => withSearchLock(`series:${id}`, async () => {
+      // « Compléter la saison » remet sous surveillance les épisodes manquants.
+      const current = getSeries(id);
+      const target = current?.seasons.find((s) => s.seasonNumber === Number(season));
+      if (current && target && current.tmdbId !== BLEACH_TMDB_ID && target.episodes.some((e) => e.status === "missing")) {
+        if (!current.monitored || !target.monitored || target.episodes.some((e) => e.status === "missing" && !e.monitored)) {
+          updateSeries(id, {
+            monitored: true,
+            seasons: current.seasons.map((s) => s !== target ? s : {
+              ...s,
+              monitored: true,
+              episodes: s.episodes.map((e) => e.status === "missing" && !e.monitored ? { ...e, monitored: true } : e),
+            }),
+          });
+        }
+      }
+      return searchAndGrabSeason(id, Number(season), { bleachPart });
+    });
     await (unrestricted ? runUnrestricted(run) : run());
     setProgress(1, 1);
   }, `season-search-${id}-${season}-${bleachPart ?? "all"}${unrestricted ? "-free" : ""}`);

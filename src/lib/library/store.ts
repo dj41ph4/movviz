@@ -3,7 +3,7 @@ import { readJsonCached, writeJsonCached } from "@/lib/fsJsonCache";
 import path from "node:path";
 import { eventBus } from "@/lib/events/EventBus";
 import { addToTrash } from "@/lib/library/trashStore";
-import { recordStatusTransition } from "@/lib/library/statusTransitions";
+import { recordStatusTransition, captureChangeSource } from "@/lib/library/statusTransitions";
 import type { LibraryMovie, LibrarySeries, LibrarySeason, LibraryEpisode } from "./types";
 import { BLEACH_TMDB_ID } from "@/lib/metadata/bleachEpisodeOrder";
 import { normalizeTitle, registerLibraryTitleIndex } from "./matching";
@@ -392,13 +392,20 @@ function recordEpisodeStatusDiff(series: LibrarySeries, newSeasons: LibrarySerie
         arrival = true;
         arrived.push({ seasonNumber: season.seasonNumber, episodeNumber: ep.episodeNumber });
       }
-      if (from && from !== ep.status) {
+      // Perte de fichier ou de surveillance : on note aussi QUI l'a faite (job + appelants),
+      // pour qu'une disparition se diagnostique sur preuve et non par déduction.
+      const lostFile = !!old?.file && !ep.file;
+      const lostMonitoring = !!old?.monitored && !ep.monitored;
+      if (from && (from !== ep.status || lostFile || lostMonitoring)) {
+        const note = [lostFile ? "fichier délié" : null, lostMonitoring ? "surveillance retirée" : null].filter(Boolean).join(", ");
         recordStatusTransition({
           refType: "episode",
           refId: `${series.id}:${season.seasonNumber}:${ep.episodeNumber}`,
           title: `${series.title} S${String(season.seasonNumber).padStart(2, "0")}E${String(ep.episodeNumber).padStart(2, "0")}`,
           from,
           to: ep.status,
+          ...(note ? { note } : {}),
+          ...(note || from === "available" ? { source: captureChangeSource() } : {}),
         });
       }
     }
@@ -514,7 +521,7 @@ export function removeSeries(id: string, origin?: "manual" | "externalDeletion")
  * has the pre-clear episode object for its snapshot) is what actually keeps
  * it out of RSS/retry eligibility.
  */
-export function clearEpisodeFile(seriesId: string, seasonNumber: number, episodeNumber: number): boolean {
+export function clearEpisodeFile(seriesId: string, seasonNumber: number, episodeNumber: number, options?: { unmonitor?: boolean }): boolean {
   const list = loadSeries();
   const series = list.find((s) => s.id === seriesId);
   if (!series) return false;
@@ -526,12 +533,11 @@ export function clearEpisodeFile(seriesId: string, seasonNumber: number, episode
       episodes: season.episodes.map((ep) => {
         if (ep.episodeNumber !== episodeNumber) return ep;
         found = true;
-        // monitored:false reuses the exact gate every RSS/retry/auto-grab
-        // call site already checks (`e.monitored && e.status === "missing"`)
-        // instead of threading a brand-new field through a dozen scattered
-        // filters — restoreEpisodeMonitoring() below puts the original
-        // value back from the trash snapshot.
-        return { ...ep, status: "missing" as const, file: null, activeInfoHash: null, monitored: false, plexRatingKey: null, playbackSource: null };
+        // Seule une suppression demandée par l'utilisateur retire la
+        // surveillance (unmonitor). Un fichier disparu ou introuvable laisse
+        // l'épisode surveillé : il redevient un manquant à retrouver.
+        // restoreEpisodeMonitoring() remet la valeur d'origine depuis la corbeille.
+        return { ...ep, status: "missing" as const, file: null, activeInfoHash: null, monitored: options?.unmonitor ? false : ep.monitored, plexRatingKey: null, playbackSource: null };
       }),
     };
   });

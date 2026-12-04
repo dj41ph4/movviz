@@ -1,3 +1,21 @@
+## v1.29.30 — 4 dicembre 2026
+
+### Un episodio non smette più di essere monitorato senza che lo abbiate scelto
+
+- Gli episodi da 1 a 6 di «L’impératrice remariée» risultavano «mancanti» ma non erano più monitorati: i loro file erano scomparsi il 29 novembre, e due riparazioni automatiche (file sparito dal disco, file restituito a un’altra serie) toglievano il monitoraggio insieme al file. La ricerca li ignorava, e «Completa la stagione», sulla TV come sul web, non avviava nulla. Ora solo un’eliminazione richiesta da voi toglie il monitoraggio; in tutti gli altri casi l’episodio torna un mancante monitorato e cercato. «Completa la stagione» rimette inoltre sotto monitoraggio i mancanti della stagione richiesta.
+
+### Un pacchetto su una stagione iniziata: sostituire o completare, scegliete voi
+
+- Sul web, scegliere a mano un pacchetto di stagione (o della serie completa) quando ci sono già episodi ora chiede se completare solo i mancanti o sostituire quelli presenti. Finora il pacchetto sostituiva tutto senza chiedere. Su Android TV, «Completa la stagione» scarica solo i mancanti e non tocca mai gli episodi già presenti.
+
+### Una serie non perde più i suoi file a favore di un’omonima
+
+- «L’Impératrice» e «L’impératrice remariée» si somigliano abbastanza perché una serie possa prendersi i file dell’altra: gli episodi da 1 a 6 della seconda hanno perso i loro file due volte, il 29 e il 30 novembre, pur essendo ancora sul disco. Un file nella cartella che porta il nome di una serie ora le appartiene: non le viene mai tolto, e Plex non lo collega più a un’altra serie. Le riparazioni automatiche ricontrollano la libreria nel momento in cui agiscono, sotto blocco, e né la sincronizzazione Plex né l’importazione di un download riscrivono una copia della serie letta prima di attendere la rete o il disco: ciò che è cambiato nel frattempo (un’importazione, un collegamento, il monitoraggio) non viene più cancellato. Un download recuperato va alla serie il cui titolo corrisponde meglio, non alla prima il cui titolo è contenuto nel suo. Ogni perdita di un file o del monitoraggio viene ora registrata con l’attività e il codice che l’hanno causata.
+
+### Una sostituzione bloccata lascia alla riproduzione il tempo di finire
+
+- Quando un nuovo file non può ancora sostituire il vecchio (file in uso, nome occupato…), i nuovi tentativi avvengono 10 min, 1 h e poi 3 h dopo il rifiuto precedente, invece di tre tentativi a 10 min di distanza: una riproduzione in corso ha così più di 4 h per terminare prima che il nuovo file venga scartato. La coda dei download mostra l’ora esatta del prossimo tentativo.
+
 ## v1.29.29 — 4 dicembre 2026
 
 ### Gli episodi trasmessi diventano ricercabili

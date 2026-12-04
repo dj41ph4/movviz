@@ -189,7 +189,7 @@ export const de: Dictionary = {
       nameOccupied: "Ersetzen nicht möglich: Name bereits belegt",
       incomplete: "Ersetzen nicht möglich: Datei unvollständig",
       unavailable: "Ersetzen nicht möglich: Datei nicht zugänglich",
-      retry: "Neuer Versuch in 10 Min. (maximal 3)",
+      retry: "Neuer Versuch um {time} (maximal 3, der letzte 3 Std. nach dem vorherigen)",
       discarded: "Nach 3 Versuchen: neue Datei gelöscht, Original behalten",
     },
     liveRate: "Live-Durchsatz",
@@ -1027,6 +1027,12 @@ export const de: Dictionary = {
   },
 
   activity: {
+    grabMode: {
+      questionSeason: "{count} Folge(n) dieser Staffel sind schon da. Was soll dieses Paket tun?",
+      questionSeries: "{count} Folge(n) dieser Serie sind schon da. Was soll dieses Paket tun?",
+      complete: "Vervollständigen: nur die {count} fehlenden",
+      replace: "Die {count} vorhandene(n) Folge(n) ersetzen",
+    },
     title: "Downloads",
     description: "Download-Warteschlange, Vorgangsverlauf und gesuchte Inhalte.",
     intro: "Konfiguriere, was bei den Downloads erscheint, und überprüfe die Upgrade-Erkennungseinstellungen.",
