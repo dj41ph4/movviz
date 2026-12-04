@@ -62,6 +62,27 @@ test("nothing changes when the library already matches TMDb", () => {
   assert.equal(result?.changed, false);
 });
 
+test("la synchronisation rend un épisode diffusé recherchable même si sa date n'a pas changé", () => {
+  const past = "2026-01-01";
+  const future = "2099-01-01";
+  const lib = series([{ seasonNumber: 4, name: "Saison 4", monitored: true, episodes: [
+    ep(1, { title: "Le croustillant", airDate: past, status: "upcoming", file: null, plexRatingKey: null }),
+    ep(2, { title: "Les fruits", airDate: future, status: "upcoming", file: null, plexRatingKey: null }),
+    ep(3, { title: "TBA", airDate: null, status: "upcoming", file: null, plexRatingKey: null }),
+    ep(4, { airDate: past, status: "downloading", file: null, activeInfoHash: "grab" }),
+  ] }]);
+  const metadata = [{ seasonNumber: 4, name: "Saison 4", episodeCount: 4, airDate: past, posterPath: null, episodes: [
+    tmdbEp(4, 1, past, "Le croustillant"), tmdbEp(4, 2, null, "Les fruits"),
+    tmdbEp(4, 3, null, "TBA"), tmdbEp(4, 4, past),
+  ] }];
+
+  const result = mergeSeasons(lib, metadata);
+  assert.ok(result?.changed);
+  assert.deepEqual(result.seasons[0].episodes.map(({ status }) => status), ["missing", "upcoming", "upcoming", "downloading"]);
+  assert.equal(result.seasons[0].episodes[1].airDate, future);
+  assert.equal(result.seasons[0].episodes[3].activeInfoHash, "grab");
+});
+
 test("entrée parasite absente de TMDb (Dragon Ball Z Kai S1E98) : retirée, la série se synchronise", () => {
   const s1 = (extra: Record<string, unknown> = {}) => series([{ seasonNumber: 1, name: "Saison 1", monitored: true, episodes: [
     ep(1, { seasonNumber: 1 }), ep(2, { seasonNumber: 1 }),

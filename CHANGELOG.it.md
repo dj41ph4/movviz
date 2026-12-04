@@ -1,3 +1,9 @@
+## v1.29.29 — 4 dicembre 2026
+
+### Gli episodi trasmessi diventano ricercabili
+
+- La sincronizzazione passa un episodio da In arrivo a Mancante dopo la data di trasmissione, anche se TMDb restituisce la stessa data. Gli episodi futuri e i download in corso mantengono il proprio stato.
+
 ## v1.29.27 — 30 novembre 2026
 
 ### Nessun percorso automatico mescola più le serie Dragon Ball

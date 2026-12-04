@@ -179,22 +179,27 @@ export function mergeSeasons(series: LibrarySeries, tmdbSeasons: MetaSeason[], o
   const seasons: LibrarySeason[] = series.seasons.map((ls) => {
     const ts = tmdbByNumber.get(ls.seasonNumber);
     if (!ts) return ls;
-    const statuses = seasonEpisodeStatuses(ts.episodes);
     const byNumber = new Map(ls.episodes.map((e) => [e.episodeNumber, e] as const));
-    const episodes: LibraryEpisode[] = ts.episodes.map((te) => {
+    const metadata = ts.episodes.map((te) => {
+      const previous = byNumber.get(te.episodeNumber);
+      return {
+        ...te,
+        airDate: te.airDate ?? previous?.airDate ?? null,
+        title: te.title?.trim() ? te.title : previous?.title ?? te.title,
+      };
+    });
+    const statuses = seasonEpisodeStatuses(metadata);
+    const episodes: LibraryEpisode[] = metadata.map((te) => {
       const existing = byNumber.get(te.episodeNumber);
+      const scheduledStatus = statuses.get(te.episodeNumber) ?? episodeStatus(te.airDate, te.title);
       if (!existing) {
         changed = true;
         added++;
-        return newEpisode(ls.seasonNumber, te, ls.monitored, statuses.get(te.episodeNumber) ?? episodeStatus(te.airDate, te.title));
+        return newEpisode(ls.seasonNumber, te, ls.monitored, scheduledStatus);
       }
-      const title = te.title?.trim() ? te.title : existing.title;
-      const airDate = te.airDate ?? existing.airDate;
-      // Only a still-upcoming episode follows a moved date; anything already
-      // missing/downloading/available keeps the status it earned.
-      const status = existing.status === "upcoming" && airDate !== existing.airDate
-        ? (statuses.get(te.episodeNumber) ?? episodeStatus(airDate, title))
-        : existing.status;
+      const { title, airDate } = te;
+      // The due date can pass between syncs without TMDb changing its value.
+      const status = existing.status === "upcoming" ? scheduledStatus : existing.status;
       if (title === existing.title && airDate === existing.airDate && status === existing.status) return existing;
       changed = true;
       return { ...existing, title, airDate, status };

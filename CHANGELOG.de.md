@@ -1,3 +1,9 @@
+## v1.29.29 — 4. Dezember 2026
+
+### Ausgestrahlte Folgen werden durchsuchbar
+
+- Die Synchronisierung setzt eine angekündigte Folge nach ihrem Ausstrahlungstermin auf Fehlend, auch wenn TMDb dasselbe Datum liefert. Künftige Folgen und laufende Downloads behalten ihren Status.
+
 ## v1.29.27 — 30. November 2026
 
 ### Kein automatischer Weg vermischt mehr die Dragon-Ball-Serien

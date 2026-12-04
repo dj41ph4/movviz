@@ -1,3 +1,9 @@
+## v1.29.29 — 4 december 2026
+
+### Uitgezonden afleveringen worden doorzoekbaar
+
+- De synchronisatie zet een geplande aflevering na de uitzenddatum op Ontbrekend, ook als TMDb dezelfde datum doorgeeft. Toekomstige afleveringen en lopende downloads behouden hun status.
+
 ## v1.29.27 — 30 november 2026
 
 ### Geen enkel automatisch pad mengt nog de Dragon Ball-series

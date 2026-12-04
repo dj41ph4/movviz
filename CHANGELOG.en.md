@@ -1,3 +1,9 @@
+## v1.29.29 — December 4, 2026
+
+### Aired episodes become searchable
+
+- Metadata sync moves an upcoming episode to Missing once its air date has passed, even if TMDb returns the same date. Future episodes and active downloads keep their status.
+
 ## v1.29.27 — November 30, 2026
 
 ### No automatic path mixes the Dragon Ball series any more
