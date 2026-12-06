@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/guard";
 import { resolveEpisodePlayback } from "@/lib/playback/sourceResolver";
+import { matroskaServePatches, patchedFileStream } from "@/lib/playback/mkvLayout";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ seriesId: string; seasonNumber: string; episodeNumber: string }> };
@@ -35,7 +36,9 @@ export async function GET(req: NextRequest, context: Ctx) {
   const partial = start !== 0 || end !== size - 1;
   const headers: Record<string, string> = { "content-type": mime(resolved.value.path), "accept-ranges": "bytes", "content-length": String(end - start + 1), "cache-control": "private, no-store" };
   if (partial) headers["content-range"] = `bytes ${start}-${end}/${size}`;
-  return new NextResponse(fs.createReadStream(resolved.value.path, { start, end, highWaterMark: 1024 * 1024 }) as unknown as ReadableStream, { status: partial ? 206 : 200, headers });
+  // MKV aux pistes écrites après les données : octets corrigés au vol (voir mkvLayout).
+  const patches = await matroskaServePatches(resolved.value.path);
+  return new NextResponse(patchedFileStream(resolved.value.path, start, end, patches) as unknown as ReadableStream, { status: partial ? 206 : 200, headers });
 }
 
 export async function HEAD(req: NextRequest, context: Ctx) {

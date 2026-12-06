@@ -32,3 +32,9 @@ internal fun isPrematurePipeEnd(positionMs: Long, durationMs: Long): Boolean =
 /** Nouveau budget de reprises si la lecture a avancé depuis la dernière reprise. */
 internal fun networkRetriesAfterProgress(retryCount: Int, lastRetryPositionMs: Long, positionMs: Long): Int =
     if (retryCount > 0 && positionMs - lastRetryPositionMs >= NETWORK_RETRY_BUDGET_RESET_MS) 0 else retryCount
+
+/** Le remux ffmpeg du serveur copie cette piste telle quelle (même règle que remuxSession.ts). */
+internal fun remuxCopiesAudio(codec: String?): Boolean {
+    val c = codec?.lowercase() ?: return false
+    return !c.contains("eac3") && c != "ec-3" && listOf("aac", "mp4a", "mp3").any { c.contains(it) }
+}

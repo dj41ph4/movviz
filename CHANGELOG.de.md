@@ -1,3 +1,10 @@
+## v1.29.32 — 6. Dezember 2026
+
+### Fehlerhaft gemuxte MKV-Dateien laufen direkt, wie in Plex
+
+- Manche Releases (darunter « Le Meilleur Pâtissier », Staffel 15) schreiben die Spurliste ans Dateiende, hinter Bild und Ton. Plex kann sie lesen, Android TV und Android mobil fanden jedoch keine Spur. Movviz nutzte daher einen Kompatibilitäts-Stream ohne Index, anfälliger und ohne echtes Zurückspulen. Der Server liefert diese Dateien jetzt mit der Spurliste an ihrem normalen Platz aus, in dem Bereich, den die Datei dafür bereits reserviert. Kein einziges Byte von Bild oder Ton verschiebt sich, nichts wird umgewandelt, und die Wiedergabe ist wieder eine echte Direktwiedergabe, Sprünge inklusive. Die Korrektur gilt auch für die bereits installierte TV-App, ohne Update.
+- Wenn der Kompatibilitäts-Stream weiter nötig ist und AAC- oder MP3-Ton unverändert kopiert wird, zeigt das Abzeichen des Players « Remux » statt « Audio-Transkodierung ».
+
 ## v1.29.31 — 6. Dezember 2026
 
 ### Android TV: Eine Folge springt mitten in der Wiedergabe nicht mehr von selbst an den Anfang

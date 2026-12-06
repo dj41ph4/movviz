@@ -1980,6 +1980,11 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                 hasNext = hasNext,
                 hasPrev = hasPrev,
                 fallbackLevel = fallbackLevel,
+                audioCopied = remuxActive && fallbackLevel == 1 && remuxCopiesAudio(
+                    (serverAudioStreams.firstOrNull { it.id == activeAudioStreamId() }
+                        ?: serverAudioStreams.firstOrNull { it.selected }
+                        ?: serverAudioStreams.firstOrNull())?.codec
+                ),
                 playPauseFocus = playPauseFocus,
                 progressFocus = progressFocus,
                 audioButtonFocus = audioButtonFocus,
@@ -2591,6 +2596,7 @@ private fun ControlsOverlay(
     hasNext: Boolean,
     hasPrev: Boolean,
     fallbackLevel: Int,
+    audioCopied: Boolean = false,
     resolutionLabel: String?,
     audioCodecMime: String?,
     audioChannelCount: Int,
@@ -2724,7 +2730,7 @@ private fun ControlsOverlay(
                 Spacer(modifier = Modifier.weight(1f))
                 ResolutionBadge(resolutionLabel)
                 AudioCodecBadge(audioCodecMime, audioChannelCount)
-                PlaybackModeBadge(fallbackLevel)
+                PlaybackModeBadge(fallbackLevel, audioCopied)
                 ControlButton(icon = MovvizIconMusicNote, contentDescription = "Piste audio", onClick = onOpenAudio, small = true, focusRequester = audioButtonFocus, onMoveToProgress = { progressFocus.requestFocus() })
                 ControlButton(label = "CC", contentDescription = "Sous-titres", onClick = onOpenSubtitles, small = true, focusRequester = subtitleButtonFocus, onMoveToProgress = { progressFocus.requestFocus() })
             }
@@ -2912,9 +2918,11 @@ private fun AudioCodecBadge(mime: String?, channelCount: Int) {
  * estimation UI : niveau 1 conserve la vidéo mais convertit l'audio ; le
  * niveau 2 utilise le transcodage vidéo HLS (avec audio si nécessaire). */
 @Composable
-private fun PlaybackModeBadge(fallbackLevel: Int) {
+private fun PlaybackModeBadge(fallbackLevel: Int, audioCopied: Boolean = false) {
     val (label, color) = when (fallbackLevel) {
         0 -> "Lecture directe" to Color(0xFF49D17D)
+        // Conteneur réécrit par le serveur, image ET son copiés tels quels : aucune perte.
+        1 if audioCopied -> "Remux" to Color(0xFF49D17D)
         1 -> "Transcodage audio" to Color(0xFFFFB84D)
         else -> "Transcodage vidéo" to Color(0xFFFF7A6D)
     }

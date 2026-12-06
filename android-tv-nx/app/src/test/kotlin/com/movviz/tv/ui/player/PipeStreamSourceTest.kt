@@ -17,4 +17,13 @@ class PipeStreamSourceTest {
         assertEquals(0, networkRetriesAfterProgress(2, lastRetryPositionMs = 600_000L, positionMs = 660_000L))
         assertEquals(0, networkRetriesAfterProgress(0, lastRetryPositionMs = 0L, positionMs = 0L))
     }
+
+    @Test fun theBadgeSaysRemuxOnlyWhenTheServerCopiesTheAudio() {
+        assertTrue(remuxCopiesAudio("aac"))
+        assertTrue(remuxCopiesAudio("MP3"))
+        assertFalse(remuxCopiesAudio("eac3"))
+        assertFalse(remuxCopiesAudio("ac3"))
+        assertFalse(remuxCopiesAudio("dts"))
+        assertFalse(remuxCopiesAudio(null))
+    }
 }

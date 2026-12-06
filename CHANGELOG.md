@@ -1,3 +1,10 @@
+## v1.29.32 — 6 décembre 2026
+
+### Les MKV mal assemblés se lisent en direct, comme dans Plex
+
+- Certaines sorties (dont « Le Meilleur Pâtissier », saison 15) écrivent la liste des pistes à la fin du fichier, après l’image et le son. Plex sait les lire, mais Android TV et Android mobile n’y trouvaient aucune piste. Movviz passait donc par un flux de compatibilité, sans index, plus fragile et sans vrai retour en arrière. Le serveur sert désormais ces fichiers avec la liste des pistes à sa place normale, dans l’espace que le fichier lui réserve déjà. Aucun octet de l’image ni du son ne bouge, rien n’est converti, et la lecture redevient une vraie lecture directe, sauts compris. Le correctif vaut aussi pour la TV déjà installée, sans mise à jour.
+- Quand le flux de compatibilité reste nécessaire et que le son AAC ou MP3 est recopié tel quel, le badge du lecteur affiche « Remux » au lieu de « Transcodage audio ».
+
 ## v1.29.31 — 6 décembre 2026
 
 ### Android TV : un épisode ne repart plus du début tout seul en pleine lecture

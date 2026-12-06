@@ -1,3 +1,10 @@
+## v1.29.32 — December 6, 2026
+
+### Badly muxed MKV files play directly, as in Plex
+
+- Some releases (including « Le Meilleur Pâtissier », season 15) write the track list at the end of the file, after the picture and sound. Plex can read them, but Android TV and Android mobile found no track. Movviz therefore used a compatibility stream without an index, more fragile and without real rewinding. The server now serves these files with the track list in its normal place, in the space the file already reserves for it. Not a single byte of picture or sound moves, nothing is converted, and playback becomes true direct play again, seeking included. The fix also applies to the TV app already installed, with no update.
+- When the compatibility stream is still needed and AAC or MP3 sound is copied as is, the player badge now shows « Remux » instead of « Audio transcoding ».
+
 ## v1.29.31 — December 6, 2026
 
 ### Android TV: an episode no longer jumps back to the start on its own mid-playback

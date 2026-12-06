@@ -1,3 +1,10 @@
+## v1.29.32 — 6 dicembre 2026
+
+### I file MKV assemblati male si riproducono in diretta, come in Plex
+
+- Alcune release (tra cui « Le Meilleur Pâtissier », stagione 15) scrivono l’elenco delle tracce alla fine del file, dopo immagine e audio. Plex riesce a leggerli, ma Android TV e Android mobile non vi trovavano alcuna traccia. Movviz passava quindi per un flusso di compatibilità senza indice, più fragile e senza un vero riavvolgimento. Il server ora serve questi file con l’elenco delle tracce al suo posto normale, nello spazio che il file gli riserva già. Nessun byte di immagine o audio si sposta, nulla viene convertito e la riproduzione torna a essere una vera riproduzione diretta, salti compresi. La correzione vale anche per l’app TV già installata, senza aggiornamento.
+- Quando il flusso di compatibilità resta necessario e l’audio AAC o MP3 viene copiato così com’è, il badge del lettore mostra « Remux » invece di « Transcodifica audio ».
+
 ## v1.29.31 — 6 dicembre 2026
 
 ### Android TV: un episodio non ricomincia più da solo dall’inizio durante la riproduzione

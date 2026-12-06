@@ -1,3 +1,10 @@
+## v1.29.32 — 6 december 2026
+
+### Slecht samengestelde MKV-bestanden spelen direct af, zoals in Plex
+
+- Sommige releases (waaronder « Le Meilleur Pâtissier », seizoen 15) schrijven de lijst met sporen aan het einde van het bestand, na beeld en geluid. Plex kan ze lezen, maar Android TV en Android mobiel vonden geen enkel spoor. Movviz gebruikte daarom een compatibiliteitsstream zonder index, kwetsbaarder en zonder echt terugspoelen. De server levert deze bestanden nu met de lijst met sporen op de normale plek, in de ruimte die het bestand er al voor reserveert. Geen enkele byte van beeld of geluid verschuift, er wordt niets omgezet, en het afspelen is weer echt direct afspelen, inclusief springen. De correctie geldt ook voor de al geïnstalleerde tv-app, zonder update.
+- Als de compatibiliteitsstream nog nodig is en AAC- of MP3-geluid ongewijzigd wordt gekopieerd, toont de badge van de speler « Remux » in plaats van « Audiotranscodering ».
+
 ## v1.29.31 — 6 december 2026
 
 ### Android TV: een aflevering springt tijdens het afspelen niet meer vanzelf terug naar het begin
