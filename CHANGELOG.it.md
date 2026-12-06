@@ -1,3 +1,9 @@
+## v1.29.31 — 6 dicembre 2026
+
+### Android TV: un episodio non ricomincia più da solo dall’inizio durante la riproduzione
+
+- Un episodio riprodotto tramite il flusso di compatibilità del server (un file MKV che la TV non può leggere così com’è, come « Le Meilleur Pâtissier ») ripartiva dall’inizio alla minima interruzione di rete. Il lettore scambiava questo flusso senza durata per una diretta e lo ricaricava dall’inizio senza segnalarlo. Un’interruzione ora riavvia il flusso esattamente dal punto in cui eri. Anche un flusso che si ferma prima della fine dell’episodio riprende da quello stesso punto: non passa più all’episodio successivo e non lo segna più come visto. Una singola interruzione non mostra più nemmeno una schermata di errore dopo una lunga visione. Stessa correzione su Android mobile; l’app Samsung non usa questo flusso.
+
 ## v1.29.30 — 4 dicembre 2026
 
 ### Un episodio non smette più di essere monitorato senza che lo abbiate scelto

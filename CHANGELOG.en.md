@@ -1,3 +1,9 @@
+## v1.29.31 — December 6, 2026
+
+### Android TV: an episode no longer jumps back to the start on its own mid-playback
+
+- An episode played through the server’s compatibility stream (an MKV file the TV cannot play as is, such as « Le Meilleur Pâtissier ») restarted from the beginning at the slightest network drop. The player took this stream without a duration for a live one and silently reloaded it from the start. A drop now restarts the stream exactly where you were. A stream that stops before the episode ends also resumes at that same point: it no longer skips to the next episode or marks the episode as watched. A single drop no longer shows an error screen after a long viewing either. Same fix on Android mobile; the Samsung app does not use this stream.
+
 ## v1.29.30 — December 4, 2026
 
 ### An episode no longer stops being monitored unless you chose it

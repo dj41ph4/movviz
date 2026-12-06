@@ -1,3 +1,9 @@
+## v1.29.31 — 6. Dezember 2026
+
+### Android TV: Eine Folge springt mitten in der Wiedergabe nicht mehr von selbst an den Anfang
+
+- Eine Folge, die über den Kompatibilitäts-Stream des Servers lief (eine MKV-Datei, die der Fernseher nicht direkt abspielen kann, etwa « Le Meilleur Pâtissier »), begann bei der kleinsten Netzwerkunterbrechung von vorn. Der Player hielt diesen Stream ohne Dauer für einen Livestream und lud ihn stillschweigend von Anfang an neu. Eine Unterbrechung setzt den Stream jetzt genau an der Stelle fort, an der Sie waren. Ein Stream, der vor dem Ende der Folge abbricht, wird ebenfalls an dieser Stelle fortgesetzt: Er springt nicht mehr zur nächsten Folge und markiert die Folge nicht mehr als gesehen. Auch nach langer Wiedergabe zeigt eine einzelne Unterbrechung keinen Fehlerbildschirm mehr. Gleiche Korrektur auf Android mobil; die Samsung-App nutzt diesen Stream nicht.
+
 ## v1.29.30 — 4. Dezember 2026
 
 ### Eine Folge wird nicht mehr unbeobachtet, ohne dass Sie es wählen

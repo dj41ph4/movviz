@@ -1,3 +1,9 @@
+## v1.29.31 — 6 décembre 2026
+
+### Android TV : un épisode ne repart plus du début tout seul en pleine lecture
+
+- Un épisode lu par le flux de compatibilité du serveur (fichier MKV que la TV ne peut pas lire tel quel, comme « Le Meilleur Pâtissier ») repartait du début à la moindre coupure réseau. Le lecteur prenait ce flux sans durée pour un direct, et il le rechargeait depuis le début sans rien signaler. Une coupure relance désormais le flux à l’endroit exact où vous en étiez. Un flux qui s’arrête avant la fin de l’épisode reprend lui aussi à ce même endroit : il ne passe plus à l’épisode suivant et ne marque plus l’épisode comme vu. Une coupure isolée ne fait plus non plus apparaître d’écran d’erreur après une longue lecture. Même correctif sur Android mobile ; l’app Samsung n’utilise pas ce flux.
+
 ## v1.29.30 — 4 décembre 2026
 
 ### Un épisode ne cesse plus d’être surveillé sans que vous l’ayez choisi

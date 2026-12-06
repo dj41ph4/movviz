@@ -91,6 +91,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import android.graphics.Typeface
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
@@ -566,6 +567,9 @@ private fun PlayerScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var errorKind by remember { mutableStateOf<PlayerErrorKind?>(null) }
     var networkRetryCount by remember { mutableStateOf(0) }
+    // Position de la dernière reprise réseau : une coupure isolée toutes les
+    // vingt minutes ne doit pas épuiser le budget d'un épisode entier.
+    var lastNetworkRetryPosMs by remember { mutableStateOf(0L) }
     var showAudioDialog by remember { mutableStateOf(false) }
     var showSubtitleDialog by remember { mutableStateOf(false) }
     // Épisodes enchaînés automatiquement depuis la dernière touche. Au seuil,
@@ -648,8 +652,14 @@ private fun PlayerScreen(
     // otherwise be stopped a moment later and re-create a stale resume entry.
     var completeCurrentOnDispose by remember { mutableStateOf(false) }
 
+    val upstream = remember { OkHttpDataSource.Factory(com.movviz.tv.data.ApiClient.streamingHttpClient()) }
+    // Flux ffmpeg en tuyau : ni cache disque (le même octet n'y désigne pas la
+    // même image d'une session à l'autre), ni reprise interne qui le relirait
+    // depuis le début — voir PipeStreamLoadErrorPolicy.
+    val pipeSourceFactory = remember(upstream) {
+        ProgressiveMediaSource.Factory(upstream).setLoadErrorHandlingPolicy(PipeStreamLoadErrorPolicy)
+    }
     val exoPlayer = remember {
-        val upstream = OkHttpDataSource.Factory(com.movviz.tv.data.ApiClient.streamingHttpClient())
         val dataSourceFactory = CacheDataSource.Factory()
             .setCache((context.applicationContext as com.movviz.tv.MovvizTvApplication).videoCache())
             .setUpstreamDataSourceFactory(upstream)
@@ -824,7 +834,8 @@ ExoPlayer.Builder(context)
                 .setMediaMetadata(metadata)
                 .build()
         }
-        exoPlayer.setMediaItem(mediaItem)
+        if (remuxActive) exoPlayer.setMediaSource(pipeSourceFactory.createMediaSource(mediaItem))
+        else exoPlayer.setMediaItem(mediaItem)
         exoPlayer.prepare()
         // Flux ffmpeg : la position de départ est déjà dans l'URL (seekTo).
         if (resumeMs > 0 && !remuxActive) exoPlayer.seekTo(resumeMs)
@@ -1099,6 +1110,25 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                         load(item, resumePos, level = 1, autoplay = exoPlayer.playWhenReady)
                     }
                 }
+                if (state == Player.STATE_ENDED && remuxActive && isPrematurePipeEnd(timelinePos(), timelineDur())) {
+                    // Flux ffmpeg terminé bien avant la fin du titre (processus
+                    // arrêté côté serveur, connexion fermée proprement) : ce
+                    // n'est pas la fin de l'épisode. On redemande le flux là où
+                    // on en est, sans enchaîner ni marquer l'épisode comme vu.
+                    val resumePos = timelinePos()
+                    networkRetryCount = networkRetriesAfterProgress(networkRetryCount, lastNetworkRetryPosMs, resumePos)
+                    val item = queue[currentIndex]
+                    if (networkRetryCount < MAX_NETWORK_AUTO_RETRIES) {
+                        networkRetryCount += 1
+                        lastNetworkRetryPosMs = resumePos
+                        Log.w(TAG, "Flux ffmpeg terminé à ${resumePos}ms sur ${timelineDur()}ms : reprise à cette position")
+                        load(item, resumePos, level = fallbackLevel, autoplay = true)
+                    } else {
+                        errorKind = PlayerErrorKind.NETWORK
+                        errorMessage = messageFor(PlayerErrorKind.NETWORK)
+                    }
+                    return
+                }
                 if (state == Player.STATE_ENDED) {
                     // currentIndex (état Compose) est lu ici à chaud plutôt
                     // que de fermer sur `current`/`hasNext` capturés à la
@@ -1130,9 +1160,13 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                 val wasPlayWhenReady = exoPlayer.playWhenReady
                 lastError = error
                 Log.w(TAG, "onPlayerError code=${error.errorCode} kind=$kind fallbackLevel=$fallbackLevel", error)
+                if (kind == PlayerErrorKind.NETWORK) {
+                    networkRetryCount = networkRetriesAfterProgress(networkRetryCount, lastNetworkRetryPosMs, timelinePos())
+                }
                 if (kind == PlayerErrorKind.NETWORK && networkRetryCount < MAX_NETWORK_AUTO_RETRIES) {
                     networkRetryCount += 1
                     val resumePos = timelinePos()
+                    lastNetworkRetryPosMs = resumePos
                     loading = true
                     val item = queue[currentIndex]
                     scope.launch {

@@ -1,3 +1,9 @@
+## v1.29.31 — 6 december 2026
+
+### Android TV: een aflevering springt tijdens het afspelen niet meer vanzelf terug naar het begin
+
+- Een aflevering die via de compatibiliteitsstream van de server liep (een MKV-bestand dat de tv niet rechtstreeks kan afspelen, zoals « Le Meilleur Pâtissier »), begon bij de kleinste netwerkonderbreking opnieuw. De speler zag deze stream zonder duur aan voor een livestream en laadde hem ongemerkt opnieuw vanaf het begin. Een onderbreking hervat de stream nu precies waar u was. Een stream die stopt voordat de aflevering is afgelopen, gaat ook op die plek verder: hij springt niet meer naar de volgende aflevering en markeert de aflevering niet meer als bekeken. Na lang kijken toont een enkele onderbreking ook geen foutscherm meer. Dezelfde correctie op Android mobiel; de Samsung-app gebruikt deze stream niet.
+
 ## v1.29.30 — 4 december 2026
 
 ### Een aflevering wordt niet meer onbewaakt zonder dat u dat kiest
