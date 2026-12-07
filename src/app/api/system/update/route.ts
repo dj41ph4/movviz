@@ -56,6 +56,20 @@ function isNativeLinuxInstall(): boolean {
   return process.platform === "linux" && !fs.existsSync("/.dockerenv");
 }
 
+// macOS: only the layout packaging/macos/install.sh lays down (its version
+// marker two levels above .next/standalone, launchd KeepAlive to respawn it)
+// self-updates — a dev checkout run on a Mac must never overwrite itself.
+function isNativeMacInstall(): boolean {
+  return process.platform === "darwin" && fs.existsSync(path.join(process.cwd(), "..", "..", ".movviz-version"));
+}
+
+/** Release asset of a native tarball install, null where none applies. */
+function nativeTarballAsset(): string | null {
+  if (isNativeLinuxInstall()) return "movviz-linux-x64.tar.gz";
+  if (isNativeMacInstall()) return "movviz-macos.tar.gz";
+  return null;
+}
+
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -66,7 +80,7 @@ export async function GET(req: NextRequest) {
   const currentVersion = getCurrentVersion();
   const latest = await getLatestRelease();
 
-  const oneClickSupported = process.platform === "win32" || isNativeLinuxInstall();
+  const oneClickSupported = process.platform === "win32" || nativeTarballAsset() !== null;
 
   if (!latest) {
     return NextResponse.json({
@@ -85,7 +99,7 @@ export async function GET(req: NextRequest) {
 
   const installerAsset = process.platform === "win32"
     ? latest.assets.find((a) => a.name.startsWith("Movviz-Setup-") && a.name.endsWith(".exe"))
-    : latest.assets.find((a) => a.name === "movviz-linux-x64.tar.gz");
+    : latest.assets.find((a) => a.name === (process.platform === "darwin" ? "movviz-macos.tar.gz" : "movviz-linux-x64.tar.gz"));
 
   return NextResponse.json({
     currentVersion,
@@ -116,17 +130,18 @@ async function updateWindows(latestVersion: string, latest: NonNullable<Awaited<
   return NextResponse.json({ accepted: true, version: latestVersion }, { status: 202 });
 }
 
-// Downloads the pre-built tarball (linux-release-build.yml) and extracts it
-// OVER the currently-running .next/standalone directory — safe on Linux
-// (unlike Windows, an open/mapped file's inode stays valid after being
+// Downloads the pre-built tarball (linux-release-build.yml, or
+// macos-release-build.yml on a Mac) and extracts it OVER the currently-running
+// .next/standalone directory — safe on Linux and macOS (unlike Windows, an open/mapped file's inode stays valid after being
 // replaced; the running process keeps working off the old inode until it
 // exits). Deliberately does NOT restart the service itself: this process IS
 // the service, and movviz.service's `Restart=always` (packaging/linux/
 // movviz.service) respawns it automatically on a clean exit, picking up the
 // freshly-extracted code — no root/systemctl access needed at update time,
-// only at initial install (see install.sh).
-async function updateLinux(latestVersion: string, latest: NonNullable<Awaited<ReturnType<typeof getLatestRelease>>>) {
-  const asset = latest.assets.find((a) => a.name === "movviz-linux-x64.tar.gz");
+// only at initial install (see install.sh). On macOS launchd's KeepAlive
+// (packaging/macos/com.movviz.server.plist) plays the same role.
+async function updateTarball(assetName: string, latestVersion: string, latest: NonNullable<Awaited<ReturnType<typeof getLatestRelease>>>) {
+  const asset = latest.assets.find((a) => a.name === assetName);
   if (!asset) {
     return NextResponse.json({ error: "no_installer" }, { status: 404 });
   }
@@ -136,7 +151,7 @@ async function updateLinux(latestVersion: string, latest: NonNullable<Awaited<Re
   const execFileAsync = promisify(execFile);
 
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "movviz-update-"));
-  const tarballPath = path.join(tempDir, "movviz-linux-x64.tar.gz");
+  const tarballPath = path.join(tempDir, assetName);
 
   const res = await fetch(asset.browser_download_url);
   if (!res.ok) throw new Error("download failed");
@@ -164,7 +179,7 @@ async function updateLinux(latestVersion: string, latest: NonNullable<Awaited<Re
   // banner's own polling loop already expects the connection to drop
   // shortly after (see UpdateAvailableBanner.tsx, same contract as Windows).
   setTimeout(() => process.exit(0), 500);
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, version: latestVersion });
 }
 
 export async function POST(req: NextRequest) {
@@ -174,7 +189,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "auto_update_disabled" }, { status: 409 });
   }
   const isWindows = process.platform === "win32";
-  if (!isWindows && !isNativeLinuxInstall()) {
+  const tarballAsset = nativeTarballAsset();
+  if (!isWindows && !tarballAsset) {
     return NextResponse.json({ error: "unsupported_platform" }, { status: 400 });
   }
   const currentVersion = getCurrentVersion();
@@ -190,7 +206,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    return isWindows ? await updateWindows(latestVersion, latest) : await updateLinux(latestVersion, latest);
+    return isWindows ? await updateWindows(latestVersion, latest) : await updateTarball(tarballAsset!, latestVersion, latest);
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 500 });
   }

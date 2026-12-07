@@ -1,3 +1,11 @@
+## v1.29.33 — 8 dicembre 2026
+
+### Movviz si installa su Mac
+
+- Un Mac (Apple Silicon o Intel), ad esempio un Mac mini, può ora fare da server Movviz. L'archivio `movviz-macos.tar.gz` e il suo installer `sudo ./packaging/macos/install.sh` installano Node.js ufficiale e FFmpeg (transcodifica sul chip del Mac grazie a VideoToolbox), poi guidano ogni autorizzazione richiesta da macOS: accesso completo al disco, login automatico, stop e riavvio dopo un'interruzione di corrente, firewall, rete locale. Vengono chieste solo quelle mancanti, e l'installer può ricontrollarle tutte in seguito. L'aggiornamento si fa con un clic, o in automatico, come su Windows.
+- Su Mac, la procedura di primo avvio legge il formato del disco scelto per i media. Un disco NTFS, su cui macOS non sa scrivere, o exFAT può essere preparato per il Mac in un solo passaggio: Movviz avvisa che tutto il contenuto sarà cancellato definitivamente, elenca cosa contiene e fa digitare il suo nome prima di agire. Sceglie Mac OS esteso per un disco rigido e APFS per un SSD, e non propone mai il disco di avvio né un disco interno.
+- Anche un'installazione Linux nativa si aggiorna ora con un clic da Impostazioni → Informazioni, e la pagina si ricarica da sola appena la nuova versione è avviata.
+
 ## v1.29.32 — 6 dicembre 2026
 
 ### I file MKV assemblati male si riproducono in diretta, come in Plex

@@ -1,3 +1,11 @@
+## v1.29.33 — December 8, 2026
+
+### Movviz installs on a Mac
+
+- A Mac (Apple Silicon or Intel), such as a Mac mini, can now be a Movviz server. The `movviz-macos.tar.gz` archive and its installer `sudo ./packaging/macos/install.sh` install the official Node.js and FFmpeg (transcoding on the Mac's own chip with VideoToolbox), then guide every permission macOS asks for: Full Disk Access, automatic login, sleep and restart after a power cut, firewall, local network. Only the missing ones are asked for, and the installer can check them all again later. Updates take one click, or happen automatically, as on Windows.
+- On a Mac, the first-run wizard reads the format of the disk chosen for media. An NTFS disk, which macOS cannot write to, or an exFAT one can be prepared for the Mac in one go: Movviz states that everything on it will be permanently erased, lists what it holds and has its name typed back before acting. It picks Mac OS Extended for a hard drive and APFS for an SSD, and never offers the startup disk or an internal disk.
+- A native Linux install can also update in one click from Settings → About, and the page reloads by itself once the new version is running.
+
 ## v1.29.32 — December 6, 2026
 
 ### Badly muxed MKV files play directly, as in Plex

@@ -7,7 +7,12 @@ export async function installSystemUpdate(automatic = false): Promise<void> {
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error ?? `HTTP ${response.status}`);
-  if (!result.accepted) return; // Native Linux keeps its existing update path.
+  if (!result.accepted) {
+    // Native Linux/macOS: the server swapped its files and exits; its service
+    // manager respawns it. Reload once the new version answers.
+    if (result.success && typeof result.version === "string") await reloadWhenRunning(result.version);
+    return;
+  }
   const startedAt = Date.now();
   const deadline = startedAt + 40 * 60_000;
   while (Date.now() < deadline) {
@@ -33,4 +38,19 @@ export async function installSystemUpdate(automatic = false): Promise<void> {
     if (failure) throw new Error(failure);
   }
   throw new Error("update_timeout: check MovvizUpdater setup logs");
+}
+
+async function reloadWhenRunning(version: string): Promise<void> {
+  const deadline = Date.now() + 5 * 60_000;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    try {
+      const health = await fetch("/api/healthz", { cache: "no-store", signal: AbortSignal.timeout(5000) });
+      const running = await health.json();
+      if (health.ok && running.ok && running.version === version) {
+        window.location.reload();
+        return;
+      }
+    } catch { /* The service is restarting. */ }
+  }
 }

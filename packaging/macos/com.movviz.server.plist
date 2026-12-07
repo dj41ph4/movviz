@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Movviz — LaunchAgent (macOS), dans la session de l'utilisateur.
+  Pas un LaunchDaemon : macOS ne peut afficher aucune demande d'autorisation
+  à un démon, l'accès complet au disque ne s'y applique pas de façon fiable, et
+  les disques externes ne sont pas encore montés quand un démon démarre.
+  install.sh remplace les @…@ et active l'ouverture de session automatique.
+  KeepAlive=true permet la mise à jour en un clic : le serveur remplace ses
+  fichiers puis quitte proprement, launchd le relance.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.movviz.server</string>
+  <key>LimitLoadToSessionType</key>
+  <string>Aqua</string>
+  <key>WorkingDirectory</key>
+  <string>@APP_DIR@/.next/standalone</string>
+  <key>ProgramArguments</key>
+  <array>
+    <!-- Node officiel (nodejs.org, signé Developer ID) : identité stable, les
+         autorisations accordées survivent à ses mises à jour. -->
+    <string>@APP_DIR@/runtime/node/bin/node</string>
+    <string>@APP_DIR@/.next/standalone/server.js</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>@APP_DIR@/runtime/node/bin:@BREW_BIN@:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>NODE_ENV</key>
+    <string>production</string>
+    <key>UV_THREADPOOL_SIZE</key>
+    <string>16</string>
+    <key>MOVVIZ_WEB_PORT</key>
+    <string>9810</string>
+    <key>MOVVIZ_ENGINE_PORT</key>
+    <string>9820</string>
+    <key>MOVVIZ_TORRENT_PORT</key>
+    <string>55000</string>
+    <key>MOVVIZ_TORRENT_PORT_SERIES</key>
+    <string>55001</string>
+    <key>PORT</key>
+    <string>9810</string>
+    <key>HOSTNAME</key>
+    <string>0.0.0.0</string>
+    <key>MOVVIZ_CONFIG_DIR</key>
+    <string>@DATA_DIR@</string>
+    <key>MOVVIZ_DATA_DIR</key>
+    <string>@MEDIA_DIR@</string>
+    <key>MOVVIZ_FFMPEG_PATH</key>
+    <string>@FFMPEG@</string>
+    <key>MOVVIZ_FFPROBE_PATH</key>
+    <string>@FFPROBE@</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>ProcessType</key>
+  <string>Standard</string>
+  <key>SoftResourceLimits</key>
+  <dict>
+    <key>NumberOfFiles</key>
+    <integer>65536</integer>
+  </dict>
+  <!-- Jamais sur un disque externe : launchd refuserait de démarrer le service. -->
+  <key>StandardOutPath</key>
+  <string>@LOG_DIR@/movviz.log</string>
+  <key>StandardErrorPath</key>
+  <string>@LOG_DIR@/movviz.log</string>
+</dict>
+</plist>

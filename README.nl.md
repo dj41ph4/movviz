@@ -12,7 +12,7 @@
 
 ### Jouw catalogus. Jouw server. Jouw regels.
 
-<p><strong>Huidige versie: v1.29.32</strong></p>
+<p><strong>Huidige versie: v1.29.33</strong></p>
 
 **Een compleet self-hosted mediaplatform — van ontdekking tot afspelen.**
 
@@ -467,6 +467,16 @@ sudo ./packaging/linux/install.sh
 ```
 
 x64 en ARM64.
+
+🍎 macOS (Apple Silicon en Intel):
+
+```bash
+tar -xzf movviz-macos.tar.gz
+cd movviz
+sudo ./packaging/macos/install.sh
+```
+
+Updates met één klik, zoals op Windows.
 
 </td>
 <td width="25%" valign="top">

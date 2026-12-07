@@ -107,6 +107,13 @@ export async function register() {
         .catch(() => {});
     }, 3 * 60_000).unref?.();
 
+    // macOS : l'installateur lit ici si macOS a accordé l'accès complet au disque à
+    // Movviz (lui-même ne peut pas le tester : un test lancé du Terminal hérite des
+    // droits du Terminal). Rien sur les autres systèmes.
+    if (process.platform === "darwin") {
+      void import("@/lib/system/macDisk").then(({ writeMacPermissionStatus }) => writeMacPermissionStatus(CONFIG_DIR)).catch(() => {});
+    }
+
     // Recensement des structures en mémoire toutes les 30 min (lu dans /api/perf) : ce qui grossit.
     void import("@/lib/memoryCensus").then(({ startMemoryCensus }) => startMemoryCensus()).catch(() => {});
 

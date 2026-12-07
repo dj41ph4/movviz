@@ -12,7 +12,7 @@
 
 ### Ton catalogue. Ton serveur. Tes règles.
 
-<p><strong>Version actuelle : v1.29.32</strong></p>
+<p><strong>Version actuelle : v1.29.33</strong></p>
 
 **Une plateforme média auto-hébergée complète — de la découverte jusqu'à la lecture.**
 
@@ -467,6 +467,16 @@ sudo ./packaging/linux/install.sh
 ```
 
 x64 et ARM64.
+
+🍎 macOS (Apple Silicon et Intel) :
+
+```bash
+tar -xzf movviz-macos.tar.gz
+cd movviz
+sudo ./packaging/macos/install.sh
+```
+
+Mises à jour en un clic, comme sous Windows.
 
 </td>
 <td width="25%" valign="top">

@@ -26,6 +26,7 @@ import {
   Check, Loader2, ArrowRight, ExternalLink, ChevronRight, MonitorSmartphone, FolderOpen,
   Smartphone, Monitor, Server, Cpu, Sparkles, Tablet, Gamepad2, Bot, UserPlus,
   Eye, EyeOff, LayoutGrid, SlidersHorizontal, BellRing, Users, ListOrdered, TriangleAlert,
+  CircleCheck, ShieldAlert,
 } from "lucide-react";
 import { DEVICE_TYPES, type DeviceType } from "@/lib/setup/deviceTypes";
 import { PrivacyConsentField, usePrivacyConsentInfo } from "@/components/legal/PrivacyConsent";
@@ -517,8 +518,14 @@ function SetupFolders({ onDirtyChange, saveRef }: { onDirtyChange: (dirty: boole
     };
     return () => { saveRef.current = null; };
   });
+  // Movies and series go to the chosen disk, same layout as the defaults.
+  const placeOnDisk = (mount: string) => setFolders((old) => old?.map((f) => {
+    const kind = f.category === "movie" ? "movies" : "tv";
+    return { ...f, completedPath: `${mount}/Movviz/media/${kind}`, downloadPath: `${mount}/Movviz/torrents/${kind}` };
+  }) ?? null);
   if (!folders) return <Loader2 className="h-5 w-5 animate-spin text-ink-dim" />;
   return <div className="space-y-5">
+    <MacExternalDisks current={folders[0]?.completedPath ?? ""} onUse={placeOnDisk} />
     {synology && <p className="rounded-xl glass p-4 text-sm text-ink-soft">{t(synologyMissingShare ? "setup.synologyChooseShare" : "setup.synologySuggestion")}</p>}
     {folders.length === 0 && <p className="text-sm text-down">{t("downloads.engineOffline")}</p>}
     {folders.map((folder) => <div key={folder.id} className="space-y-4 rounded-2xl glass p-5">
@@ -528,6 +535,7 @@ function SetupFolders({ onDirtyChange, saveRef }: { onDirtyChange: (dirty: boole
         <p className="mb-2 text-xs text-ink-dim">{field === "completedPath" ? t("setup.storageFolderHint") : t("setup.temporaryFolderHint")}</p>
         <FolderPicker value={folder[field] ?? ""} mode={mode} browseStart={synologyBrowseStart} onChange={(value) => setFolders((old) => old?.map((f) => f.id === folder.id ? { ...f, [field]: value } : f) ?? null)} />
         <FolderSpace target={folder[field] ?? ""} />
+        {field === "completedPath" && <DiskPreparation target={folder.completedPath ?? ""} onPrepared={placeOnDisk} />}
       </div>)}
       <button disabled={!!saving || !folder.completedPath?.trim() || !folder.downloadPath?.trim()} onClick={() => void save(folder)} className="h-10 rounded-xl brand-gradient px-4 text-sm font-bold text-white disabled:opacity-40">{t("common.save")}</button>
     </div>)}
@@ -558,6 +566,182 @@ function FolderSpace({ target }: { target: string }) {
   const current = result?.target === target ? result : null;
   const space = current?.space;
   return <p className="mt-1 text-xs text-ink-dim" role="status">{space ? t("setup.folderSpace", { free: formatBytes(space.free), total: formatBytes(space.total) }) + (space.basedOnParent ? " " + t("setup.folderSpaceParent") : "") : current ? t("setup.folderSpaceUnavailable") : t("common.loading")}</p>;
+}
+
+type MacDiskCheck = {
+  supported: boolean;
+  canPrepare?: boolean;
+  fullDiskAccess?: boolean | null;
+  volume?: {
+    volumeName: string; mountPoint: string; filesystem: string; filesystemName: string; wholeDisk: string; external: boolean; startup: boolean;
+    diskSize: number; solidState: boolean; partitions: { name: string; size: number }[]; verdict: "ok" | "readonly" | "limited" | "unknown"; canPrepare: boolean;
+  } | null;
+};
+type MacDiskVolume = NonNullable<MacDiskCheck["volume"]>;
+
+const VERDICT_KEY: Record<MacDiskVolume["verdict"], string> = {
+  ok: "setup.diskVerdictOk", readonly: "setup.diskVerdictReadonly", limited: "setup.diskVerdictLimited", unknown: "setup.diskVerdictUnknown",
+};
+
+/**
+ * macOS only: the external disks plugged into the Mac (USB, Thunderbolt —
+ * never the startup disk), each with what it is worth for Movviz and a
+ * button that puts the Movies and Series folders on it. Polled, so a disk
+ * plugged in during the wizard shows up on its own.
+ */
+function MacExternalDisks({ current, onUse }: { current: string; onUse: (mountPoint: string) => void }) {
+  const t = useT();
+  const [data, setData] = useState<{ supported: boolean; disks?: { wholeDisk: string; diskSize: number; volumes: MacDiskVolume[]; unreadable: boolean }[] } | null>(null);
+  useEffect(() => {
+    let active = true;
+    const load = () => fetch("/api/setup/disk?list=1", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { supported: false }))
+      .then((d) => { if (active) setData(d); })
+      .catch(() => {});
+    void load();
+    const timer = setInterval(() => { void load(); }, 8000);
+    return () => { active = false; clearInterval(timer); };
+  }, []);
+  if (!data?.supported) return null;
+  const disks = data.disks ?? [];
+  return <div className="rounded-2xl glass p-5">
+    <div className="mb-3 flex items-center gap-2">
+      <HardDrive className="h-4 w-4 text-brand-glow" />
+      <h3 className="font-bold text-ink">{t("setup.externalDisksTitle")}</h3>
+    </div>
+    {disks.length === 0 && <p className="text-sm text-ink-dim">{t("setup.externalDisksNone")}</p>}
+    <ul className="space-y-2">
+      {disks.flatMap((disk) => disk.unreadable
+        ? [<li key={disk.wholeDisk} className="rounded-xl bg-black/20 px-3 py-2.5 text-sm">
+            <p className="font-semibold text-ink">{t("setup.externalDiskUnreadable", { size: formatBytes(disk.diskSize) })}</p>
+            <p className="mt-0.5 text-xs text-ink-dim">{t("setup.externalDiskUnreadableHint")}</p>
+          </li>]
+        : disk.volumes.map((volume) => {
+          const inUse = !!current && (current === volume.mountPoint || current.startsWith(volume.mountPoint + "/"));
+          return <li key={volume.mountPoint} className="flex flex-wrap items-center gap-3 rounded-xl bg-black/20 px-3 py-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-ink">{volume.volumeName || volume.mountPoint}</p>
+              <p className="text-xs text-ink-dim">{[volume.filesystemName || volume.filesystem, formatBytes(volume.diskSize), volume.solidState ? "SSD" : t("setup.diskHdd")].join(" · ")}</p>
+            </div>
+            <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", volume.verdict === "ok" ? "bg-ok/12 text-ok" : volume.verdict === "unknown" ? "bg-white/10 text-ink-soft" : "bg-amber-400/15 text-amber-300")}>{t(VERDICT_KEY[volume.verdict])}</span>
+            {inUse
+              ? <span className="flex items-center gap-1.5 text-xs font-semibold text-ok"><CircleCheck className="h-4 w-4" />{t("setup.externalDiskInUse")}</span>
+              : <button type="button" onClick={() => onUse(volume.mountPoint)} className="h-9 rounded-xl glass-strong px-3.5 text-xs font-bold text-ink hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">{t("setup.externalDiskUse")}</button>}
+          </li>;
+        }))}
+    </ul>
+  </div>;
+}
+
+const DISK_ERROR_KEYS: Record<string, string> = {
+  confirmation_mismatch: "setup.diskErrorConfirm",
+  holds_movviz: "setup.diskErrorHoldsMovviz",
+  name_in_use: "setup.diskErrorNameInUse",
+  invalid_name: "setup.diskErrorName",
+  erase_failed: "setup.diskErrorBusy",
+  not_preparable: "setup.diskErrorNotPreparable",
+  startup_disk: "setup.diskErrorNotPreparable",
+  internal_disk: "setup.diskErrorNotPreparable",
+  mac_volume_present: "setup.diskErrorMacVolume",
+};
+
+/**
+ * macOS only: warns when the storage folder sits on a disk a Mac cannot use
+ * well (NTFS is read-only, exFAT/FAT32 have no hard links) and offers to
+ * prepare it — after saying plainly that EVERYTHING on it will be erased and
+ * having the disk's current name typed back. The server answers
+ * `supported: false` anywhere else, and nothing renders.
+ */
+function DiskPreparation({ target, onPrepared }: { target: string; onPrepared: (mountPoint: string) => void }) {
+  const t = useT();
+  const [check, setCheck] = useState<{ target: string; data: MacDiskCheck } | null>(null);
+  const [open, setOpen] = useState(false);
+  const [newName, setNewName] = useState("Movviz");
+  const [confirmName, setConfirmName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<{ name: string; mount: string } | null>(null);
+  const nameId = useId();
+  const confirmId = useId();
+  useEffect(() => {
+    if (!target.trim()) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      fetch(`/api/setup/disk?path=${encodeURIComponent(target)}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : { supported: false }))
+        .then((data: MacDiskCheck) => { if (active) setCheck({ target, data }); })
+        .catch(() => {});
+    }, 500);
+    return () => { active = false; clearTimeout(timer); };
+  }, [target]);
+  const data = check?.target === target ? check.data : null;
+  if (done && target.startsWith(done.mount + "/")) return <p className="mt-3 flex items-center gap-2 rounded-xl bg-ok/10 px-3 py-2 text-xs font-semibold text-ok" role="status"><CircleCheck className="h-4 w-4 shrink-0" />{t("setup.diskPrepared", { name: done.name })}</p>;
+  if (!data?.supported) return null;
+  const volume = data.volume;
+  const onExternal = volume ? volume.external : target.startsWith("/Volumes/");
+  const noAccess = data.fullDiskAccess === false && onExternal;
+  const unsuitable = volume && (volume.verdict === "readonly" || volume.verdict === "limited");
+  if (!noAccess && !unsuitable) return null;
+  const expected = volume?.volumeName || volume?.wholeDisk || "";
+  const format = volume?.solidState ? "APFS" : t("setup.diskFormatHfs");
+  const prepare = async () => {
+    setBusy(true); setError(null);
+    try {
+      const response = await fetch("/api/setup/disk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: target, newName, confirmName }) });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.mountPoint) { setError(t(DISK_ERROR_KEYS[result.error] ?? "setup.diskErrorGeneric")); return; }
+      setDone({ name: newName, mount: result.mountPoint });
+      setOpen(false);
+      onPrepared(result.mountPoint);
+    } catch { setError(t("setup.diskErrorGeneric")); }
+    finally { setBusy(false); }
+  };
+  return <div className="mt-3 space-y-3 rounded-xl border border-amber-400/30 bg-amber-400/[0.07] p-4">
+    {noAccess && <div className="flex gap-3">
+      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+      <div>
+        <p className="text-sm font-bold text-ink">{t("setup.diskNoAccessTitle")}</p>
+        <p className="mt-0.5 text-xs text-ink-soft">{t("setup.diskNoAccessHint")}</p>
+      </div>
+    </div>}
+    {unsuitable && volume && <div className="flex gap-3">
+      <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+      <div>
+        <p className="text-sm font-bold text-ink">{t(volume.verdict === "readonly" ? "setup.diskReadonlyTitle" : "setup.diskLimitedTitle", { name: expected, format: volume.filesystemName || volume.filesystem })}</p>
+        <p className="mt-0.5 text-xs text-ink-soft">{t(volume.verdict === "readonly" ? "setup.diskReadonlyHint" : "setup.diskLimitedHint")}</p>
+        {!data.canPrepare && <p className="mt-2 text-xs text-ink-dim">{t("setup.diskCannotPrepare")}</p>}
+        {data.canPrepare && !open && <button type="button" onClick={() => { setOpen(true); setConfirmName(""); setError(null); }} className="mt-3 h-9 rounded-xl glass-strong px-4 text-xs font-bold text-ink hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">{t("setup.diskPrepare")}</button>}
+      </div>
+    </div>}
+    <AnimatePresence initial={false}>
+      {unsuitable && volume && data.canPrepare && open && <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+        <div className="space-y-3 rounded-xl border border-down/40 bg-down/10 p-4">
+          <p className="flex items-start gap-2 text-sm font-bold text-down"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{t("setup.diskEraseWarning", { name: expected, size: formatBytes(volume.diskSize) })}</p>
+          {volume.partitions.length > 0 && <div className="text-xs text-ink-soft">
+            <p className="mb-1 font-semibold">{t("setup.diskErasePartitions")}</p>
+            <ul className="space-y-0.5">{volume.partitions.map((p, i) => <li key={i} className="flex justify-between gap-3 rounded-lg bg-black/20 px-2 py-1"><span className="truncate">{p.name || t("setup.diskUnnamed")}</span><span className="shrink-0 tabular-nums text-ink-dim">{formatBytes(p.size)}</span></li>)}</ul>
+          </div>}
+          <p className="text-xs text-ink-soft">{t("setup.diskFormatChoice", { format })}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor={nameId} className="mb-1 block text-xs font-semibold text-ink">{t("setup.diskNewName")}</label>
+              <input id={nameId} value={newName} maxLength={27} disabled={busy} onChange={(e) => setNewName(e.target.value)} className="h-10 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-sm text-ink outline-none focus:border-brand" />
+            </div>
+            <div>
+              <label htmlFor={confirmId} className="mb-1 block text-xs font-semibold text-ink">{t("setup.diskConfirmLabel", { name: expected })}</label>
+              <input id={confirmId} value={confirmName} disabled={busy} autoComplete="off" spellCheck={false} onChange={(e) => setConfirmName(e.target.value)} placeholder={expected} className="h-10 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-sm text-ink outline-none focus:border-down" />
+            </div>
+          </div>
+          {busy && <p className="flex items-center gap-2 text-xs font-semibold text-ink" role="status"><Loader2 className="h-4 w-4 animate-spin" />{t("setup.diskPreparing")}</p>}
+          {error && <p className="text-xs font-semibold text-down" role="alert">{error}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" disabled={busy} onClick={() => setOpen(false)} className="h-10 rounded-xl glass px-4 text-sm font-semibold text-ink-soft hover:text-ink disabled:opacity-40">{t("common.cancel")}</button>
+            <button type="button" disabled={busy || confirmName !== expected || !newName.trim()} onClick={() => void prepare()} className="h-10 rounded-xl bg-down px-4 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40">{t("setup.diskEraseConfirm")}</button>
+          </div>
+        </div>
+      </motion.div>}
+    </AnimatePresence>
+  </div>;
 }
 
 function SetupLibraryImport() {

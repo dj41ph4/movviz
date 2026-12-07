@@ -19,6 +19,7 @@ interface UpdateCheck {
   latestVersion: string | null;
   updateAvailable: boolean;
   platform: string;
+  oneClickSupported?: boolean;
   downloadUrl: string | null;
   releaseNotes: string | null;
   releaseUrl: string;
@@ -128,7 +129,7 @@ export function AboutPanel() {
       <div className="rounded-2xl glass p-5">
         <h3 className="mb-1 text-sm font-bold text-ink">{t("settings.aboutUpdateTitle")}</h3>
         <p className="mb-4 text-sm text-ink-dim">
-          {!data || data.platform === "win32" ? t("settings.aboutUpdateHint") : t("settings.aboutUpdateNotWindows")}
+          {!data || data.oneClickSupported ? t("settings.aboutUpdateHint") : t("settings.aboutUpdateNotWindows")}
         </p>
 
         <label className="mb-4 flex items-center justify-between gap-3 cursor-pointer">
@@ -169,7 +170,7 @@ export function AboutPanel() {
           )}
 
           <AnimatePresence>
-            {data?.updateAvailable && data.platform === "win32" && (
+            {data?.updateAvailable && data.oneClickSupported && (
               <motion.button
                 initial={{ opacity: 0, scale: 0.9, y: -8 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -190,7 +191,7 @@ export function AboutPanel() {
           </AnimatePresence>
 
           <AnimatePresence>
-            {data?.updateAvailable && data.platform !== "win32" && (
+            {data?.updateAvailable && !data.oneClickSupported && (
               <motion.a
                 initial={{ opacity: 0, scale: 0.9, y: -8 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}

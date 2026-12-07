@@ -1,0 +1,146 @@
+name: Build macOS Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Apple Silicon runner: the bundle itself is plain JavaScript (Node and
+    # FFmpeg come from Homebrew on the Mac), so the same archive serves
+    # Apple Silicon and Intel Macs.
+    runs-on: macos-14
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Verify SQLite runtime
+        run: node -e "const s=require('node:sqlite'); if(typeof s.DatabaseSync!=='function') process.exit(1)"
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install engine dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: engine
+
+      - name: Check macOS disk detection
+        run: node --experimental-transform-types --no-warnings scripts/macos-disk-runner-check.mjs
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Package standalone bundle + engine
+        run: |
+          set -euo pipefail
+          STAGE="$(mktemp -d)/movviz"
+          mkdir -p "$STAGE"
+          cp -R .next/standalone/. "$STAGE/"
+          cp -R .next/static "$STAGE/.next/static"
+          [ -d public ] && cp -R public "$STAGE/public"
+          cp -R engine "$STAGE/engine"
+          mkdir -p "$STAGE/packaging/macos"
+          cp packaging/macos/install.sh packaging/macos/uninstall.sh packaging/macos/prepare-disk.sh packaging/macos/com.movviz.server.plist "$STAGE/packaging/macos/"
+          cp packaging/macos/README-MACOS.md "$STAGE/README-MACOS.md"
+          chmod +x "$STAGE/packaging/macos/install.sh" "$STAGE/packaging/macos/uninstall.sh"
+
+          test -f "$STAGE/server.js"
+          test -f "$STAGE/package.json"
+          test -d "$STAGE/.next/static"
+          test -d "$STAGE/engine/node_modules"
+          plutil -lint "$STAGE/packaging/macos/com.movviz.server.plist"
+          bash -n "$STAGE/packaging/macos/install.sh"
+          bash -n "$STAGE/packaging/macos/uninstall.sh"
+          bash -n "$STAGE/packaging/macos/prepare-disk.sh"
+          grep -q prepare-disk.sh "$STAGE/packaging/macos/install.sh"
+          echo "STAGE=$STAGE" >> "$GITHUB_ENV"
+
+          cd "$(dirname "$STAGE")"
+          COPYFILE_DISABLE=1 tar -cf - movviz | gzip -9 > "$GITHUB_WORKSPACE/movviz-macos.tar.gz"
+          cd "$GITHUB_WORKSPACE"
+          tar -tzf movviz-macos.tar.gz > /tmp/tar-list.txt
+          grep -qx 'movviz/packaging/macos/install.sh' /tmp/tar-list.txt
+          grep -qx 'movviz/packaging/macos/com.movviz.server.plist' /tmp/tar-list.txt
+          grep -qx 'movviz/README-MACOS.md' /tmp/tar-list.txt
+          shasum -a 256 movviz-macos.tar.gz > movviz-macos.tar.gz.sha256
+
+      # install.sh embeds the official Node.js so macOS privacy grants (Full
+      # Disk Access) survive Node updates. That only holds if nodejs.org's
+      # macOS build is Developer ID signed and notarised: checked here, on the
+      # exact file install.sh would pick.
+      - name: Verify official Node.js signature
+        run: |
+          set -euo pipefail
+          sums="$(curl -fsSL https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt)"
+          line="$(printf '%s\n' "$sums" | grep -E '  node-v22\.[0-9]+\.[0-9]+-darwin-arm64\.tar\.gz$' | head -n 1)"
+          file="${line##* }"
+          curl -fsSL "https://nodejs.org/dist/latest-v22.x/$file" -o "/tmp/$file"
+          test "$(shasum -a 256 "/tmp/$file" | awk '{print $1}')" = "${line%% *}"
+          mkdir -p /tmp/node && tar -xzf "/tmp/$file" -C /tmp/node --strip-components 1
+          codesign -dv --verbose=2 /tmp/node/bin/node 2>&1 | tee /tmp/codesign.txt
+          grep -q "Authority=Developer ID Application" /tmp/codesign.txt
+          codesign --verify --strict /tmp/node/bin/node
+          spctl --assess --type execute -vv /tmp/node/bin/node || echo "spctl: binaire en ligne de commande, l'évaluation Gatekeeper est indicative"
+          echo "NODE_OFFICIAL=/tmp/node/bin/node" >> "$GITHUB_ENV"
+
+      # The archive must actually start on macOS, with Homebrew's FFmpeg seen
+      # (and VideoToolbox listed) the way the installed service will see it.
+      - name: Smoke test on macOS
+        run: |
+          set -euo pipefail
+          brew install ffmpeg >/dev/null
+          ffmpeg -hide_banner -encoders | grep -q videotoolbox
+          WORK="$(mktemp -d)"
+          tar -xzf movviz-macos.tar.gz -C "$WORK"
+          mkdir -p "$WORK/data/media"
+          cd "$WORK/movviz"
+          NODE_ENV=production PORT=9810 HOSTNAME=127.0.0.1 MOVVIZ_WEB_PORT=9810 MOVVIZ_ENGINE_PORT=9820 \
+            MOVVIZ_CONFIG_DIR="$WORK/data" MOVVIZ_DATA_DIR="$WORK/data/media" \
+            MOVVIZ_FFMPEG_PATH="$(brew --prefix)/bin/ffmpeg" MOVVIZ_FFPROBE_PATH="$(brew --prefix)/bin/ffprobe" \
+            "$NODE_OFFICIAL" server.js > "$WORK/server.log" 2>&1 &
+          PID=$!
+          expected="$(node -p "require('./package.json').version")"
+          for i in $(seq 1 60); do
+            if body="$(curl -fsS http://127.0.0.1:9810/api/healthz 2>/dev/null)"; then
+              echo "healthz: $body"
+              echo "$body" | grep -q "\"version\":\"$expected\"" || { echo "Version inattendue"; kill $PID; exit 1; }
+              kill $PID
+              exit 0
+            fi
+            kill -0 $PID 2>/dev/null || break
+            sleep 2
+          done
+          echo "Le serveur n'a pas démarré sur macOS :"
+          cat "$WORK/server.log"
+          kill $PID 2>/dev/null || true
+          exit 1
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: movviz-macos
+          path: |
+            movviz-macos.tar.gz
+            movviz-macos.tar.gz.sha256
+
+      - name: Extract release notes
+        run: node scripts/extract-changelog.mjs
+
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          make_latest: false
+          body_path: dist/release-notes.md
+          files: |
+            movviz-macos.tar.gz
+            movviz-macos.tar.gz.sha256

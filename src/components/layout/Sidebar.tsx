@@ -205,10 +205,10 @@ export function Sidebar({ version }: { version: string }) {
     finally { installingRef.current = false; setInstalling(false); }
   };
   useEffect(() => {
-    if (updateInfo?.updateAvailable && isNewerVersion(updateInfo.latestVersion, version) && updateInfo.platform === "win32" && autoUpdate.enabled && !globalState.__movvizAutoUpdateTriggered) { const timeout = window.setTimeout(() => { if (claimAutomaticUpdate()) void triggerUpdate(true); }, 2000); return () => window.clearTimeout(timeout); }
+    if (updateInfo?.updateAvailable && isNewerVersion(updateInfo.latestVersion, version) && (updateInfo.platform === "win32" || (updateInfo.platform === "darwin" && updateInfo.oneClickSupported === true)) && autoUpdate.enabled && !globalState.__movvizAutoUpdateTriggered) { const timeout = window.setTimeout(() => { if (claimAutomaticUpdate()) void triggerUpdate(true); }, 2000); return () => window.clearTimeout(timeout); }
   // triggerUpdate deliberately stays out: it is recreated every render.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [updateInfo?.updateAvailable, updateInfo?.platform, autoUpdate.enabled]);
+  }, [updateInfo?.updateAvailable, updateInfo?.platform, updateInfo?.oneClickSupported, autoUpdate.enabled]);
   const toggleCollapsed = () => { const next = !collapsed; preferenceRef.current = true; window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next)); setCollapsed(next); };
   const visibleNav = NAV.filter((item) => !item.adminOnly || user?.role === "admin");
   const settingsItem = visibleNav.find((item) => item.href === "/settings");
