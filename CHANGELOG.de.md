@@ -1,4 +1,4 @@
-## v1.29.39 — 8. Dezember 2026
+## v1.29.40 — 9. Dezember 2026
 
 ### Beim Abspann beenden markiert den Film als gesehen, auch ohne Marker
 

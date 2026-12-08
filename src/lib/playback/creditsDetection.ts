@@ -24,7 +24,7 @@ const CONFIG_DIR = process.env.MOVVIZ_CONFIG_DIR ?? process.env.MOVVIZ_DATA_DIR 
 const FILE = path.join(CONFIG_DIR, "credits-detection.json");
 
 /** Bumped when the analysis changes: older results are redone once. */
-export const DETECTION_VERSION = 3;
+export const DETECTION_VERSION = 4;
 export const SAMPLE_STEP_SEC = 10;
 export const REFINE_STEP_SEC = 2;
 /** Scanned zone: the last quarter of the runtime, at least 6 min, at most 30 min. */
@@ -38,6 +38,11 @@ const TAIL_TOLERANCE_SEC = 240;
 const MAX_GAP_SEC = 2 * SAMPLE_STEP_SEC;
 /** Shorter than this is a fade to black, not a crawl. */
 const MIN_CREDITS_SEC = 60;
+/** Two credits blocks of at least MERGE_MIN_BLOCK_SEC each, separated by
+ *  less than MERGE_GAP_SEC (a busier title card, a short mid-credits shot),
+ *  are one credits sequence. Isolated dark shots are never that long. */
+const MERGE_GAP_SEC = 60;
+const MERGE_MIN_BLOCK_SEC = 30;
 
 /** Same resampling as the scrub sprites (bicubic, ~240 px wide), on which
  *  the thresholds below were measured: a coarser, averaging scale would
@@ -46,14 +51,14 @@ const FRAME_W = 256;
 const FRAME_H = 144;
 /** A pixel counts as black background below this luma (0-255). */
 const BLACK_LUMA = 16;
-/** Credits sit on a truly black background: the median pixel is black and
- *  most of the picture is. Measured on Clayface (2026-12-08): every credits
- *  frame has a median of 4 and 66-100 % black pixels, even a dense crawl;
- *  its darkest film scenes never go below a median of 16 nor above 51 %.
- *  A very dark episode (Chair de poule S1E6) sits at a median of 7-14 for
- *  minutes, its credits at 2: hence 6, and credits must be continuous. */
+/** Credits sit on a truly black background: the median pixel is black.
+ *  Measured on 30 titles of the library (2026-12-08/09): every credits frame
+ *  has a median of 1 to 6, a dense crawl or a crawl beside a video inset
+ *  included; a film scene can reach that only for an isolated frame (a cut
+ *  to black), never continuously — a very dark episode (Chair de poule
+ *  S1E6) stays at 7-14 for minutes. A median at most 6 already means at
+ *  least half the picture is black. */
 const MAX_MEDIAN_LUMA = 6;
-const MIN_BLACK_SHARE = 0.6;
 
 export interface FrameSample { tSec: number; blackShare: number; medianLuma: number }
 
@@ -75,32 +80,39 @@ export function frameStats(gray: Uint8Array, width: number, height: number): { b
 }
 
 export function isCreditsFrame(s: Pick<FrameSample, "blackShare" | "medianLuma">): boolean {
-  return s.medianLuma <= MAX_MEDIAN_LUMA && s.blackShare >= MIN_BLACK_SHARE;
+  return s.medianLuma <= MAX_MEDIAN_LUMA;
 }
 
 /**
- * Start (s) of the trailing credits run in time-ordered samples, or null.
- * The last credits frame must lie within TAIL_TOLERANCE_SEC of the end; the
- * run extends backwards while consecutive credits frames are at most
- * MAX_GAP_SEC apart, and must last MIN_CREDITS_SEC.
+ * Start (s) of the trailing credits sequence in time-ordered samples, or null.
+ * Credits frames form blocks (consecutive frames at most MAX_GAP_SEC apart).
+ * The sequence is the last block reaching within TAIL_TOLERANCE_SEC of the
+ * end — a short black tail after an end card is skipped — extended backwards
+ * over the blocks it can be merged with; it must last MIN_CREDITS_SEC.
  */
 export function creditsRunStart(samples: readonly FrameSample[], durationSec: number): number | null {
-  const sorted = [...samples].filter((s) => Number.isFinite(s.tSec)).sort((a, b) => a.tSec - b.tSec);
-  const credits = sorted.filter(isCreditsFrame);
-  if (credits.length === 0) return null;
-  let end = credits.length - 1;
-  if (credits[end].tSec < durationSec - TAIL_TOLERANCE_SEC) return null;
-  let start = end;
-  while (start > 0 && credits[start].tSec - credits[start - 1].tSec <= MAX_GAP_SEC) start--;
-  // A short black tail (end logo) after a mid-credits scene: try the run before it.
-  while (credits[end].tSec - credits[start].tSec < MIN_CREDITS_SEC) {
-    if (start === 0) return null;
-    end = start - 1;
-    if (credits[end].tSec < durationSec - TAIL_TOLERANCE_SEC - MIN_CREDITS_SEC) return null;
-    start = end;
-    while (start > 0 && credits[start].tSec - credits[start - 1].tSec <= MAX_GAP_SEC) start--;
+  const credits = samples.filter((s) => Number.isFinite(s.tSec) && isCreditsFrame(s)).sort((a, b) => a.tSec - b.tSec);
+  const blocks: { start: number; end: number }[] = [];
+  for (const c of credits) {
+    const last = blocks.at(-1);
+    if (last && c.tSec - last.end <= MAX_GAP_SEC) last.end = c.tSec;
+    else blocks.push({ start: c.tSec, end: c.tSec });
   }
-  return credits[start].tSec;
+  if (blocks.length === 0) return null;
+  let j = blocks.length - 1;
+  if (blocks[j].end < durationSec - TAIL_TOLERANCE_SEC) return null;
+  const length = (b: { start: number; end: number }) => b.end - b.start;
+  const mergeable = (later: { start: number; end: number }, earlier: { start: number; end: number }) =>
+    later.start - earlier.end <= MERGE_GAP_SEC && length(later) >= MERGE_MIN_BLOCK_SEC && length(earlier) >= MERGE_MIN_BLOCK_SEC;
+  // A short black tail (end logo, after a card or a stinger): the sequence is the block before it.
+  while (length(blocks[j]) < MIN_CREDITS_SEC && !(j > 0 && mergeable(blocks[j], blocks[j - 1]))) {
+    if (j === 0) return null;
+    j--;
+    if (blocks[j].end < durationSec - TAIL_TOLERANCE_SEC - MIN_CREDITS_SEC) return null;
+  }
+  const sequence = { ...blocks[j] };
+  while (j > 0 && mergeable(sequence, blocks[j - 1])) { j--; sequence.start = blocks[j].start; }
+  return length(sequence) >= MIN_CREDITS_SEC ? sequence.start : null;
 }
 
 /** Sample times over the scanned zone, from the end backwards. */
@@ -114,13 +126,13 @@ export function scanTimes(durationSec: number): number[] {
 
 /**
  * Backward scan: nothing earlier can change the answer once the position is
- * further than MAX_GAP_SEC before the run found so far, or once it is too
+ * further than MERGE_GAP_SEC before the sequence found so far, or once it is too
  * far from the end for any run to still qualify.
  */
 export function scanCanStop(samples: readonly FrameSample[], atSec: number, durationSec: number): boolean {
   const start = creditsRunStart(samples, durationSec);
-  if (start != null) return start - atSec > MAX_GAP_SEC;
-  return atSec < durationSec - TAIL_TOLERANCE_SEC - MIN_CREDITS_SEC - MAX_GAP_SEC;
+  if (start != null) return start - atSec > MERGE_GAP_SEC;
+  return atSec < durationSec - TAIL_TOLERANCE_SEC - MIN_CREDITS_SEC - MERGE_GAP_SEC;
 }
 
 // ─── Store ──────────────────────────────────────────────────────────────────

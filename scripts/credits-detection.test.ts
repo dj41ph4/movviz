@@ -65,6 +65,28 @@ test("épisode très sombre : aucun plan du film pris pour le générique, débu
   for (const x of all.filter((y) => y.tSec < 2329)) assert.equal(isCreditsFrame(x), false, `${x.tSec} s`);
 });
 
+/** Vignettes de la prod (2026-12-09). The Gentlemen : défilé à côté d'une vidéo incrustée
+ *  (seulement 56-63 % de noir). Jurassic : défilé serré coupé 30 s par un carton plus chargé. */
+const GENTLEMEN: [number, number, number][] = [[6365,0.06,64],[6375,0.15,35],[6385,0.00,56],[6395,0.19,44],[6405,0.03,79],[6415,0.04,86],[6425,0.10,72],[6435,0.03,63],[6445,0.01,78],[6455,0.17,71],[6465,0.16,62],[6475,0.09,41],[6485,0.04,52],[6495,0.17,28],[6505,0.06,54],[6515,0.99,2],[6525,0.98,2],[6535,0.99,2],[6545,0.85,2],[6555,0.83,2],[6565,0.87,2],[6575,0.82,2],[6585,0.61,4],[6595,0.59,4],[6605,0.60,3],[6615,0.60,3],[6625,0.61,3],[6635,0.58,5],[6645,0.63,3],[6655,0.63,2],[6665,0.60,4],[6675,0.56,6],[6685,0.80,2],[6695,0.83,2],[6705,0.80,2],[6715,0.77,2],[6725,0.79,2],[6735,0.80,2],[6745,0.79,2],[6755,0.80,2],[6765,0.72,2],[6775,0.67,3],[6785,0.81,2],[6795,0.87,2]];
+const JURASSIC: [number, number, number][] = [[7305,0.46,16],[7315,0.34,18],[7325,0.01,77],[7335,0.18,61],[7345,0.11,35],[7355,0.14,30],[7365,0.25,32],[7375,0.01,30],[7385,0.25,25],[7395,0.24,27],[7405,0.09,29],[7415,0.04,46],[7425,0.19,25],[7435,0.05,72],[7445,0.10,32],[7455,0.94,2],[7465,0.95,2],[7475,0.98,1],[7485,0.97,2],[7495,1.00,2],[7505,1.00,2],[7515,0.94,2],[7525,1.00,2],[7535,0.97,2],[7545,0.96,2],[7555,0.97,2],[7565,0.97,1],[7575,0.97,2],[7585,0.97,2],[7595,0.78,2],[7605,0.78,2],[7615,0.78,2],[7625,0.79,2],[7635,0.81,2],[7645,0.84,2],[7655,0.74,2],[7665,0.82,2],[7675,0.72,2],[7685,0.82,1],[7695,0.82,1],[7705,0.82,1],[7715,0.81,1],[7725,0.80,2],[7735,0.85,1],[7745,0.82,1],[7755,0.86,2],[7765,0.80,2],[7775,0.78,2],[7785,0.77,2],[7795,0.75,2],[7805,0.74,2],[7815,0.83,1],[7825,0.78,1],[7835,0.79,2],[7845,0.78,1],[7855,0.81,1],[7865,0.84,1],[7875,0.83,1],[7885,0.87,1],[7895,0.79,2],[7905,0.36,36],[7915,0.51,13],[7925,0.83,2],[7935,0.81,1],[7945,0.77,1],[7955,0.81,2],[7965,0.84,1],[7975,0.81,1],[7985,0.91,1],[7995,0.91,1],[8005,0.89,2],[8015,0.94,2]];
+const asSamples = (rows: [number, number, number][]) => rows.map(([tSec, blackShare, medianLuma]) => ({ tSec, blackShare, medianLuma }));
+
+test("défilé à côté d'une vidéo incrustée : pris dès le fond noir (The Gentlemen)", () => {
+  assert.equal(creditsRunStart(asSamples(GENTLEMEN), 6804.352), 6515);
+});
+
+test("défilé coupé par un carton : les deux blocs forment un seul générique (Jurassic)", () => {
+  assert.equal(creditsRunStart(asSamples(JURASSIC), 8020.032), 7455);
+  const seen: ReturnType<typeof asSamples> = [];
+  for (const x of asSamples(JURASSIC).reverse()) { seen.push(x); if (scanCanStop(seen, x.tSec, 8020.032)) break; }
+  assert.equal(creditsRunStart(seen, 8020.032), 7455);
+});
+
+test("des coupes au noir isolées du film ne forment jamais un générique", () => {
+  const d = 6000;
+  assert.equal(creditsRunStart(samples(d, (t) => (Math.round(t) % 30 === 5 ? credits : scene)), d), null);
+});
+
 test("film : le générique de fin est trouvé à son début", () => {
   const d = 6535; // Clayface : 108 min 55 s
   assert.equal(creditsRunStart(samples(d, (t) => (t >= 6000 ? credits : scene)), d), scanTimes(d).filter((t) => t >= 6000).at(-1));

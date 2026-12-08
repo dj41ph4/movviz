@@ -12,7 +12,7 @@
 
 ### Jouw catalogus. Jouw server. Jouw regels.
 
-<p><strong>Huidige versie: v1.29.39</strong></p>
+<p><strong>Huidige versie: v1.29.40</strong></p>
 
 **Een compleet zelfgehost mediaplatform — van ontdekken tot afspelen.**
 
