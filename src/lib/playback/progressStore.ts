@@ -228,7 +228,7 @@ function isBackfillableMissedWatch(p: PlaybackProgress): boolean {
  * can read are left to the fallback.
  */
 function requestCreditsDetection(p: PlaybackProgress): void {
-  if (p.boundarySource !== "fallback" && p.boundarySource !== "estimated") return;
+  if (p.boundarySource !== "fallback" && p.boundarySource !== "estimated" && p.boundarySource !== "detected") return;
   if (!(p.durationMs >= 10 * 60_000)) return;
   const ratingKey = p.ratingKey, mediaId = p.mediaId, durationMs = p.durationMs;
   void (async () => {

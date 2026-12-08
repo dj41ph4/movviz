@@ -15,17 +15,17 @@ const { openPlaybackSession, applyHeartbeat, stopPlayback, getPlaybackProgress, 
 const { getWatchStatus } = await import("../src/lib/plex/watchStore.ts");
 
 const MIN = 60_000;
-const W = 128, H = 72;
+const W = 256, H = 144;
 function frame(fill: number, text = 0): Uint8Array {
   const f = new Uint8Array(W * H).fill(fill);
   for (let i = 0; i < text; i++) f[(H / 2) * W + 20 + i] = 255; // a line of white text
   return f;
 }
-const credits = { darkShare: 0.97, meanLuma: 12 };
-const scene = { darkShare: 0.3, meanLuma: 70 };
-const darkScene = { darkShare: 0.85, meanLuma: 30 };
+const credits = { blackShare: 0.97, medianLuma: 4 };
+const scene = { blackShare: 0.05, medianLuma: 60 };
+const darkScene = { blackShare: 0.5, medianLuma: 16 };
 /** Samples every 10 s, `kind(t)` gives each frame. */
-function samples(durationSec: number, kind: (t: number) => { darkShare: number; meanLuma: number }) {
+function samples(durationSec: number, kind: (t: number) => { blackShare: number; medianLuma: number }) {
   return scanTimes(durationSec).map((tSec) => ({ tSec, ...kind(tSec) }));
 }
 
@@ -38,6 +38,21 @@ test("une image noire avec du texte blanc est un générique, une scène non", (
   letterbox.fill(0, 0, W * 14);
   letterbox.fill(0, W * (H - 14));
   assert.equal(isCreditsFrame(frameStats(letterbox, W, H)), false);
+});
+
+/** Vraies mesures de Clayface (vignettes de la prod, 2026-12-08) : [s, part de noir, médiane].
+ *  Générique de 6 125 s à 6 475 s (défilé dense à partir de 6 255 s), carton à 6 495 s. */
+const CLAYFACE: [number, number, number][] = [[5505,0.51,16],[5515,0.18,36],[5525,0.18,32],[5535,0.13,35],[5545,0.02,37],[5555,0.01,40],[5565,0.02,41],[5575,0.01,42],[5585,0.01,52],[5595,0.04,46],[5605,0.07,42],[5615,0.14,21],[5625,0.39,22],[5635,0.28,29],[5645,0.00,37],[5655,0.00,88],[5665,0.00,37],[5675,0.04,43],[5685,0.03,31],[5695,0.00,42],[5705,0.14,38],[5715,0.14,35],[5725,0.48,18],[5735,0.11,27],[5745,0.00,54],[5755,0.00,51],[5765,0.00,55],[5775,0.00,43],[5785,0.00,43],[5795,0.15,40],[5805,0.00,44],[5815,0.00,49],[5825,0.00,36],[5835,0.00,32],[5845,0.00,95],[5855,0.00,75],[5865,0.00,72],[5875,0.00,87],[5885,0.00,58],[5895,0.00,79],[5905,0.00,73],[5915,0.00,65],[5925,0.00,77],[5935,0.00,85],[5945,0.00,88],[5955,0.00,82],[5965,0.00,80],[5975,0.00,63],[5985,0.06,44],[5995,0.08,30],[6005,0.19,29],[6015,0.14,25],[6025,0.09,29],[6035,0.00,64],[6045,0.10,35],[6055,0.00,52],[6065,0.00,38],[6075,0.00,51],[6085,0.07,37],[6095,0.12,32],[6105,0.00,44],[6115,0.18,32],[6125,1.00,4],[6135,0.98,4],[6145,0.97,4],[6155,0.98,4],[6165,1.00,4],[6175,1.00,4],[6185,0.98,4],[6195,0.98,4],[6205,0.93,4],[6215,0.96,4],[6225,0.97,4],[6235,0.99,4],[6245,0.97,4],[6255,0.86,4],[6265,0.88,4],[6275,0.83,4],[6285,0.82,4],[6295,0.81,4],[6305,0.82,4],[6315,0.77,4],[6325,0.77,4],[6335,0.83,4],[6345,0.80,4],[6355,0.79,4],[6365,0.79,4],[6375,0.84,4],[6385,0.83,4],[6395,0.85,4],[6405,0.77,4],[6415,0.66,5],[6425,0.97,4],[6435,0.79,4],[6445,0.94,4],[6455,0.94,4],[6465,0.90,4],[6475,1.00,4],[6485,0.42,20],[6495,0.00,109],[6505,0.00,73],[6515,0.73,4],[6525,0.89,4]];
+
+test("Clayface réel : générique trouvé à 6 125 s, aucune scène sombre du film prise pour du générique", () => {
+  const all = CLAYFACE.map(([tSec, blackShare, medianLuma]) => ({ tSec, blackShare, medianLuma }));
+  assert.equal(creditsRunStart(all, 6534.688), 6125);
+  for (const s of all.filter((x) => x.tSec < 6125)) assert.equal(isCreditsFrame(s), false, `${s.tSec} s`);
+  // Balayage à rebours comme en prod : il s'arrête juste avant le générique avec la même réponse.
+  const seen: typeof all = [];
+  for (const s of [...all].reverse()) { seen.push(s); if (scanCanStop(seen, s.tSec, 6534.688)) break; }
+  assert.equal(creditsRunStart(seen, 6534.688), 6125);
+  assert.ok(seen.length < 50, `${seen.length} images analysées`);
 });
 
 test("film : le générique de fin est trouvé à son début", () => {
@@ -65,7 +80,7 @@ test("une scène sombre (film d'horreur) n'allonge pas le générique", () => {
 
 test("le balayage à rebours s'arrête dès que le début du générique est passé", () => {
   const d = 6535;
-  const seen: { tSec: number; darkShare: number; meanLuma: number }[] = [];
+  const seen: { tSec: number; blackShare: number; medianLuma: number }[] = [];
   let stoppedAt: number | null = null;
   for (const t of scanTimes(d)) {
     seen.push({ tSec: t, ...(t >= 6000 ? credits : scene) });

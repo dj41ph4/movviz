@@ -1,4 +1,4 @@
-## v1.29.37 — 8 december 2026
+## v1.29.38 — 8 december 2026
 
 ### Stoppen bij de aftiteling markeert de film als gezien, ook zonder markering
 

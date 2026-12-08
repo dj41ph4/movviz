@@ -1,4 +1,4 @@
-## v1.29.37 — December 8, 2026
+## v1.29.38 — December 8, 2026
 
 ### Quitting at the credits marks the film watched, even without a marker
 

@@ -1,4 +1,4 @@
-## v1.29.37 — 8 dicembre 2026
+## v1.29.38 — 8 dicembre 2026
 
 ### Uscire ai titoli di coda segna il film come visto, anche senza marcatore
 

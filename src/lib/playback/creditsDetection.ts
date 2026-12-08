@@ -24,7 +24,7 @@ const CONFIG_DIR = process.env.MOVVIZ_CONFIG_DIR ?? process.env.MOVVIZ_DATA_DIR 
 const FILE = path.join(CONFIG_DIR, "credits-detection.json");
 
 /** Bumped when the analysis changes: older results are redone once. */
-export const DETECTION_VERSION = 1;
+export const DETECTION_VERSION = 2;
 export const SAMPLE_STEP_SEC = 10;
 export const REFINE_STEP_SEC = 2;
 /** Scanned zone: the last quarter of the runtime, at least 6 min, at most 30 min. */
@@ -33,37 +33,47 @@ const SCAN_MIN_SEC = 6 * 60;
 const SCAN_MAX_SEC = 30 * 60;
 /** The run must reach the end: a post-credits scene of up to 4 min is tolerated after it. */
 const TAIL_TOLERANCE_SEC = 240;
-/** Two credits frames further apart than this (a mid-credits scene) end the run. */
-const MAX_GAP_SEC = 40;
+/** Two credits frames further apart than this end the run: a crawl is continuous, one
+ *  missed sample is tolerated, isolated dark shots of the film never chain up. */
+const MAX_GAP_SEC = 2 * SAMPLE_STEP_SEC;
 /** Shorter than this is a fade to black, not a crawl. */
 const MIN_CREDITS_SEC = 60;
 
-const FRAME_W = 128;
-const FRAME_H = 72;
-/** A pixel counts as background below this luma (0-255). */
-const DARK_LUMA = 40;
-/** Share of dark pixels (inside the picture band) that makes a credits frame. */
-const MIN_DARK_SHARE = 0.9;
+/** Same resampling as the scrub sprites (bicubic, ~240 px wide), on which
+ *  the thresholds below were measured: a coarser, averaging scale would
+ *  smear a dense crawl into grey. */
+const FRAME_W = 256;
+const FRAME_H = 144;
+/** A pixel counts as black background below this luma (0-255). */
+const BLACK_LUMA = 16;
+/** Credits sit on a truly black background: the median pixel is black and
+ *  most of the picture is. Measured on Clayface (2026-12-08): every credits
+ *  frame has a median of 4 and 66-100 % black pixels, even a dense crawl;
+ *  its darkest film scenes never go below a median of 16 nor above 51 %. */
+const MAX_MEDIAN_LUMA = 10;
+const MIN_BLACK_SHARE = 0.6;
 
-export interface FrameSample { tSec: number; darkShare: number; meanLuma: number }
+export interface FrameSample { tSec: number; blackShare: number; medianLuma: number }
 
 /** Statistics of a grey frame, measured on the central band only: letterbox bars stay out. */
-export function frameStats(gray: Uint8Array, width: number, height: number): { darkShare: number; meanLuma: number } {
+export function frameStats(gray: Uint8Array, width: number, height: number): { blackShare: number; medianLuma: number } {
   const y0 = Math.floor(height * 0.2), y1 = Math.ceil(height * 0.8);
   const x0 = Math.floor(width * 0.1), x1 = Math.ceil(width * 0.9);
-  let dark = 0, sum = 0, n = 0;
+  const histogram = new Uint32Array(256);
+  let n = 0;
   for (let y = y0; y < y1; y++) {
-    for (let x = x0; x < x1; x++) {
-      const v = gray[y * width + x];
-      if (v < DARK_LUMA) dark++;
-      sum += v; n++;
-    }
+    for (let x = x0; x < x1; x++) { histogram[gray[y * width + x]]++; n++; }
   }
-  return n === 0 ? { darkShare: 0, meanLuma: 0 } : { darkShare: dark / n, meanLuma: sum / n };
+  if (n === 0) return { blackShare: 0, medianLuma: 255 };
+  let black = 0;
+  for (let v = 0; v < BLACK_LUMA; v++) black += histogram[v];
+  let seen = 0, median = 0;
+  for (let v = 0; v < 256; v++) { seen += histogram[v]; if (seen * 2 >= n) { median = v; break; } }
+  return { blackShare: black / n, medianLuma: median };
 }
 
-export function isCreditsFrame(s: Pick<FrameSample, "darkShare" | "meanLuma">): boolean {
-  return s.darkShare >= MIN_DARK_SHARE && s.meanLuma < DARK_LUMA;
+export function isCreditsFrame(s: Pick<FrameSample, "blackShare" | "medianLuma">): boolean {
+  return s.medianLuma <= MAX_MEDIAN_LUMA && s.blackShare >= MIN_BLACK_SHARE;
 }
 
 /**
@@ -171,7 +181,7 @@ function grabFrame(ffmpeg: string, filePath: string, atSec: number, timeoutMs = 
       "-hide_banner", "-loglevel", "error", "-threads", "1",
       "-ss", atSec.toFixed(2), "-noaccurate_seek", "-i", filePath,
       "-an", "-sn", "-dn", "-frames:v", "1",
-      "-vf", `scale=${FRAME_W}:${FRAME_H}:flags=area,format=gray`,
+      "-vf", `scale=${FRAME_W}:${FRAME_H},format=gray`,
       "-f", "rawvideo", "pipe:1",
     ], { stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
     try { if (child.pid) os.setPriority(child.pid, 19); } catch { /* sans importance */ }
