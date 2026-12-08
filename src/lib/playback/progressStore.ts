@@ -9,6 +9,7 @@ import { resolvePlaybackEpisode } from "./episodeIdentity";
 import { PLAYBACK_ACTIVE_HEARTBEAT_MS } from "./sessionFreshness";
 import { getSeriesByTmdbId } from "@/lib/library/store";
 import { combinedEpisodePeers } from "@/lib/library/combinedEpisodes";
+import { detectedCreditsStartMs, scheduleCreditsDetection } from "./creditsDetection";
 
 const CONFIG_DIR = process.env.MOVVIZ_CONFIG_DIR ?? process.env.MOVVIZ_DATA_DIR ?? path.join(process.cwd(), ".movviz-data");
 const FILE = path.join(CONFIG_DIR, "playback-progress.json");
@@ -205,6 +206,7 @@ function store(): PlaybackProgressStore {
     if (fixed > 0) console.log(`[playback] rattrapage « vu » : ${fixed} lecture(s) corrigée(s)`);
     writeJsonCached(FILE, loaded);
   }
+  scheduleCreditsCatchUp(loaded);
   return (g.__movvizPlaybackProgress = loaded);
 }
 const BACKFILL_MIN_DURATION_MS = { episode: 5 * 60_000, movie: 20 * 60_000 } as const;
@@ -217,6 +219,65 @@ function isBackfillableMissedWatch(p: PlaybackProgress): boolean {
   if (boundary < p.durationMs * 0.5) return false;
   if (p.lastPositionMs < boundary || p.lastPositionMs > p.durationMs + 60_000) return false;
   return p.actualPlayedMs >= BACKFILL_MIN_PLAYED_MS;
+}
+
+/**
+ * Titles that no source describes (no credits marker of their own) get their
+ * file analysed once, in the background, so the boundary becomes the real
+ * start of the credits instead of « 90 s before the end ». Files only Plex
+ * can read are left to the fallback.
+ */
+function requestCreditsDetection(p: PlaybackProgress): void {
+  if (p.boundarySource !== "fallback" && p.boundarySource !== "estimated") return;
+  if (!(p.durationMs >= 10 * 60_000)) return;
+  const ratingKey = p.ratingKey, mediaId = p.mediaId, durationMs = p.durationMs;
+  void (async () => {
+    const { resolveLocalSource } = await import("./scrubSprites");
+    const source = (mediaId ? resolveLocalSource(mediaId) : null) ?? resolveLocalSource(ratingKey);
+    if (!source) return;
+    const keys = [source.cacheId, ratingKey, ...(mediaId ? [mediaId] : [])];
+    await scheduleCreditsDetection({ keys, filePath: source.filePath, durationMs, onDone: () => rejudgeAfterCreditsDetection(keys) });
+  })().catch((e) => console.error("[credits] planification :", e));
+}
+
+/** A detection moved the boundary: every record of that media takes it, and
+ *  a play already stopped past it (in the credits) becomes « watched », dated
+ *  of that play — an « unwatched » asked for since still wins. */
+export function rejudgeAfterCreditsDetection(keys: readonly string[]): number {
+  const wanted = new Set(keys);
+  let fixed = 0;
+  for (const bucket of Object.values(store().byUser)) for (const p of Object.values(bucket)) {
+    if (!wanted.has(p.ratingKey) && !(p.mediaId && wanted.has(p.mediaId))) continue;
+    const boundary = boundaryFor(p.ratingKey, p.mediaId, p.durationMs, p.mediaType, p);
+    if (boundary.boundaryMs === p.completionBoundaryMs && boundary.source === p.boundarySource) continue;
+    p.completionBoundaryMs = boundary.boundaryMs;
+    p.boundarySource = boundary.source;
+    p.updatedAt = Date.now();
+    p.revision++;
+    if (isBackfillableMissedWatch(p)) {
+      markPlaybackWatched(p, p.boundarySource, p.lastPlayedAt ?? p.updatedAt);
+      emitWatchChanged(p.userId);
+      fixed++;
+    }
+  }
+  persist();
+  if (fixed > 0) console.log(`[credits] ${fixed} lecture(s) arrêtée(s) au générique désormais « vue(s) »`);
+  return fixed;
+}
+
+const CREDITS_CATCHUP_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
+/** Plays stopped near the end before detection existed (or before it ran):
+ *  queued once per process start, after a pause so the start stays light. */
+function scheduleCreditsCatchUp(s: PlaybackProgressStore): void {
+  const timer = setTimeout(() => {
+    const now = Date.now();
+    for (const bucket of Object.values(s.byUser)) for (const p of Object.values(bucket)) {
+      if (p.watched || p.lastPlayedAt == null || now - p.lastPlayedAt > CREDITS_CATCHUP_MAX_AGE_MS) continue;
+      if (!p.durationMs || p.lastPositionMs < p.durationMs * 0.75) continue;
+      requestCreditsDetection(p);
+    }
+  }, 120_000);
+  timer.unref?.();
 }
 function persist() { writeJsonCached(FILE, store()); }
 function id() { return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; }
@@ -245,7 +306,7 @@ function siblingCreditsEstimateMs(tmdbId: number | undefined, seasonNumber: numb
 function boundaryFor(ratingKey: string, mediaId: string | undefined, durationMs: number, mediaType: "movie" | "episode", ref: { tmdbId?: number; seasonNumber?: number; episodeNumber?: number }) {
   const markers = getPlaybackMarkers(ratingKey, mediaId);
   const estimate = mediaType === "episode" ? siblingCreditsEstimateMs(ref.tmdbId, ref.seasonNumber, ref.episodeNumber) : null;
-  return completionBoundaryMs(durationMs, markers, mediaType, estimate);
+  return completionBoundaryMs(durationMs, markers, mediaType, estimate, detectedCreditsStartMs(durationMs, mediaId, ratingKey));
 }
 
 function watchedContent(p: PlaybackProgress): number { return p.watchedContentMs ?? p.actualPlayedMs; }
@@ -413,6 +474,7 @@ export function openPlaybackSession(userId: string, input: { ratingKey: string; 
   rememberSession(session);
   persist();
   recordPlaybackStarted(session.id, progress, now);
+  requestCreditsDetection(progress);
   return { session, progress };
 }
 
@@ -453,6 +515,7 @@ export function updatePlaybackDuration(sessionId: string, durationMs: number): P
   progress.revision++;
   persist();
   syncPlaybackContext(progress, { force: true });
+  requestCreditsDetection(progress);
   return progress;
 }
 

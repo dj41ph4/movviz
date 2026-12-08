@@ -1,3 +1,10 @@
+## v1.29.37 — 8 décembre 2026
+
+### Quitter au générique marque le film vu, même sans repère
+
+- Un film récent n'a souvent aucun repère de générique, ni dans Plex ni sur TheIntroDB : Movviz ne le marquait vu que dans les 90 dernières secondes, alors qu'un générique de film dure 5 à 15 minutes. Quitter au début du générique laissait le film « non vu », comme Clayface. Movviz repère maintenant lui-même le début du générique dans le fichier (le défilé de texte sur fond noir), en arrière-plan et sans gêner la lecture, et s'en sert comme limite du « vu ». Valable pour les films et les épisodes sans repère, sur le web, Android TV, Android mobile et Samsung.
+- Les lectures déjà arrêtées dans un générique au cours des 90 derniers jours sont rattrapées automatiquement, à la date de la lecture ; un « non vu » demandé depuis reste prioritaire.
+
 ## v1.29.36 — 8 décembre 2026
 
 ### Télécharger ce que tu as déjà importé de Netflix

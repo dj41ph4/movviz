@@ -1,3 +1,10 @@
+## v1.29.37 — 8 dicembre 2026
+
+### Uscire ai titoli di coda segna il film come visto, anche senza marcatore
+
+- Un film recente spesso non ha alcun marcatore dei titoli di coda, né in Plex né su TheIntroDB: Movviz lo segnava come visto solo negli ultimi 90 secondi, mentre i titoli di coda di un film durano da 5 a 15 minuti. Uscire all'inizio dei titoli lasciava il film "non visto", come per Clayface. Ora Movviz trova da solo l'inizio dei titoli di coda nel file (il testo che scorre su fondo nero), in background e senza rallentare la riproduzione, e lo usa come soglia del "visto". Vale per film ed episodi senza marcatori, sul web, Android TV, Android mobile e Samsung.
+- Le riproduzioni già interrotte durante i titoli di coda negli ultimi 90 giorni vengono recuperate automaticamente, con la data di quella riproduzione; un "non visto" impostato da allora resta prioritario.
+
 ## v1.29.36 — 8 dicembre 2026
 
 ### Scarica ciò che hai già importato da Netflix

@@ -1,3 +1,10 @@
+## v1.29.37 — 8 december 2026
+
+### Stoppen bij de aftiteling markeert de film als gezien, ook zonder markering
+
+- Een recente film heeft vaak geen aftitelingsmarkering, niet in Plex en niet op TheIntroDB: Movviz markeerde hem pas in de laatste 90 seconden als gezien, terwijl een filmaftiteling 5 tot 15 minuten duurt. Wie aan het begin van de aftiteling stopte, had de film "niet gezien", zoals bij Clayface. Movviz vindt het begin van de aftiteling nu zelf in het bestand (de rollende tekst op zwart), op de achtergrond en zonder het afspelen te vertragen, en gebruikt dat als grens voor "gezien". Dit geldt voor films en afleveringen zonder markering, op het web, Android TV, Android mobiel en Samsung.
+- Afspeelbeurten die de afgelopen 90 dagen in de aftiteling zijn gestopt, worden automatisch rechtgezet, gedateerd op die beurt; een sindsdien gekozen "niet gezien" gaat nog steeds voor.
+
 ## v1.29.36 — 8 december 2026
 
 ### Download wat je al uit Netflix hebt geïmporteerd

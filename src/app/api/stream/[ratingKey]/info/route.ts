@@ -6,6 +6,7 @@ import { plexClientHeaders } from "@/lib/player/plexStream";
 import { isFfmpegAvailable } from "@/lib/playback/ffmpeg/remuxSession";
 import { isSubtitleToTextCodec } from "@/lib/playback/plexSource";
 import { getPlaybackMarkers } from "@/lib/playback/markers/store";
+import { getCreditsDetection } from "@/lib/playback/creditsDetection";
 
 export const dynamic = "force-dynamic";
 
@@ -121,6 +122,8 @@ export async function GET(req: NextRequest, context: Ctx) {
         // cette valeur pour cette leg précisément.
         durationMs: typeof metadata?.duration === "number" ? metadata.duration : null,
         markers,
+        // Début du générique repéré dans le fichier par Movviz (films et épisodes sans repère) : null tant que non analysé.
+        creditsDetection: (() => { const d = getCreditsDetection(ratingKey); return d ? { creditsStartMs: d.creditsStartMs, durationMs: d.durationMs, analyzedAt: d.analyzedAt } : null; })(),
       },
       {
         headers: {

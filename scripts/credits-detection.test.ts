@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "movviz-credits-detection-"));
+process.env.MOVVIZ_CONFIG_DIR = tempDir;
+process.env.MOVVIZ_DATA_DIR = tempDir;
+
+const { creditsRunStart, frameStats, isCreditsFrame, scanTimes, scanCanStop, analyzeCredits, saveCreditsDetection, detectedCreditsStartMs, DETECTION_VERSION } =
+  await import("../src/lib/playback/creditsDetection.ts");
+const { completionBoundaryMs } = await import("../src/lib/playback/progressPolicy.ts");
+const { openPlaybackSession, applyHeartbeat, stopPlayback, getPlaybackProgress, rejudgeAfterCreditsDetection } = await import("../src/lib/playback/progressStore.ts");
+const { getWatchStatus } = await import("../src/lib/plex/watchStore.ts");
+
+const MIN = 60_000;
+const W = 128, H = 72;
+function frame(fill: number, text = 0): Uint8Array {
+  const f = new Uint8Array(W * H).fill(fill);
+  for (let i = 0; i < text; i++) f[(H / 2) * W + 20 + i] = 255; // a line of white text
+  return f;
+}
+const credits = { darkShare: 0.97, meanLuma: 12 };
+const scene = { darkShare: 0.3, meanLuma: 70 };
+const darkScene = { darkShare: 0.85, meanLuma: 30 };
+/** Samples every 10 s, `kind(t)` gives each frame. */
+function samples(durationSec: number, kind: (t: number) => { darkShare: number; meanLuma: number }) {
+  return scanTimes(durationSec).map((tSec) => ({ tSec, ...kind(tSec) }));
+}
+
+test("une image noire avec du texte blanc est un générique, une scène non", () => {
+  assert.equal(isCreditsFrame(frameStats(frame(5, 40), W, H)), true);
+  assert.equal(isCreditsFrame(frameStats(frame(0), W, H)), true);
+  assert.equal(isCreditsFrame(frameStats(frame(90), W, H)), false);
+  // Bandes noires (cinémascope) : mesurées hors de la bande centrale.
+  const letterbox = frame(90);
+  letterbox.fill(0, 0, W * 14);
+  letterbox.fill(0, W * (H - 14));
+  assert.equal(isCreditsFrame(frameStats(letterbox, W, H)), false);
+});
+
+test("film : le générique de fin est trouvé à son début", () => {
+  const d = 6535; // Clayface : 108 min 55 s
+  assert.equal(creditsRunStart(samples(d, (t) => (t >= 6000 ? credits : scene)), d), scanTimes(d).filter((t) => t >= 6000).at(-1));
+});
+
+test("une scène post-générique en fin de fichier n'empêche pas la détection", () => {
+  const d = 7200;
+  const start = creditsRunStart(samples(d, (t) => (t >= 6600 && t < 7080 ? credits : scene)), d);
+  assert.ok(start != null && start >= 6600 && start < 6610);
+});
+
+test("un fondu au noir ou un logo final ne sont pas un générique", () => {
+  const d = 6000;
+  assert.equal(creditsRunStart(samples(d, (t) => (t >= 5960 ? credits : scene)), d), null);
+  assert.equal(creditsRunStart(samples(d, () => scene), d), null);
+});
+
+test("une scène sombre (film d'horreur) n'allonge pas le générique", () => {
+  const d = 6000;
+  const start = creditsRunStart(samples(d, (t) => (t >= 5500 ? credits : t >= 5300 ? darkScene : scene)), d);
+  assert.ok(start != null && start >= 5500 && start < 5510);
+});
+
+test("le balayage à rebours s'arrête dès que le début du générique est passé", () => {
+  const d = 6535;
+  const seen: { tSec: number; darkShare: number; meanLuma: number }[] = [];
+  let stoppedAt: number | null = null;
+  for (const t of scanTimes(d)) {
+    seen.push({ tSec: t, ...(t >= 6000 ? credits : scene) });
+    if (scanCanStop(seen, t, d)) { stoppedAt = t; break; }
+  }
+  assert.ok(stoppedAt != null && stoppedAt > 5900, `arrêt à ${stoppedAt}`);
+  // Sans générique : arrêt peu après la zone de tolérance, pas au bout de la fenêtre.
+  const none: typeof seen = [];
+  let stop2: number | null = null;
+  for (const t of scanTimes(d)) {
+    none.push({ tSec: t, ...scene });
+    if (scanCanStop(none, t, d)) { stop2 = t; break; }
+  }
+  assert.ok(stop2 != null && stop2 > d - 400, `arrêt à ${stop2}`);
+});
+
+test("analyse d'un fichier : début affiné à 2 s près", async () => {
+  const d = 6535;
+  const truth = 6003;
+  const start = await analyzeCredits("x.mkv", d, { grab: async (t) => (t >= truth ? frame(4, 30) : frame(80)) });
+  assert.ok(start != null && start >= truth && start <= truth + 2, `début ${start}`);
+  assert.equal(await analyzeCredits("x.mkv", d, { grab: async () => null }), undefined);
+});
+
+test("le seuil « vu » suit le générique détecté, jamais au-delà du quart final", () => {
+  const d = 6535 * 1000;
+  assert.deepEqual(completionBoundaryMs(d, [], "movie", null, 6_000_000), { boundaryMs: 6_000_000, source: "detected" });
+  // Un repère du fichier (Plex, TheIntroDB) reste prioritaire.
+  assert.equal(completionBoundaryMs(d, [{ type: "credits", startMs: 6_100_000, endMs: d }], "movie", null, 6_000_000).source, "plex_credits");
+  // Trop tôt pour être un générique, ou plus court que la marge de base : ignoré.
+  assert.equal(completionBoundaryMs(d, [], "movie", null, 3_000_000).source, "fallback");
+  assert.equal(completionBoundaryMs(d, [], "movie", null, d - 30_000).source, "fallback");
+});
+
+test("un résultat ne vaut que pour la même durée", () => {
+  saveCreditsDetection(["mv_a"], { version: DETECTION_VERSION, creditsStartMs: 6_000_000, durationMs: 6_535_000, filePath: "/f.mkv", fileSize: 1, analyzedAt: 1 });
+  assert.equal(detectedCreditsStartMs(6_535_000, "mv_a"), 6_000_000);
+  assert.equal(detectedCreditsStartMs(5_400_000, "mv_a"), null);
+  assert.equal(detectedCreditsStartMs(6_535_000, "autre"), null);
+});
+
+test("Clayface : quitter au générique d'un film sans repère = vu, y compris après coup", () => {
+  const durationMs = 6_535_000;
+  const { session } = openPlaybackSession("u-clay", { ratingKey: "1831803", mediaType: "movie", durationMs, tmdbId: 1400940, title: "Clayface" });
+  let now = Date.now(), seq = 0;
+  for (let pos = 10_000; pos <= 6_010_000; pos += 10_000) {
+    now += 10_000;
+    applyHeartbeat(session.id, { sequence: ++seq, positionMs: pos, isPlaying: true, nowMs: now });
+  }
+  stopPlayback(session.id, 6_010_000);
+  // Avant détection : 90 s avant la fin → non vu (le bug signalé).
+  assert.equal(getPlaybackProgress("u-clay", "1831803")!.watched, false);
+  // La détection termine (générique à 100 min) : la lecture arrêtée dedans devient vue.
+  saveCreditsDetection(["1831803"], { version: DETECTION_VERSION, creditsStartMs: 6_000_000, durationMs, filePath: "/clayface.mkv", fileSize: 1, analyzedAt: 1 });
+  assert.equal(rejudgeAfterCreditsDetection(["1831803"]), 1);
+  const p = getPlaybackProgress("u-clay", "1831803")!;
+  assert.equal(p.watched, true);
+  assert.equal(p.boundarySource, "detected");
+  assert.equal(getWatchStatus("u-clay")?.movies.includes(1400940), true);
+});
+
+test("détection connue à l'ouverture : arrêt au générique = vu immédiatement", () => {
+  const durationMs = 6_535_000;
+  saveCreditsDetection(["mv_b"], { version: DETECTION_VERSION, creditsStartMs: 6_000_000, durationMs, filePath: "/b.mkv", fileSize: 1, analyzedAt: 1 });
+  const { session, progress } = openPlaybackSession("u-b", { ratingKey: "rk-b", mediaId: "mv_b", mediaType: "movie", durationMs, tmdbId: 42, title: "B" });
+  assert.equal(progress.completionBoundaryMs, 6_000_000);
+  let now = Date.now(), seq = 0;
+  for (let pos = 10_000; pos <= 5_990_000; pos += 10_000) {
+    now += 10_000;
+    applyHeartbeat(session.id, { sequence: ++seq, positionMs: pos, isPlaying: true, nowMs: now });
+  }
+  assert.equal(getPlaybackProgress("u-b", "rk-b", "mv_b")!.watched, false);
+  stopPlayback(session.id, 6_005_000);
+  assert.equal(getPlaybackProgress("u-b", "rk-b", "mv_b")!.watched, true);
+});
+
+test("arrêt avant le générique détecté : reste en cours", () => {
+  const durationMs = 6_535_000;
+  saveCreditsDetection(["mv_c"], { version: DETECTION_VERSION, creditsStartMs: 6_000_000, durationMs, filePath: "/c.mkv", fileSize: 1, analyzedAt: 1 });
+  const { session } = openPlaybackSession("u-c", { ratingKey: "rk-c", mediaId: "mv_c", mediaType: "movie", durationMs, tmdbId: 43, title: "C" });
+  let now = Date.now(), seq = 0;
+  for (let pos = 10_000; pos <= 5_700_000; pos += 10_000) {
+    now += 10_000;
+    applyHeartbeat(session.id, { sequence: ++seq, positionMs: pos, isPlaying: true, nowMs: now });
+  }
+  stopPlayback(session.id, 5_700_000);
+  const p = getPlaybackProgress("u-c", "rk-c", "mv_c")!;
+  assert.equal(p.watched, false);
+  assert.equal(p.resumeOffsetMs, 5_700_000);
+  assert.equal(rejudgeAfterCreditsDetection(["mv_c"]), 0);
+});

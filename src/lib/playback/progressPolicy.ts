@@ -11,9 +11,11 @@ const CREDITS_MIN_START_RATIO = 0.5;
 export const ESTIMATE_MIN_SAMPLES = 3;
 export const ESTIMATE_MAX_SPREAD_MS = 15_000;
 const ESTIMATE_MAX_REMAINING_RATIO = 0.1;
+/** Credits detected in the file never start before the last quarter of the runtime. */
+const DETECTED_MIN_START_RATIO = 0.75;
 
 /** Names kept from the Plex-only era: stored in every progress record. */
-export type CompletionBoundarySource = "plex_final_credits" | "plex_credits" | "estimated" | "fallback" | "ended" | "explicit";
+export type CompletionBoundarySource = "plex_final_credits" | "plex_credits" | "detected" | "estimated" | "fallback" | "ended" | "explicit";
 
 export function fallbackRemainingMs(durationMs: number): number {
   return Math.min(FALLBACK_MAX_REMAINING_MS, Math.max(FALLBACK_MIN_REMAINING_MS, Math.round(durationMs * FALLBACK_REMAINING_RATIO)));
@@ -54,7 +56,8 @@ export function estimateCreditsLengthMs(samples: readonly number[]): number | nu
 
 /**
  * The single position past which a media counts as finished, by priority:
- * its own end-credits marker, then the credits length its sibling episodes
+ * its own end-credits marker, then the credits start detected in its own
+ * file (creditsDetection.ts), then the credits length its sibling episodes
  * agree on, then the runtime-based fallback.
  */
 export function completionBoundaryMs(
@@ -62,12 +65,17 @@ export function completionBoundaryMs(
   markers: readonly BoundaryMarker[],
   mediaType: "movie" | "episode",
   estimatedCreditsLengthMs: number | null = null,
+  detectedCreditsStartMs: number | null = null,
 ): { boundaryMs: number | null; source: CompletionBoundarySource } {
   if (!Number.isFinite(durationMs) || durationMs <= 0) return { boundaryMs: null, source: "fallback" };
   const cap = Math.max(0, durationMs - 1_000);
   const own = endCredits(durationMs, markers);
   if (own) return { boundaryMs: Math.min(Math.max(0, own.marker.startMs), cap), source: own.final ? "plex_final_credits" : "plex_credits" };
   const fallback = fallbackRemainingMs(durationMs);
+  if (detectedCreditsStartMs != null && Number.isFinite(detectedCreditsStartMs)
+    && detectedCreditsStartMs >= durationMs * DETECTED_MIN_START_RATIO && durationMs - detectedCreditsStartMs > fallback) {
+    return { boundaryMs: Math.min(Math.max(1_000, Math.round(detectedCreditsStartMs)), cap), source: "detected" };
+  }
   if (mediaType === "episode" && estimatedCreditsLengthMs != null) {
     const remaining = Math.min(estimatedCreditsLengthMs, Math.round(durationMs * ESTIMATE_MAX_REMAINING_RATIO));
     if (remaining > fallback) return { boundaryMs: Math.max(1_000, durationMs - remaining), source: "estimated" };

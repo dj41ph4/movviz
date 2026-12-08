@@ -1,3 +1,10 @@
+## v1.29.37 — 8. Dezember 2026
+
+### Beim Abspann beenden markiert den Film als gesehen, auch ohne Marker
+
+- Ein neuer Film hat oft keinen Abspann-Marker, weder in Plex noch bei TheIntroDB: Movviz markierte ihn erst in den letzten 90 Sekunden als gesehen, obwohl ein Filmabspann 5 bis 15 Minuten dauert. Wer zu Beginn des Abspanns beendete, hatte den Film „nicht gesehen“, wie bei Clayface. Movviz erkennt den Beginn des Abspanns jetzt selbst in der Datei (Lauftext auf Schwarz), im Hintergrund und ohne die Wiedergabe zu bremsen, und nutzt ihn als Grenze für „gesehen“. Gilt für Filme und Folgen ohne Marker, im Web, auf Android TV, Android mobil und Samsung.
+- Wiedergaben, die in den letzten 90 Tagen im Abspann beendet wurden, werden automatisch nachgeholt, mit dem Datum dieser Wiedergabe; ein seitdem gesetztes „nicht gesehen“ hat weiterhin Vorrang.
+
 ## v1.29.36 — 8. Dezember 2026
 
 ### Bereits aus Netflix Importiertes herunterladen

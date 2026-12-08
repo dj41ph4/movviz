@@ -1,3 +1,10 @@
+## v1.29.37 — December 8, 2026
+
+### Quitting at the credits marks the film watched, even without a marker
+
+- A recent film often has no credits marker, neither in Plex nor on TheIntroDB: Movviz only marked it watched in the last 90 seconds, while film credits last 5 to 15 minutes. Quitting at the start of the credits left the film "not watched", as with Clayface. Movviz now finds the start of the credits in the file itself (the text crawl on black), in the background without slowing playback, and uses it as the "watched" threshold. This applies to films and episodes without markers, on the web, Android TV, Android mobile and Samsung.
+- Plays already stopped in the credits during the last 90 days are caught up automatically, dated from that play; an "unwatched" set since then still wins.
+
 ## v1.29.36 — December 8, 2026
 
 ### Download what you already imported from Netflix
