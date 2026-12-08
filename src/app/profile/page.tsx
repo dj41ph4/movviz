@@ -6,8 +6,7 @@ import { effectiveAvatar } from "@/lib/auth/types";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useT, useI18n } from "@/i18n/provider";
 import { useCurrentUser } from "@/lib/auth/useCurrentUser";
-import { relativeTime } from "@/lib/utils";
-import { Key, Copy, Check, Trash2, Loader2, Plus, Star, X, Film, Tv, Camera, ChevronRight, History, SlidersHorizontal, UserRound } from "lucide-react";
+import { Check, Loader2, Plus, Star, X, Film, Tv, Camera, ChevronRight, History, SlidersHorizontal, UserRound } from "lucide-react";
 import { ContinentPicker } from "@/components/discover/ContinentPicker";
 import { TmdbImage } from "@/components/media/TmdbImage";
 import { mutate as mutateGlobal } from "swr";
@@ -15,7 +14,6 @@ import Link from "next/link";
 import type { WatchlistItem } from "@/lib/watchlist/types";
 import { cn } from "@/lib/utils";
 import { useTitlePanel } from "@/components/title/useTitlePanel";
-import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { useBetaPlayer } from "@/lib/settings/useBetaPlayer";
 import { AvatarCropDialog } from "@/components/profile/AvatarCropDialog";
 import { AVATAR_MAX_BYTES } from "@/lib/avatarCrop";
@@ -31,15 +29,9 @@ import { ExperiencePanel } from "@/components/settings/ExperiencePanel";
 import { NetflixImportPanel } from "@/components/settings/NetflixImportPanel";
 import { LifehubImportPanel } from "@/components/settings/LifehubImportPanel";
 import { SignInMethodsPanel } from "@/components/profile/SignInMethodsPanel";
+import { ApiKeysPanel } from "@/components/profile/ApiKeysPanel";
 import { watchlistLibraryKey } from "@/lib/watchlist/libraryKey";
 import { useTouchLayout } from "@/lib/appearance/useTouchLayout";
-
-interface TokenRecord {
-  id: string;
-  name: string;
-  createdAt: number;
-  lastUsedAt: number | null;
-}
 
 interface ProfileMediaCard {
   tmdbId: number;
@@ -117,11 +109,6 @@ export default function ProfilePage() {
   const [pwMessage, setPwMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const [tokenName, setTokenName] = useState("");
-  const [freshToken, setFreshToken] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [creating, setCreating] = useState(false);
-
   const [continents, setContinents] = useState<string[] | null>(null);
   const [savingDiscover, setSavingDiscover] = useState(false);
   const [discoverMessage, setDiscoverMessage] = useState<string | null>(null);
@@ -173,11 +160,6 @@ export default function ProfilePage() {
       setUploadingPhoto(false);
     }
   };
-
-  // Cached by SWR: instant paint on revisit, background revalidation.
-  const { data: tokensData, mutate: mutateTokens } = useSWR<{ tokens: TokenRecord[] }>("/api/profile/tokens");
-  const tokens = tokensData?.tokens ?? [];
-  const loadTokens = () => mutateTokens();
 
   const [watchlistBusy, setWatchlistBusy] = useState<string | null>(null);
   const [watchlistFailed, setWatchlistFailed] = useState<string | null>(null);
@@ -271,34 +253,6 @@ export default function ProfilePage() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const createToken = async () => {
-    setCreating(true);
-    try {
-      const res = await fetch("/api/profile/tokens", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: tokenName || "Token" }),
-      });
-      const d = await res.json();
-      setFreshToken(d.token);
-      setTokenName("");
-      await loadTokens();
-    } finally {
-      setCreating(false);
-    }
-  };
-  const revoke = async (id: string) => {
-    if (!(await confirmDialog(t("profile.confirmRevoke")))) return;
-    await fetch(`/api/profile/tokens/${id}`, { method: "DELETE" });
-    loadTokens();
-  };
-  const copyToken = async () => {
-    if (!freshToken) return;
-    await navigator.clipboard.writeText(freshToken);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
   };
 
   const counts = profileMedia?.counts;
@@ -642,58 +596,7 @@ export default function ProfilePage() {
       </div>
       )}
 
-      <div className="mb-6 rounded-2xl glass p-5">
-        <h3 className="mb-1 text-base font-bold text-ink">{t("profile.apiTokens")}</h3>
-        <p className="mb-4 text-[13px] leading-5 text-ink-dim">{t("profile.apiTokensHint")}</p>
-
-        <div className="mb-4 flex gap-2">
-          <input
-            value={tokenName}
-            onChange={(e) => setTokenName(e.target.value)}
-            placeholder={t("profile.tokenName")}
-            className="h-10 flex-1 rounded-xl border border-white/8 bg-black/30 px-3 text-sm text-ink outline-none focus:border-brand/40"
-          />
-          <button
-            onClick={createToken}
-            disabled={creating}
-            className="flex h-10 items-center gap-2 rounded-xl brand-gradient px-4 text-sm font-bold text-white disabled:opacity-50"
-          >
-            {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-            {t("profile.newToken")}
-          </button>
-        </div>
-
-        {freshToken && (
-          <div className="mb-4 rounded-xl border border-brand/30 bg-brand/8 p-3">
-            <p className="mb-1.5 text-[13px] leading-5 text-ink-dim">{t("profile.tokenCreatedHint")}</p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 truncate text-xs text-ink">{freshToken}</code>
-              <button onClick={copyToken} className="flex h-8 w-8 items-center justify-center rounded-lg glass-strong text-ink-soft">
-                {copied ? <Check className="h-3.5 w-3.5 text-ok" /> : <Copy className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="space-y-1.5">
-          {tokens.map((tk) => (
-            <div key={tk.id} className="flex items-center gap-3 rounded-xl border border-white/5 bg-black/20 px-3 py-2.5">
-              <Key className="h-4 w-4 shrink-0 text-ink-dim" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-ink">{tk.name}</p>
-                <p className="text-xs text-ink-dim">
-                  {relativeTime(new Date(tk.createdAt).toISOString(), locale)}
-                  {tk.lastUsedAt ? ` · ${relativeTime(new Date(tk.lastUsedAt).toISOString(), locale)}` : ""}
-                </p>
-              </div>
-              <button onClick={() => revoke(tk.id)} className="flex h-8 w-8 items-center justify-center rounded-lg glass-strong text-down">
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
-          {tokens.length === 0 && <p className="text-sm text-ink-dim">{t("profile.noTokens")}</p>}
-        </div>
-      </div>
+      <ApiKeysPanel isAdmin={user.role === "admin"} />
 
       <WatchResetPanel />
         </div>

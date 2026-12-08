@@ -1,3 +1,14 @@
+## v1.29.34 — 8. Dezember 2026
+
+### Jeder API-Schlüssel hat jetzt eine genaue Verwendung
+
+- Ein API-Schlüssel (Profil › API-Tokens) wird jetzt für eine Verwendung erstellt: Erweiterung, LifeHub, Nur lesen, KI-Assistent, Vollständig oder Administration (nur für Admins, mit Pflicht-Ablaufdatum). Jede Verwendung öffnet eine geschlossene Liste von Routen, jede andere Route wird dem Schlüssel verweigert, und ein Schlüssel überschreitet nie die Rechte seines Kontos. Kein Schlüssel kann einen Schlüssel erstellen, ein Passwort ändern oder den Server zurücksetzen.
+- Schlüssel funktionieren endlich ohne Cookie, aus einem Skript oder von einer KI. Bisher konnte nur die Browser-Erweiterung sie nutzen: Der LifeHub-Export, obwohl für einen Schlüssel gedacht, wurde abgelehnt.
+- Bestehende Schlüssel behalten die Erweiterung und öffnen jetzt auch LifeHub, mehr nicht.
+- Eine KI kann Movviz mit einem Schlüssel „KI-Assistent“ steuern: lesen, einen Titel anfragen, eine Suche neu starten, als gesehen markieren, deine Liste verwalten. Vorerst nie Einstellungen, Administration oder Löschungen; Löschungen kommen später mit deiner Bestätigung. Die Schaltfläche „Für eine KI kopieren“ bereitet Anweisungen zum Einfügen vor.
+- Die Profilseite zeigt Verwendung, Ablauf und letzte Nutzung jedes Schlüssels sowie die Routendokumentation jeder Verwendung, auch als OpenAPI herunterladbar.
+- Browser, Android-Apps, Samsung und Erweiterung: keine Änderung.
+
 ## v1.29.33 — 8. Dezember 2026
 
 ### Movviz lässt sich auf einem Mac installieren

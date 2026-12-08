@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server";
 import { getCurrentUser } from "./session";
 import { getUserById } from "./store";
-import { resolveTokenUserId } from "@/lib/tokens/store";
+import { checkKey } from "@/lib/tokens/store";
+import type { ApiToken } from "@/lib/tokens/types";
 import type { User } from "./types";
 import { isUserInteraction, markUserActivity } from "@/lib/priority/userActivity";
 import { factoryResetActive } from "@/lib/system/resetBarrier";
@@ -33,13 +34,27 @@ export function requireUser(req: NextRequest): User | null {
     return sessionUser;
   }
 
-  const auth = req.headers.get("authorization");
-  const token = auth?.startsWith("Bearer ") ? auth.slice(7) : null;
-  const userId = resolveTokenUserId(token);
-  const tokenUser = userId ? getUserById(userId) : null;
+  // Clé API personnelle : vérifiée ICI aussi (et pas seulement dans le proxy),
+  // car un cookie bien formé mais périmé passe le proxy sans que la clé y soit
+  // examinée. Usage, expiration et route : docs/API_CONTRAT.md.
+  // Pas de marquage d'activité : un script qui interroge l'API ne doit pas
+  // retarder les tâches de fond (contrat § 2).
+  const authorization = req.headers.get("authorization");
+  if (!authorization) return null;
+  const verdict = checkKey(authorization, req.method, req.nextUrl.pathname);
+  if (!verdict.ok) return null;
+  const tokenUser = getUserById(verdict.record.userId);
   if (!tokenUser || tokenUser.status === "pending") return null;
-  if (isUserInteraction(req.nextUrl.pathname, req.method, req.nextUrl.search, tokenUser.id)) markUserActivity(tokenUser, req.nextUrl.pathname);
+  keyedRequests.set(req, verdict.record);
   return tokenUser;
+}
+
+/** Requests authenticated by a personal key (not a session), with their key. */
+const keyedRequests = new WeakMap<NextRequest, ApiToken>();
+
+/** The key that authenticated this request, or null for a session (call after requireUser). */
+export function requestKey(req: NextRequest): ApiToken | null {
+  return keyedRequests.get(req) ?? null;
 }
 
 export function requireAdmin(req: NextRequest): User | null {

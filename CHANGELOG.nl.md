@@ -1,3 +1,14 @@
+## v1.29.34 — 8 december 2026
+
+### Elke API-sleutel heeft nu een precies gebruik
+
+- Een API-sleutel (Profiel › API-tokens) wordt nu voor één gebruik aangemaakt: Extensie, LifeHub, Alleen lezen, AI-assistent, Volledig of Beheer (alleen voor beheerders, met verplichte vervaldatum). Elk gebruik opent een gesloten lijst routes, elke andere route wordt aan de sleutel geweigerd, en een sleutel gaat nooit verder dan de rechten van zijn account. Geen enkele sleutel kan een sleutel aanmaken, een wachtwoord wijzigen of de server resetten.
+- Sleutels werken eindelijk zonder cookie, vanuit een script of een AI. Tot nu toe kon alleen de browserextensie ze gebruiken: de LifeHub-export, hoewel bedoeld voor een sleutel, werd geweigerd.
+- Bestaande sleutels behouden de extensie en openen nu ook LifeHub, niets meer.
+- Een AI kan Movviz besturen met een sleutel „AI-assistent”: lezen, een titel aanvragen, een zoekopdracht opnieuw starten, als bekeken markeren, je lijst beheren. Voorlopig nooit instellingen, beheer of verwijderingen; verwijderingen komen later met jouw bevestiging. De knop „Kopiëren voor een AI” maakt instructies klaar om te plakken.
+- De profielpagina toont het gebruik, de vervaldatum en het laatste gebruik van elke sleutel, plus de routedocumentatie van elk gebruik, te downloaden in OpenAPI-formaat.
+- Browser, Android-apps, Samsung en extensie: er verandert niets.
+
 ## v1.29.33 — 8 december 2026
 
 ### Movviz installeert op een Mac

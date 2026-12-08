@@ -1,5 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE } from "@/lib/auth/constants";
+import fs from "node:fs";
+import path from "node:path";
+import { bearerFrom, judgeKey } from "@/lib/tokens/keyCheck";
+import type { ApiToken } from "@/lib/tokens/types";
+
+/**
+ * tokens.json read directly, READ-ONLY: the proxy is a separate bundle, and
+ * writing through its own copy of the store cache could overwrite a key the
+ * app just revoked. Only reached by requests carrying a Bearer key and no
+ * session; re-read when the file's mtime/size changes.
+ */
+let keysMemo: { mtimeMs: number; size: number; keys: ApiToken[] } | null = null;
+function readKeysForProxy(): ApiToken[] {
+  const dir = process.env.MOVVIZ_CONFIG_DIR ?? process.env.MOVVIZ_DATA_DIR ?? path.join(process.cwd(), ".movviz-data");
+  const file = path.join(dir, "tokens.json");
+  try {
+    const st = fs.statSync(file);
+    if (keysMemo && keysMemo.mtimeMs === st.mtimeMs && keysMemo.size === st.size) return keysMemo.keys;
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    const keys = Array.isArray(parsed) ? (parsed as ApiToken[]) : [];
+    keysMemo = { mtimeMs: st.mtimeMs, size: st.size, keys };
+    return keys;
+  } catch {
+    return [];
+  }
+}
 
 const HEX64 = /^[0-9a-f]{64}$/;
 
@@ -43,6 +69,16 @@ export function proxy(req: NextRequest) {
 
   if (pathname.startsWith("/api")) {
     if (isStaticAsset || isPublicApi(pathname) || isValidSessionCookie(cookie)) return NextResponse.next();
+    // Clé API personnelle (docs/API_CONTRAT.md) : vérifiée pour de bon ici —
+    // empreinte, expiration, usage — et non sur la seule forme comme le
+    // cookie, parce que certaines routes comptent encore sur ce filtre.
+    // La route la revérifie ensuite via requireUser.
+    const authorization = req.headers.get("authorization");
+    if (authorization?.startsWith("Bearer ")) {
+      const verdict = judgeKey(readKeysForProxy(), bearerFrom(authorization), req.method, pathname);
+      if (verdict.ok) return NextResponse.next();
+      return NextResponse.json({ error: verdict.error }, { status: verdict.status });
+    }
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

@@ -1,3 +1,14 @@
+## v1.29.34 — December 8, 2026
+
+### Every API key now has a precise usage
+
+- An API key (Profile › API tokens) is now created for one usage: Extension, LifeHub, Read only, AI assistant, Full, or Administration (admins only, expiry required). Each usage opens a closed list of routes, every other route is refused to the key, and a key never exceeds its account's rights. No key can create a key, change a password or reset the server.
+- Keys finally work without a cookie, from a script or an AI. Until now only the browser extension could use them: the LifeHub export, although designed for a key, was refused.
+- Existing keys keep the extension and now also open LifeHub, nothing more.
+- An AI can drive Movviz with an “AI assistant” key: read, request a title, run a search again, mark watched, manage your list. Never settings, administration or deletions for now; deletions will come with a confirmation from you. The “Copy for an AI” button prepares ready-to-paste instructions.
+- The Profile page shows each key's usage, expiry and last use, plus the route documentation of every usage, downloadable in OpenAPI format.
+- Browser, Android apps, Samsung and extension: nothing changes.
+
 ## v1.29.33 — December 8, 2026
 
 ### Movviz installs on a Mac

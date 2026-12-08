@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth/guard";
+import { requireUser, requestKey } from "@/lib/auth/guard";
 import { canCompleteMissing } from "@/lib/auth/permissions";
 import { searchAndGrabEpisode, withSearchLock } from "@/lib/library/autoGrabSeries";
 import { getSeries } from "@/lib/library/store";
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 
   // Téléchargement sans restriction : ignore les mots interdits. Admins uniquement.
   const body = await req.json().catch(() => ({}));
-  const unrestricted = body?.unrestricted === true;
+  const unrestricted = body?.unrestricted === true && !requestKey(req); // Ignoré pour une clé API (docs/API_CONTRAT.md § 4.4).
   if (unrestricted && user.role !== "admin") return NextResponse.json({ error: "forbidden" }, { status: 403 });
 
   enqueueJob("qualityUpgrade", `Recherche${unrestricted ? " sans restriction" : ""} : ${series.title} — S${season}E${episode}`, 1, async (setProgress) => {

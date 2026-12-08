@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth/guard";
+import { requireUser, requestKey } from "@/lib/auth/guard";
 import { canCompleteMissing } from "@/lib/auth/permissions";
 import { searchAndGrabSeason, withSearchLock } from "@/lib/library/autoGrabSeries";
 import { getSeries, updateSeries } from "@/lib/library/store";
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (bleachPart != null && (series.tmdbId !== BLEACH_TMDB_ID || Number(season) !== 17 || !Number.isInteger(bleachPart) || bleachPart < 1 || bleachPart > 4)) return NextResponse.json({ error: "invalid_series_part" }, { status: 400 });
 
   // Téléchargement sans restriction : ignore les mots interdits. Admins uniquement.
-  const unrestricted = body.unrestricted === true;
+  const unrestricted = body.unrestricted === true && !requestKey(req); // Ignoré pour une clé API (docs/API_CONTRAT.md § 4.4).
   if (unrestricted && user.role !== "admin") return NextResponse.json({ error: "forbidden" }, { status: 403 });
 
   enqueueJob("qualityUpgrade", `Recherche${unrestricted ? " sans restriction" : ""} : ${series.title} — S${season}`, 1, async (setProgress) => {

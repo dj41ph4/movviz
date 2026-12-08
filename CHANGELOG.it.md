@@ -1,3 +1,14 @@
+## v1.29.34 — 8 dicembre 2026
+
+### Ogni chiave API ha ora un uso preciso
+
+- Una chiave API (Profilo › Token API) si crea ora per un uso: Estensione, LifeHub, Sola lettura, Assistente IA, Completo o Amministrazione (solo per gli amministratori, con scadenza obbligatoria). Ogni uso apre un elenco chiuso di rotte, ogni altra rotta è rifiutata alla chiave, e una chiave non supera mai i diritti del suo account. Nessuna chiave può creare chiavi, cambiare una password o reimpostare il server.
+- Le chiavi funzionano finalmente senza cookie, da uno script o da un'IA. Finora solo l'estensione del browser poteva usarle: l'esportazione LifeHub, pur prevista per una chiave, veniva rifiutata.
+- Le chiavi già create mantengono l'estensione e ora aprono anche LifeHub, niente di più.
+- Un'IA può pilotare Movviz con una chiave «Assistente IA»: leggere, richiedere un titolo, rilanciare una ricerca, segnare come visto, gestire la tua lista. Per ora mai impostazioni, amministrazione né eliminazioni; le eliminazioni arriveranno con una tua conferma. Il pulsante «Copia per un'IA» prepara istruzioni pronte da incollare.
+- La pagina Profilo mostra uso, scadenza e ultimo utilizzo di ogni chiave, oltre alla documentazione delle rotte di ogni uso, scaricabile in formato OpenAPI.
+- Browser, app Android, Samsung ed estensione: nessun cambiamento.
+
 ## v1.29.33 — 8 dicembre 2026
 
 ### Movviz si installa su Mac

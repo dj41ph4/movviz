@@ -1,3 +1,14 @@
+## v1.29.34 — 8 décembre 2026
+
+### Chaque clé API a désormais un usage précis
+
+- Une clé API (Profil › Jetons API) se crée maintenant pour un usage : Extension, LifeHub, Lecture seule, Assistant IA, Complet, ou Administration (réservé aux administrateurs, avec expiration obligatoire). Chaque usage ouvre une liste fermée de routes, toute autre route est refusée à la clé, et une clé ne dépasse jamais les droits de son compte. Aucune clé ne peut créer de clé, changer un mot de passe ni réinitialiser le serveur.
+- Les clés fonctionnent enfin sans cookie, depuis un script ou une IA. Jusqu'ici, seule l'extension navigateur pouvait s'en servir : l'export LifeHub, pourtant prévu pour une clé, était refusé.
+- Les clés déjà créées gardent l'extension et ouvrent désormais LifeHub, rien de plus.
+- Une IA peut piloter Movviz avec une clé « Assistant IA » : lire, demander un titre, relancer une recherche, marquer vu, gérer ta liste. Jamais les réglages, l'administration ni les suppressions pour l'instant ; les suppressions arriveront avec une confirmation de ta part. Le bouton « Copier pour une IA » prépare des consignes prêtes à coller.
+- La page Profil affiche l'usage, l'expiration et la dernière utilisation de chaque clé, ainsi que la documentation des routes de chaque usage, téléchargeable au format OpenAPI.
+- Navigateur, applications Android, Samsung et extension : rien ne change.
+
 ## v1.29.33 — 8 décembre 2026
 
 ### Movviz s'installe sur Mac
