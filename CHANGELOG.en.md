@@ -1,3 +1,10 @@
+## v1.29.35 — December 8, 2026
+
+### Episode thumbnails are back on anime
+
+- Jujutsu Kaisen, Blue Lock, Dr. STONE, Dragon Ball and about fifty other series kept in TVDB numbering showed no episode thumbnail or synopsis at all, on the web, Android TV, Android mobile and Samsung. These episodes had never been linked to their TMDb counterpart. Each one now finds its own by air date, only when that date designates a single episode on each side: no number is ever guessed.
+- The README is redone in all five languages, and internal working notes are no longer published in the repository.
+
 ## v1.29.34 — December 8, 2026
 
 ### Every API key now has a precise usage

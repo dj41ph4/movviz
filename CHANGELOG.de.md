@@ -1,3 +1,10 @@
+## v1.29.35 — 8. Dezember 2026
+
+### Episodenvorschaubilder sind bei Anime zurück
+
+- Jujutsu Kaisen, Blue Lock, Dr. STONE, Dragon Ball und rund fünfzig weitere Serien in TVDB-Nummerierung zeigten kein einziges Episodenbild und keine Zusammenfassung mehr, im Web, auf Android TV, Android Mobil und Samsung. Diese Episoden waren nie mit ihrem TMDb-Gegenstück verknüpft worden. Jede findet ihres jetzt über das Ausstrahlungsdatum, nur wenn dieses Datum auf beiden Seiten genau eine Episode bezeichnet: Es wird nie eine Nummer geraten.
+- Die README ist in allen fünf Sprachen neu gestaltet, und interne Arbeitsnotizen werden nicht mehr im Repository veröffentlicht.
+
 ## v1.29.34 — 8. Dezember 2026
 
 ### Jeder API-Schlüssel hat jetzt eine genaue Verwendung

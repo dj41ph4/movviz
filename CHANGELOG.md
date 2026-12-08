@@ -1,3 +1,10 @@
+## v1.29.35 — 8 décembre 2026
+
+### Les vignettes d'épisodes reviennent sur les animés
+
+- Jujutsu Kaisen, Blue Lock, Dr. STONE, Dragon Ball et une cinquantaine d'autres séries suivies dans la numérotation TVDB n'affichaient plus aucune vignette ni aucun résumé d'épisode, sur le web, Android TV, Android mobile et Samsung. Ces épisodes n'avaient jamais été reliés à leur équivalent TMDb. Chacun retrouve désormais le sien par sa date de diffusion, seulement quand cette date désigne un seul épisode de chaque côté : aucun numéro n'est jamais deviné.
+- Le README est refait dans les cinq langues, et les notes de travail internes ne sont plus publiées dans le dépôt.
+
 ## v1.29.34 — 8 décembre 2026
 
 ### Chaque clé API a désormais un usage précis

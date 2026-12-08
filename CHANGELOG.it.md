@@ -1,3 +1,10 @@
+## v1.29.35 — 8 dicembre 2026
+
+### Le miniature degli episodi tornano sugli anime
+
+- Jujutsu Kaisen, Blue Lock, Dr. STONE, Dragon Ball e una cinquantina di altre serie seguite nella numerazione TVDB non mostravano più alcuna miniatura né riassunto degli episodi, sul web, Android TV, Android mobile e Samsung. Questi episodi non erano mai stati collegati al loro corrispondente TMDb. Ognuno ritrova ora il proprio dalla data di messa in onda, solo quando quella data indica un solo episodio da ciascuna parte: nessun numero viene mai indovinato.
+- Il README è rifatto nelle cinque lingue, e le note di lavoro interne non sono più pubblicate nel repository.
+
 ## v1.29.34 — 8 dicembre 2026
 
 ### Ogni chiave API ha ora un uso preciso

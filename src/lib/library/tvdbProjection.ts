@@ -1,5 +1,5 @@
 import { getSeriesByTmdbId } from "@/lib/library/store";
-import { getSeason } from "@/lib/metadata/tmdb";
+import { getSeason, getSeries } from "@/lib/metadata/tmdb";
 import { BLEACH_TMDB_ID } from "@/lib/metadata/bleachEpisodeOrder";
 import type { LibrarySeries } from "@/lib/library/types";
 import type { MetaEpisode, MetaSeason, MetaSeasonSummary } from "@/lib/metadata/types";
@@ -50,6 +50,70 @@ function sourceSeasonCounts(episodes: LibrarySeries["seasons"][number]["episodes
   return counts;
 }
 
+const DAY_MS = 86_400_000;
+const dayOf = (date: string | null | undefined): number | null => {
+  if (!date) return null;
+  const t = Date.parse(date.slice(0, 10));
+  return Number.isFinite(t) ? Math.round(t / DAY_MS) : null;
+};
+
+/**
+ * TMDb coordinate of the episodes the resync left without one, by air date.
+ * Whole TVDB-numbered shows (Jujutsu Kaisen, Blue Lock, Dr. STONE…) came out
+ * of it with no proven link at all, so every client showed them without a
+ * single still or synopsis. The same broadcast airs the same day in both
+ * catalogues: a date is used only when it designates exactly one TMDb
+ * episode not already linked elsewhere, and one library episode of this
+ * season — the exact day first, then one day off (time zones). Never a
+ * guess by number. Specials only match specials.
+ */
+async function coordinatesByAirDate(
+  series: LibrarySeries,
+  seasonNumber: number,
+  episodes: LibrarySeries["seasons"][number]["episodes"],
+  tmdbSeasons: Map<number, MetaSeason>,
+  loadSeasons: (numbers: Iterable<number>) => Promise<unknown>,
+): Promise<Map<number, { seasonNumber: number; episodeNumber: number }>> {
+  const out = new Map<number, { seasonNumber: number; episodeNumber: number }>();
+  const missing = episodes.filter((e) => !e.tmdbCoordinate && dayOf(e.airDate) != null);
+  if (missing.length === 0) return out;
+  const special = seasonNumber === 0;
+  const meta = await getSeries(series.tmdbId).catch(() => null);
+  if (!meta) return out;
+  const days = missing.map((e) => dayOf(e.airDate)!);
+  const first = Math.min(...days), last = Math.max(...days);
+  // Only the TMDb seasons that can hold these dates: one starting after the
+  // last of them, or followed by a season starting before the first, can't.
+  const candidates = meta.seasons
+    .filter((s) => (s.seasonNumber === 0) === special)
+    .sort((a, b) => (dayOf(a.airDate) ?? Infinity) - (dayOf(b.airDate) ?? Infinity));
+  const wanted = candidates.filter((s, i) => {
+    if (special) return true;
+    const start = dayOf(s.airDate);
+    const next = candidates.slice(i + 1).map((n) => dayOf(n.airDate)).find((d) => d != null);
+    return (start == null || start <= last + 1) && (next == null || next >= first - 1);
+  }).map((s) => s.seasonNumber);
+  await loadSeasons(wanted);
+  const claimed = new Set(series.seasons.flatMap((s) => s.episodes.flatMap((e) => e.tmdbCoordinate ? [`${e.tmdbCoordinate.seasonNumber}-${e.tmdbCoordinate.episodeNumber}`] : [])));
+  const pool = wanted.flatMap((n) => (tmdbSeasons.get(n)?.episodes ?? [])
+    .filter((t) => !claimed.has(`${n}-${t.episodeNumber}`) && dayOf(t.airDate) != null)
+    .map((t) => ({ seasonNumber: n, episodeNumber: t.episodeNumber, day: dayOf(t.airDate)! })));
+  const taken = new Set<string>();
+  for (const tolerance of [0, 1]) {
+    for (const e of missing) {
+      if (out.has(e.episodeNumber)) continue;
+      const day = dayOf(e.airDate)!;
+      const near = (d: number) => Math.abs(d - day) <= tolerance;
+      const hits = pool.filter((t) => near(t.day) && !taken.has(`${t.seasonNumber}-${t.episodeNumber}`));
+      const rivals = missing.filter((o) => !out.has(o.episodeNumber) && near(dayOf(o.airDate)!));
+      if (hits.length !== 1 || rivals.length !== 1) continue;
+      out.set(e.episodeNumber, { seasonNumber: hits[0].seasonNumber, episodeNumber: hits[0].episodeNumber });
+      taken.add(`${hits[0].seasonNumber}-${hits[0].episodeNumber}`);
+    }
+  }
+  return out;
+}
+
 function mainSourceSeason(episodes: LibrarySeries["seasons"][number]["episodes"]) {
   return [...sourceSeasonCounts(episodes)].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
@@ -63,13 +127,16 @@ function mainSourceSeason(episodes: LibrarySeries["seasons"][number]["episodes"]
 export async function projectSeason(series: LibrarySeries, seasonNumber: number, locale?: string): Promise<MetaSeason | null> {
   const season = series.seasons.find((s) => s.seasonNumber === seasonNumber);
   if (!season) return null;
-  const episodes = [...season.episodes].sort((a, b) => a.episodeNumber - b.episodeNumber);
-  const sourceSeasons = sourceSeasonCounts(episodes);
+  const sorted = [...season.episodes].sort((a, b) => a.episodeNumber - b.episodeNumber);
   const tmdbSeasons = new Map<number, MetaSeason>();
-  await Promise.all([...sourceSeasons.keys()].map(async (n) => {
+  const loadSeasons = (numbers: Iterable<number>) => Promise.all([...numbers].filter((n) => !tmdbSeasons.has(n)).map(async (n) => {
     const detail = await getSeason(series.tmdbId, n, locale).catch(() => null);
     if (detail) tmdbSeasons.set(n, detail);
   }));
+  await loadSeasons(sourceSeasonCounts(sorted).keys());
+  const byDate = await coordinatesByAirDate(series, seasonNumber, sorted, tmdbSeasons, loadSeasons);
+  const episodes = sorted.map((e) => e.tmdbCoordinate ? e : { ...e, tmdbCoordinate: byDate.get(e.episodeNumber) ?? null });
+  const sourceSeasons = sourceSeasonCounts(episodes);
   const tmdbEpisode = (c: { seasonNumber: number; episodeNumber: number } | null | undefined): MetaEpisode | undefined =>
     c ? tmdbSeasons.get(c.seasonNumber)?.episodes.find((e) => e.episodeNumber === c.episodeNumber) : undefined;
   const mainSource = [...sourceSeasons.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
