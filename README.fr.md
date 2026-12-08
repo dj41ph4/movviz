@@ -12,22 +12,30 @@
 
 ### Ton catalogue. Ton serveur. Tes règles.
 
-<p><strong>Version actuelle : v1.29.34</strong></p>
+<p><strong>Version actuelle : v1.29.35</strong></p>
 
 **Une plateforme média auto-hébergée complète — de la découverte jusqu'à la lecture.**
 
 <br>
 
 <a href="https://github.com/dj41ph4/movviz/releases/latest"><img src="https://img.shields.io/badge/TÉLÉCHARGER-WINDOWS-7C3AED?style=for-the-badge&logo=windows&logoColor=white&labelColor=0B1026" alt="Télécharger MOVVIZ pour Windows" /></a>
+<a href="https://github.com/dj41ph4/movviz/releases/latest"><img src="https://img.shields.io/badge/MACOS-APPLE_SILICON_%2F_INTEL-E6E9F5?style=for-the-badge&logo=apple&logoColor=white&labelColor=0B1026" alt="MOVVIZ pour macOS" /></a>
+<a href="https://github.com/dj41ph4/movviz/releases/latest"><img src="https://img.shields.io/badge/LINUX-x64-C04BFF?style=for-the-badge&logo=linux&logoColor=white&labelColor=0B1026" alt="MOVVIZ pour Linux" /></a>
 <a href="https://hub.docker.com/r/dj41ph4/movviz"><img src="https://img.shields.io/badge/DOCKER-NAS-34E2FF?style=for-the-badge&logo=docker&logoColor=0B1026&labelColor=0B1026" alt="MOVVIZ sur Docker" /></a>
-<a href="https://github.com/dj41ph4/movviz/releases/latest"><img src="https://img.shields.io/badge/LINUX-x64_%2F_ARM64-C04BFF?style=for-the-badge&logo=linux&logoColor=white&labelColor=0B1026" alt="MOVVIZ pour Linux" /></a>
+
+<a href="https://github.com/dj41ph4/movviz/releases/latest"><img src="https://img.shields.io/badge/SYNOLOGY-DSM_7.2-4A90E2?style=for-the-badge&logo=synology&logoColor=white&labelColor=0B1026" alt="MOVVIZ pour Synology" /></a>
+<a href="https://github.com/dj41ph4/movviz/releases/latest"><img src="https://img.shields.io/badge/UGREEN-UGOS_PRO-43E6A0?style=for-the-badge&labelColor=0B1026" alt="MOVVIZ pour UGREEN" /></a>
+<a href="https://github.com/dj41ph4/movviz/releases/latest"><img src="https://img.shields.io/badge/ANDROID_TV-APK-7C3AED?style=for-the-badge&logo=googletv&logoColor=white&labelColor=0B1026" alt="MOVVIZ pour Android TV" /></a>
+<a href="https://github.com/dj41ph4/movviz/releases/latest"><img src="https://img.shields.io/badge/ANDROID-APK-C04BFF?style=for-the-badge&logo=android&logoColor=white&labelColor=0B1026" alt="MOVVIZ pour Android" /></a>
 
 <br><br>
 
 <img src="https://img.shields.io/github/v/release/dj41ph4/movviz?style=flat-square&label=release&labelColor=131836&color=7C3AED" alt="Release" />
-<img src="https://img.shields.io/badge/Android_TV-native-7C3AED?style=flat-square&logo=androidtv&logoColor=white&labelColor=131836" alt="Android TV natif" />
-<img src="https://img.shields.io/badge/Android-native-C04BFF?style=flat-square&logo=android&logoColor=white&labelColor=131836" alt="Android natif" />
-<img src="https://img.shields.io/badge/Tizen-beta-34E2FF?style=flat-square&logo=samsung&logoColor=white&labelColor=131836" alt="Tizen beta" />
+<img src="https://img.shields.io/badge/Android_TV-natif-7C3AED?style=flat-square&logo=googletv&logoColor=white&labelColor=131836" alt="Android TV natif" />
+<img src="https://img.shields.io/badge/Android-natif-C04BFF?style=flat-square&logo=android&logoColor=white&labelColor=131836" alt="Android natif" />
+<img src="https://img.shields.io/badge/Tizen-bêta-34E2FF?style=flat-square&logo=samsung&logoColor=white&labelColor=131836" alt="Tizen bêta" />
+<img src="https://img.shields.io/badge/iPhone_%2F_iPad-Safari-E6E9F5?style=flat-square&logo=safari&logoColor=white&labelColor=131836" alt="iPhone et iPad" />
+<img src="https://img.shields.io/badge/Chromecast_%2F_DLNA-Lire_sur…-34E2FF?style=flat-square&logo=googlecast&logoColor=white&labelColor=131836" alt="Chromecast et DLNA" />
 <img src="https://img.shields.io/badge/Plex-optionnel-E5A00D?style=flat-square&logo=plex&labelColor=131836" alt="Plex optionnel" />
 <img src="https://img.shields.io/badge/GPL--3.0-open_source-43E6A0?style=flat-square&labelColor=131836" alt="GPL-3.0" />
 
@@ -35,9 +43,13 @@
 
 **Découvrir · Demander · Chercher · Télécharger · Organiser · Regarder · Recommander**
 
-<br>
+<br><br>
 
-[**Pourquoi MOVVIZ**](#-pourquoi-movviz) · [**Fonctionnalités**](#-une-seule-application-tout-le-workflow) · [**Écrans**](#-un-produit-tous-tes-écrans) · [**Installation**](#-installation) · [**Architecture**](#-architecture) · [**Changelog**](CHANGELOG.md)
+<img src="assets/screenshots/readme-hero-promo.webp" width="600" alt="MOVVIZ en un coup d'œil — ordinateur, TV, mobile, acquisition, lecture et IA" />
+
+<br><br>
+
+[**Pourquoi MOVVIZ**](#-pourquoi-movviz) · [**Fonctionnalités**](#-une-seule-application-tout-le-workflow) · [**Plateformes**](#-toutes-les-plateformes) · [**Tout ce que fait MOVVIZ**](#-tout-ce-que-fait-movviz) · [**Installation**](#-installation) · [**Architecture**](#-architecture) · [**Changelog**](CHANGELOG.md)
 
 <br>
 
@@ -73,6 +85,27 @@ Le même système connaît ce que tu veux, ce que tu possèdes, ce qui manque, c
 
 > **Un seul état utilisateur. Une seule interface. Un seul univers média.**
 
+| Habituellement | Avec MOVVIZ |
+| --- | --- |
+| Une application de demandes | ✅ Demandes, droits et validation intégrés |
+| Un gestionnaire de films + un gestionnaire de séries | ✅ Une seule bibliothèque, films et séries |
+| Un agrégateur d'indexeurs | ✅ Indexeurs Torznab / Newznab, catalogue intégré et résolveur anti-blocage |
+| Un client torrent | ✅ WebTorrent embarqué |
+| Un serveur de lecture | ✅ Lecteur adaptatif Direct Play / Remux / transcodage |
+| Un outil de statistiques | ✅ Historique, statistiques et sessions actives |
+| Un assistant de recommandation | ✅ MOVVIZ AI, branché sur ta bibliothèque et ton historique |
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="assets/screenshots/discover.webp" width="100%" alt="Interface Découverte de MOVVIZ" /></td>
+<td width="50%" align="center"><img src="assets/screenshots/library.webp" width="100%" alt="Interface Bibliothèque de MOVVIZ" /></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Découverte</b> — découverte cinématique, plateformes et recommandations.</sub></td>
+<td align="center"><sub><b>Ta bibliothèque</b> — films, séries, collections et disponibilité au même endroit.</sub></td>
+</tr>
+</table>
+
 ---
 
 ## ⚡ Une seule application, tout le workflow
@@ -92,6 +125,8 @@ Le même système connaît ce que tu veux, ce que tu possèdes, ce qui manque, c
 - Collections et sagas
 - Calendrier des sorties
 - Suggestions personnelles
+- Bandes-annonces
+- Rangées saisonnières
 
 </td>
 <td width="33%" valign="top">
@@ -107,6 +142,8 @@ Le même système connaît ce que tu veux, ce que tu possèdes, ce qui manque, c
 - Import automatique
 - Renommage
 - Upgrades qualité
+- Packs et intégrales
+- Animés et versions fan
 
 </td>
 <td width="33%" valign="top">
@@ -122,6 +159,8 @@ Le même système connaît ce que tu veux, ce que tu possèdes, ce qui manque, c
 - Intro / générique
 - Épisode suivant
 - Reprise exacte
+- Lire sur Chromecast / DLNA
+- iPhone et iPad
 
 </td>
 </tr>
@@ -139,6 +178,8 @@ Le même système connaît ce que tu veux, ce que tu possèdes, ce qui manque, c
 - Préférences
 - Profils isolés
 - Recommandations
+- Statistiques
+- Langue par profil
 
 </td>
 <td width="33%" valign="top">
@@ -153,6 +194,8 @@ Le même système connaît ce que tu veux, ce que tu possèdes, ce qui manque, c
 - Recherche web factuelle
 - Actions dans l'application
 - Dictée et voix
+- Tolérant aux fautes
+- Suivi sur tous tes écrans
 
 </td>
 <td width="33%" valign="top">
@@ -166,7 +209,9 @@ Le même système connaît ce que tu veux, ce que tu possèdes, ce qui manque, c
 - Benchmarks FFmpeg
 - CPU / RAM / latence
 - Sauvegarde / restauration
-- Mises à jour
+- Mises à jour en un clic
+- Réparation automatique
+- Modes Essentiel / Expert
 
 </td>
 </tr>
@@ -191,6 +236,16 @@ flowchart LR
 ```
 
 **Le meilleur transcodage est celui qu'on évite quand il n'est pas nécessaire.**
+
+| Accélération matérielle | Où |
+| --- | --- |
+| **NVIDIA NVENC** | Windows, Linux, Docker |
+| **Intel Quick Sync (QSV)** | Windows, Linux, Docker, NAS avec iGPU |
+| **VAAPI** | Linux, Docker, NAS |
+| **AMD AMF** | Windows |
+| **Apple VideoToolbox** | macOS |
+
+Les MKV mal assemblés (pistes écrites en fin de fichier) sont corrigés au vol pour rester en lecture directe, Dolby Vision est reconnu, et l'audio et les sous-titres suivent la langue du profil.
 
 ---
 
@@ -274,9 +329,85 @@ Interface TV
 
 </td>
 </tr>
+<tr>
+<td width="25%" valign="top" align="center">
+
+### 🍏 iPhone / iPad
+
+Safari  
+Interface tactile  
+Lecture adaptée  
+Dolby Vision reconnu
+
+</td>
+<td width="25%" valign="top" align="center">
+
+### 📡 Lire sur…
+
+Chromecast / Google Cast  
+Téléviseurs DLNA  
+Samsung Smart View  
+Depuis n'importe quel écran
+
+</td>
+<td width="25%" valign="top" align="center">
+
+### 🧩 Movviz Companion
+
+Extension navigateur  
+Chrome · Edge · Brave · Firefox  
+Demander en un clic  
+Statut en direct
+
+</td>
+<td width="25%" valign="top" align="center">
+
+### 🔗 API
+
+Jetons API par utilisateur  
+Webhooks  
+Export LifeHub  
+Notifications
+
+</td>
+</tr>
 </table>
 
-Le backend reste commun : l'historique, les reprises, la bibliothèque, les téléchargements et le contexte utilisateur ne sont pas réinventés séparément pour chaque écran.
+Le backend reste commun : l'historique, les reprises, la bibliothèque, les téléchargements et le contexte utilisateur ne sont pas réinventés séparément pour chaque écran. Un changement sur un appareil apparaît **instantanément** sur les autres.
+
+<p align="center">
+  <img src="assets/screenshots/mobile.webp" width="220" alt="Interface mobile Android native de MOVVIZ" />
+</p>
+<p align="center"><sub><b>Client Android natif</b> — la même bibliothèque, le même historique et les mêmes téléchargements, dans une interface pensée pour le tactile.</sub></p>
+
+---
+
+## 🧭 Toutes les plateformes
+
+### Serveur
+
+| Plateforme | Architectures | Paquet | Mises à jour |
+| --- | --- | --- | --- |
+| 🪟 **Windows** | x64 | Installeur `Movviz-Setup-x.y.z.exe`, service Windows | En un clic et automatiques, via le service *Movviz Update* |
+| 🍎 **macOS** 13+ | Apple Silicon, Intel | `movviz-macos.tar.gz` + installateur guidé | En un clic et automatiques |
+| 🐧 **Linux** | x64 | `movviz-linux-x64.tar.gz` + service systemd | En un clic |
+| 🐳 **Docker** | amd64, arm64 | `dj41ph4/movviz:latest` | Nouvelle image |
+| 🟦 **Synology** DSM 7.2+ | x86_64, armv8 | Paquet natif `.spk` | Centre de paquets |
+| 🟩 **UGREEN** UGOS Pro | amd64, arm64 | Paquet natif `.upk` | App Center |
+| 🗄 **Autres NAS** (QNAP, Unraid, TrueNAS…) | amd64, arm64 | Docker | Nouvelle image |
+
+### Clients
+
+| Client | Technologie | Statut | Mises à jour |
+| --- | --- | --- | --- |
+| 🖥 **Web / ordinateur** (Chrome, Edge, Firefox, Safari) | Next.js / React | Stable | Avec le serveur |
+| 📱 **Navigateur mobile et tablette** | Interface tactile adaptative | Stable | Avec le serveur |
+| 🍏 **iPhone / iPad** | Safari, lecture adaptée | Stable | Avec le serveur |
+| 📺 **Android TV / Google TV** | Kotlin, Compose for TV, Media3 | Stable | Intégrées à l'application |
+| 📱 **Android smartphone, tablette et pliable** | Kotlin, Compose, Media3 | Stable | Intégrées à l'application |
+| 📺 **Samsung TV** (Tizen) | JavaScript, AVPlay | Bêta | Paquet `.wgt` |
+| 📡 **Chromecast / Google Cast, TV DLNA, Samsung Smart View** | Lire sur… | Stable | — |
+| 🧩 **Movviz Companion** (Chrome, Edge, Brave, Firefox) | Extension navigateur | Stable | Releases |
 
 ---
 
@@ -293,6 +424,7 @@ PROFIL
 ├── Notes
 ├── Ma liste
 ├── Préférences
+├── Langue (interface, audio, sous-titres)
 ├── Recommandations
 └── Contexte IA
 ```
@@ -333,6 +465,8 @@ Puis la conversation peut continuer :
 
 L'application reste responsable des faits, des données et des actions. L'IA se concentre sur la compréhension, le raisonnement, le choix et l'explication.
 
+Propulsé par **Google Gemini** (plusieurs clés utilisées à tour de rôle) avec une **recherche web réelle** pour vérifier les faits. Les propositions arrivent en cartes cliquables, la conversation se poursuit à la voix et te suit d'un écran à l'autre.
+
 ---
 
 ## 🟠 Plex : intégré, jamais obligatoire
@@ -350,6 +484,8 @@ flowchart LR
     M <-->|Profils| P
 ```
 
+Connexion Plex par **QR code** sur ordinateur, Android TV et Samsung.
+
 ---
 
 ## 🔌 Tu ne repars pas de zéro
@@ -357,13 +493,16 @@ flowchart LR
 | Source | Import / intégration |
 | --- | --- |
 | **Netflix** | Historique CSV |
-| **Plex** | Bibliothèque, historique, reprises, profils |
+| **Plex** | Bibliothèque, historique, reprises, profils, utilisateurs |
 | **Trakt** | Listes |
 | **IMDb** | Listes |
 | **Letterboxd** | Listes |
 | **Seerr / Overseerr** | Demandes existantes |
+| **LifeHub** | Export de l'historique « vu » par clé API |
 
 Notifications : Discord, Telegram, Gotify, Slack, Pushbullet et webhooks HTTP, avec alertes dans l’application.
+
+**Movviz Companion** ajoute un bouton MOVVIZ sur TMDb, IMDb, AlloCiné, SensCritique, TheTVDB, Letterboxd, Rotten Tomatoes, JustWatch, Trakt, Taste et Netflix : un clic pour demander un film ou une série, avec son statut en direct.
 
 ---
 
@@ -371,9 +510,185 @@ Notifications : Discord, Telegram, Gotify, Slack, Pushbullet et webhooks HTTP, a
 
 MOVVIZ exécute les tâches de fond nécessaires pour maintenir l'ensemble cohérent :
 
-**sorties du jour · épisodes manquants · RSS · upgrades qualité · métadonnées · imports · indexeurs · téléchargements · Plex · intros · crédits · corbeille · diagnostic · benchmark · sauvegarde**
+**sorties du jour · épisodes manquants · RSS · upgrades qualité · métadonnées · imports · indexeurs · téléchargements · Plex · intros · crédits · corbeille · diagnostic · benchmark · sauvegarde · fichiers corrompus · doublons · placement des épisodes**
 
 Les actions utilisateur restent prioritaires sur le travail de fond.
+
+---
+
+## ⚙️ Fait pour être exploité, pas surveillé
+
+MOVVIZ rend l'exploitation quotidienne visible au lieu de la cacher dans des fichiers de configuration. Le Centre de contrôle vérifie l'essentiel, propose des parcours guidés pour les tâches courantes et garde les réglages avancés disponibles en mode Expert quand tu en as besoin.
+
+<p align="center">
+  <img src="assets/screenshots/control-center.webp" width="900" alt="Centre de contrôle et réglages de MOVVIZ" />
+</p>
+
+**Contrôles de santé en direct · configuration guidée · modes Essentiel et Expert · diagnostic au même endroit.**
+
+---
+
+## 📚 Tout ce que fait MOVVIZ
+
+Le catalogue complet, domaine par domaine. Clique pour déplier.
+
+<details>
+<summary><b>🎬 Découverte</b></summary>
+
+<br>
+
+- Hero cinématique avec logos de titre, badges techniques et bande-annonce
+- Accueil en rangées : Reprendre, Ma liste, ajouts récents, épisodes récemment ajoutés, tendances MOVVIZ, sélection pour toi
+- Films et séries séparés, rangées personnalisables, même ordre sur le web, Android TV et Android
+- Plateformes de streaming (Netflix, Disney+, Prime Video, Max, OCS…), studios et chaînes
+- Genres, découverte par continent, calendrier des sorties, films annoncés
+- Rangées saisonnières : Halloween, Noël, Nouvel An, Saint-Valentin, Pâques, été
+- Fiches acteurs et réalisateurs avec filmographie, sagas TMDb et collections personnelles
+- Notes TMDb, IMDb, Rotten Tomatoes, Metacritic et AlloCiné
+- Bandes-annonces YouTube, avec une vidéo de remplacement quand YouTube bloque la lecture
+- Recherche instantanée tolérante aux fautes, sur tous les clients
+
+</details>
+
+<details>
+<summary><b>🙋 Demandes et utilisateurs</b></summary>
+
+<br>
+
+- Demandes de films, de séries, de saisons ou d'épisodes, avec validation automatique ou par un administrateur
+- Droits par utilisateur : demander, compléter ce qui manque, remplacer ou effacer (administrateurs)
+- Signalement de problèmes sur un titre (*Problèmes*)
+- Comptes locaux, connexion Plex, import des utilisateurs Plex, avatars
+- Profils multiples, chacun avec son historique, ses reprises et ses recommandations
+- Jetons API personnels (`mvz_…`) qui héritent des droits du compte
+- Sessions actives visibles
+
+</details>
+
+<details>
+<summary><b>🔎 Acquisition</b></summary>
+
+<br>
+
+- Indexeurs Torznab et Newznab génériques, plus un catalogue prêt à l'emploi (YGGReborn, C411, Torr9, V3x, Tr4ker, NZBgeek, NZBFinder, DrunkenSlug, DOGnzb, NZBcat…)
+- Résolveur intégré pour les indexeurs protégés par une page de vérification
+- Score des releases, profils de qualité, formats personnalisés, termes requis ou interdits, éditions indésirables écartées
+- Recherche automatique à l'ajout, RSS en continu, relance des manquants avec attente progressive
+- Recherche manuelle avec choix de la release, liste noire des releases et des torrents bloqués
+- Packs de saison et intégrales : remplacer ou compléter une saison entamée, c'est toi qui choisis
+- Compilations de plusieurs épisodes reconnues, séries homonymes distinguées
+- Animés : ordre TVDB ou TMDb par série, versions fan Fan-Kai, intégrales à titres rangées épisode par épisode
+- Upgrades de qualité automatiques, avec remplacement sûr qui laisse finir la lecture en cours
+
+</details>
+
+<details>
+<summary><b>🌊 Téléchargements</b></summary>
+
+<br>
+
+- Moteur WebTorrent embarqué, aucun client séparé
+- Files films et séries, priorités, limites de débit, reprise après redémarrage
+- Seed après import, remise en seed, torrents orphelins nettoyés
+- Ports BitTorrent configurables, redirections de ports manuelles, mappage Docker
+- Récupération automatique des téléchargements bloqués
+- Suivi en direct sur tous les écrans
+
+</details>
+
+<details>
+<summary><b>📁 Bibliothèque</b></summary>
+
+<br>
+
+- Import automatique, renommage selon des modèles configurables, dossiers propres
+- Analyse des fichiers (codec, résolution, HDR, audio, langues) avec FFprobe
+- Plusieurs versions d'un même film
+- Détection des fichiers corrompus et des doublons, avec résolution guidée
+- Placement auto-correctif : un épisode rangé au mauvais endroit retrouve sa place
+- Recherchés, calendrier, exclusions, corbeille avec restauration
+- Saisons spéciales, épisodes doubles, numérotations anciennes et nouvelles
+- Préparation d'un disque externe sur Mac, directement depuis l'assistant de premier démarrage
+
+</details>
+
+<details>
+<summary><b>▶️ Lecture</b></summary>
+
+<br>
+
+- Moteur de décision Direct Play → Remux → transcodage, selon le fichier et l'appareil
+- Accélération matérielle NVENC, Quick Sync, VAAPI, AMF et VideoToolbox, avec repli CPU
+- Conversion HDR / Dolby Vision → SDR quand l'écran l'exige
+- MKV aux pistes écrites en fin de fichier corrigés au vol
+- Pistes audio et sous-titres choisies selon la langue du profil
+- Repères d'intro et de générique, « Passer le générique » en un seul geste, épisode suivant
+- Reprise exacte, règle « Vu » fiable (un départ après quelques minutes ne compte pas)
+- Tampon long et lecture fluide, même quand la fenêtre est cachée
+- iPhone et iPad : lecture adaptée à Safari, saut dans le film sans blocage
+- Lecteurs natifs Media3 sur Android TV et Android, AVPlay sur Samsung
+
+</details>
+
+<details>
+<summary><b>📡 Lire sur…</b></summary>
+
+<br>
+
+- Envoi vers Chromecast et Google Cast, téléviseurs DLNA et Samsung Smart View
+- Depuis le navigateur, Android ou le lecteur en cours de lecture
+- Écrans du réseau détectés automatiquement, y compris ceux proches du téléphone hors de chez toi
+- Fonctionne même loin du serveur
+- Films 4K plus fluides sur un serveur sans carte graphique, HDR → SDR suivant le réglage du lecteur
+
+</details>
+
+<details>
+<summary><b>👤 Profils, accessibilité et temps réel</b></summary>
+
+<br>
+
+- Historique, vus, reprises, notes, likes / dislikes, Ma liste, statistiques de visionnage
+- « Effacer la lecture » remet un profil à zéro sans toucher à la bibliothèque
+- Langue du profil : interface, audio et sous-titres automatiques
+- Accessibilité par profil : taille du texte, animations réduites
+- Événements en temps réel : un changement sur un appareil apparaît aussitôt sur les autres
+- Application web installable (PWA)
+
+</details>
+
+<details>
+<summary><b>🤖 MOVVIZ AI</b></summary>
+
+<br>
+
+- Conversation naturelle, compréhension malgré les fautes de frappe
+- Contexte complet : bibliothèque, historique, revisionnages, séries laissées en cours, notes et avis
+- Recommandations expliquées, filmographies et listes en cartes cliquables
+- Actions : ajouter à Ma liste, demander, lancer la lecture
+- Recherche web réelle pour vérifier les faits, connaissance de la date et de l'heure
+- Dictée et réponse à la voix, sur ordinateur et Android
+- Conversation synchronisée sur tous tes écrans
+- Personnalité stable qui garde le fil et ne se laisse pas manipuler
+
+</details>
+
+<details>
+<summary><b>🩺 Exploitation et sécurité</b></summary>
+
+<br>
+
+- Doctor MOVVIZ : diagnostic guidé de toute l’installation
+- Santé des services, logs centralisés, tâches planifiées avec une tâche lourde à la fois
+- Mesures de performance : CPU, RAM, latence, ralentissements du serveur
+- Benchmarks FFmpeg, détection du GPU
+- Sauvegarde et restauration, cache maîtrisé, zone de danger protégée
+- Mises à jour en un clic et automatiques sur Windows et macOS, en un clic sur Linux, intégrées aux applications Android
+- Réglages recherchables, modes Essentiel et Expert
+- Administration réservée aux administrateurs, clés sensibles jamais exposées aux autres comptes
+- Pages publiques de confidentialité et d'aide
+
+</details>
 
 ---
 
@@ -384,9 +699,12 @@ flowchart TB
 
     subgraph CLIENTS[Clients]
         WEB[Desktop / Web]
+        IOS[iPhone / iPad]
         ATV[Android TV]
         MOB[Android]
         TIZ[Samsung Tizen]
+        EXT[Movviz Companion]
+        CAST[Chromecast / DLNA]
     end
 
     subgraph CORE[MOVVIZ Core]
@@ -405,12 +723,16 @@ flowchart TB
         FFMPEG[FFmpeg / ffprobe]
         TORRENT[WebTorrent]
         INDEX[Torznab / Newznab]
+        RES[Résolveur]
     end
 
     WEB --> NEXT
+    IOS --> NEXT
     ATV --> API
     MOB --> API
     TIZ --> API
+    EXT --> API
+    PLAYER --> CAST
     NEXT --> API
     API --> EVENTS
     API --> CTX
@@ -421,6 +743,7 @@ flowchart TB
     API --> PLAYER
     API --> TORRENT
     TORRENT --> INDEX
+    INDEX --> RES
     PLAYER --> FFMPEG
 ```
 
@@ -438,6 +761,9 @@ flowchart TB
 | Torrent | **WebTorrent** |
 | Android TV | **Kotlin / Jetpack Compose / Media3** |
 | Android mobile | **Kotlin / Jetpack Compose / Media3** |
+| Samsung TV | **Tizen / AVPlay** |
+| Diffusion | **Google Cast / DLNA (SSDP, mDNS)** |
+| IA | **Google Gemini + recherche web** |
 | Temps réel | **Server-Sent Events** |
 | État | **SQLite + JSON atomiques** |
 
@@ -445,18 +771,35 @@ flowchart TB
 
 ## 🚀 Installation
 
+Tout se télécharge depuis la [dernière release](https://github.com/dj41ph4/movviz/releases/latest).
+
 <table>
 <tr>
-<td width="25%" valign="top">
+<td width="33%" valign="top">
 
 ### 🪟 Windows
 
-Télécharge l'installeur depuis les [Releases](https://github.com/dj41ph4/movviz/releases/latest).
+Lance `Movviz-Setup-x.y.z.exe`.
 
 Service Windows et système de mise à jour intégrés.
 
 </td>
-<td width="25%" valign="top">
+<td width="33%" valign="top">
+
+### 🍎 macOS
+
+Apple Silicon et Intel, macOS 13 ou plus.
+
+```bash
+tar -xzf movviz-macos.tar.gz
+cd movviz
+sudo ./packaging/macos/install.sh
+```
+
+L'installateur guide toutes les autorisations macOS. Mises à jour en un clic, comme sous Windows. [Guide macOS](packaging/macos/README-MACOS.md)
+
+</td>
+<td width="33%" valign="top">
 
 ### 🐧 Linux
 
@@ -466,20 +809,12 @@ cd movviz
 sudo ./packaging/linux/install.sh
 ```
 
-x64 et ARM64.
-
-🍎 macOS (Apple Silicon et Intel) :
-
-```bash
-tar -xzf movviz-macos.tar.gz
-cd movviz
-sudo ./packaging/macos/install.sh
-```
-
-Mises à jour en un clic, comme sous Windows.
+x64. Pour ARM64, utilise Docker.
 
 </td>
-<td width="25%" valign="top">
+</tr>
+<tr>
+<td width="33%" valign="top">
 
 ### 🐳 Docker / NAS
 
@@ -494,11 +829,23 @@ amd64 et arm64.
 Le lancement active l'iGPU du NAS s'il est accessible. [Configuration GPU/iGPU](packaging/docker/GPU.md) ; relancer `sh up.sh` après chaque mise à jour de l'image.
 
 </td>
-<td width="25%" valign="top">
+<td width="33%" valign="top">
 
-### 📺 Android
+### 🟦 Synology · 🟩 UGREEN
 
-APK Android TV et Android mobile disponibles dans les Releases.
+**Synology** (DSM 7.2+) : installe le `.spk` correspondant à ton NAS (`x86_64` ou `armv8`) depuis le Centre de paquets, avec *Installation manuelle*.
+
+**UGREEN** (UGOS Pro) : installe le `.upk` `amd64` ou `arm64` depuis l'App Center.
+
+</td>
+<td width="33%" valign="top">
+
+### 📺 Android · Samsung · Navigateur
+
+**Android TV** : `Movviz-NX-Android-TV-client.apk`  
+**Android** : `Movviz-NX-Mobile-client.apk`  
+**Samsung TV** : `Movviz-Samsung-Tizen-client-unsigned.wgt` (bêta, [guide](tizen-tv/))  
+**Companion** : `Movviz-Companion-extension.zip` ou `.xpi` ([guide](browser-extension/README.md))
 
 </td>
 </tr>
@@ -514,6 +861,8 @@ Au premier accès, `/setup` guide la création du compte administrateur et le r�
 
 🇬🇧 English · 🇫🇷 Français · 🇳🇱 Nederlands · 🇩🇪 Deutsch · 🇮🇹 Italiano
 
+Interface, applications, extension, notes de version et guides, dans les cinq langues.
+
 Guides : [English](docs/guide-en.md) · [Français](docs/guide-fr.md) · [Nederlands](docs/guide-nl.md) · [Deutsch](docs/guide-de.md) · [Italiano](docs/guide-it.md)
 
 ---
@@ -522,9 +871,11 @@ Guides : [English](docs/guide-en.md) · [Français](docs/guide-fr.md) · [Nederl
 
 - [Changelog](CHANGELOG.md)
 - [Documentation](docs/)
+- [Guide macOS](packaging/macos/README-MACOS.md)
 - [Android TV](android-tv-nx/)
 - [Android mobile](android-mobile-nx/)
 - [Samsung Tizen](tizen-tv/)
+- [Movviz Companion](browser-extension/)
 - [Docker Hub](https://hub.docker.com/r/dj41ph4/movviz)
 - [Dernière release](https://github.com/dj41ph4/movviz/releases/latest)
 - [Soutenir le projet sur GitHub Sponsors](https://github.com/sponsors/dj41ph4)

@@ -64,3 +64,17 @@ portrait-*.xml
 post-login.png
 /browser-extension/dist-firefox
 .tmp-plex-audit/
+
+# Notes de travail internes (audits, plans, consignes) : gardées en local, jamais publiées
+/docs/AUDIT_COUPURE_PLEX.md
+/docs/AUDIT_PROD_COUPURE_PLEX.md
+/docs/AUDIT_UX_SAMSUNG_NX.md
+/docs/BETA_UI_DIRECTION.md
+/docs/SALLE_OBSCURE.md
+/docs/CURRENT_ARCHITECTURE.md
+/docs/WATCH_STATE_CANONICAL_REFACTOR.md
+/docs/WATCH_STATE_FINALIZATION.md
+/docs/PORTAGE_SAMSUNG_TIZEN.md
+/docs/ANDROID_WEB_PARITY.md
+/docs/BLEACH_EPISODE_ORDER.md
+/packaging/NAS_AUDIT.md
