@@ -15,7 +15,7 @@ import { toast } from "@/components/ui/Toast";
 const TABS = [
   { id: "general", labelKey: "auth.tabGeneral" },
   { id: "permissions", labelKey: "auth.tabPermissions" },
-  { id: "password", labelKey: "auth.tabPassword" },
+  { id: "password", labelKey: "auth.tabLocalLogin" },
 ] as const;
 
 export default function UserDetailPage() {
@@ -110,7 +110,7 @@ export default function UserDetailPage() {
       </PageHeader>
 
       <div className="mb-6 flex items-center gap-1 rounded-xl glass p-1">
-        {TABS.filter((tb) => tb.id !== "password" || !user.plexId).map((tb) => (
+        {TABS.map((tb) => (
           <button
             key={tb.id}
             onClick={() => setTab(tb.id)}
@@ -130,8 +130,8 @@ export default function UserDetailPage() {
       {tab === "permissions" && (
         <PermissionsTab user={user} onPatch={patch} saving={saving} isSelf={user.id === currentUser?.id} />
       )}
-      {tab === "password" && !user.plexId && (
-        <PasswordTab userId={user.id} />
+      {tab === "password" && (
+        <LocalLoginTab user={user} onSaved={load} />
       )}
 
       {user.id !== currentUser?.id && (
@@ -317,56 +317,94 @@ function PermissionsTab({
   );
 }
 
-function PasswordTab({ userId }: { userId: string }) {
+/**
+ * Pseudo + password of the account, set by an admin — what the person could
+ * set in Profile › Sign-in methods. A Plex account gets a way to sign in
+ * without Plex (same account, same data); one that already has a password
+ * can be renamed, the password then being optional.
+ */
+function LocalLoginTab({ user, onSaved }: { user: PublicUser; onSaved: () => void }) {
   const t = useT();
-  const [newPassword, setNewPassword] = useState("");
+  const [username, setUsername] = useState(user.username);
+  const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const needsPassword = !user.hasPassword;
+  const trimmed = username.trim();
+  const unchanged = trimmed === user.username && !password;
+  const canSave = !saving && !unchanged && trimmed.length >= 3 && (needsPassword ? password.length >= 8 : !password || password.length >= 8);
 
-  const reset = async () => {
+  const save = async () => {
     setSaving(true);
-    setMessage(null);
+    setError(null);
     try {
-      const res = await fetch(`/api/users/${userId}/password`, {
+      const res = await fetch(`/api/users/${user.id}/local-login`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ newPassword }),
+        body: JSON.stringify({ username: trimmed, password }),
       });
-      if (res.ok) {
-        setMessage(t("auth.passwordResetDone"));
-        setNewPassword("");
-      } else {
-        setMessage(t("auth.passwordTooShort"));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(
+          data.error === "username_taken" ? t("auth.usernameTaken")
+          : data.error === "username_too_short" ? t("auth.usernameTooShort")
+          : data.error === "username_too_long" ? t("auth.usernameTooLongAuth")
+          : data.error === "password_too_short" ? t("auth.passwordTooShort")
+          : t("auth.invalidCredentials")
+        );
+        return;
       }
+      setPassword("");
+      toast("success", t("auth.localLoginDone"));
+      onSaved();
     } finally {
       setSaving(false);
     }
   };
 
+  const hint = user.plexId
+    ? (user.hasPassword ? t("auth.localLoginHintPlexSet") : t("auth.localLoginHintPlex"))
+    : t("auth.localLoginHintLocal");
+
   return (
     <div className="rounded-2xl glass p-5">
       <h3 className="mb-1 flex items-center gap-2 text-sm font-bold text-ink-soft">
-        <KeyRound className="h-4 w-4" /> {t("auth.resetPassword")}
+        <KeyRound className="h-4 w-4" /> {t("auth.localLoginTitle")}
       </h3>
-      <p className="mb-4 text-xs text-ink-dim">{t("auth.resetPasswordHint")}</p>
-      <div className="flex gap-2">
-        <input
-          type="password"
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-          placeholder={t("profile.newPassword")}
-          autoComplete="new-password"
-          className="h-10 flex-1 rounded-xl border border-white/8 bg-black/30 px-3 text-sm text-ink outline-none focus:border-brand/40"
-        />
+      <p className="mb-4 text-xs leading-5 text-ink-dim">{hint}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-semibold text-ink-soft">{t("auth.localLoginUsername")}</span>
+          <input
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="off"
+            maxLength={40}
+            className="h-10 w-full rounded-xl border border-white/8 bg-black/30 px-3 text-sm text-ink outline-none focus:border-brand/40"
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-semibold text-ink-soft">{needsPassword ? t("auth.localLoginPassword") : t("auth.localLoginPasswordOptional")}</span>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            className="h-10 w-full rounded-xl border border-white/8 bg-black/30 px-3 text-sm text-ink outline-none focus:border-brand/40"
+          />
+        </label>
+      </div>
+      {error && <p className="mt-3 rounded-lg bg-down/10 px-3 py-2 text-xs text-down">{error}</p>}
+      <div className="mt-4 flex justify-end">
         <button
-          onClick={reset}
-          disabled={saving || newPassword.length < 8}
-          className="flex h-10 items-center gap-2 rounded-xl brand-gradient px-4 text-sm font-bold text-white disabled:opacity-40"
+          onClick={save}
+          disabled={!canSave}
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl brand-gradient px-5 text-sm font-bold text-white disabled:opacity-40 sm:w-auto"
         >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : t("auth.resetPassword")}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {t("auth.localLoginSave")}
         </button>
       </div>
-      {message && <p className="mt-2 text-xs text-ink-dim">{message}</p>}
     </div>
   );
 }

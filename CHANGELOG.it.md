@@ -1,3 +1,11 @@
+## v1.29.36 — 8 dicembre 2026
+
+### Scarica ciò che hai già importato da Netflix
+
+- In Profilo › Cronologia, un riquadro in evidenza elenca i titoli della tua cronologia Netflix importata che non sono ancora in Movviz, con le locandine. Deseleziona ciò che non vuoi e richiedi il resto con un clic: un admin o un account con approvazione automatica avvia i download, gli altri inviano richieste da approvare. Funziona anche per un'importazione fatta tempo fa, e ciò che la libreria ha già, che è bloccato o già richiesto non viene mai riproposto.
+- Un admin può scegliere un profilo in questo riquadro e inviarne i titoli a suo nome: le richieste sono a nome di quella persona e approvate subito.
+- Un admin può dare a qualsiasi account, anche uno collegato a Plex, un nome utente e una password, da Utenti › l'account › Accesso locale. È ciò che la persona potrebbe fare nel suo profilo: stesso account, stessi dati, l'accesso con Plex resta possibile.
+
 ## v1.29.35 — 8 dicembre 2026
 
 ### Le miniature degli episodi tornano sugli anime

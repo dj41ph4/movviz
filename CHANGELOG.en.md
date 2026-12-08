@@ -1,3 +1,11 @@
+## v1.29.36 — December 8, 2026
+
+### Download what you already imported from Netflix
+
+- In Profile › History, a highlighted card lists the titles of your imported Netflix history that aren't in Movviz yet, with their posters. Untick what you don't want and request the rest in one click: an admin or an auto-approved account starts the downloads, others send requests for approval. It also works for an import made long ago, and anything the library already has, that is blocked or already requested is never offered again.
+- An admin can pick a profile in this card and send its titles on their behalf: the requests are in that person's name and approved at once.
+- An admin can give any account a username and password, a Plex-linked one included, from Users › the account › Local sign-in. It is what the person could do in their profile: same account, same data, Plex sign-in still works.
+
 ## v1.29.35 — December 8, 2026
 
 ### Episode thumbnails are back on anime

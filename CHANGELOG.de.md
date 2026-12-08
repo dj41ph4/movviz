@@ -1,3 +1,11 @@
+## v1.29.36 — 8. Dezember 2026
+
+### Bereits aus Netflix Importiertes herunterladen
+
+- Unter Profil › Verlauf zeigt eine hervorgehobene Karte die Titel deines importierten Netflix-Verlaufs, die noch nicht in Movviz sind, mit ihren Postern. Wähle ab, was du nicht willst, und fordere den Rest mit einem Klick an: Ein Admin oder ein Konto mit automatischer Freigabe startet die Downloads, andere senden Anfragen zur Freigabe. Das funktioniert auch für einen lange zurückliegenden Import, und was die Bibliothek schon hat, was gesperrt oder bereits angefragt ist, wird nie erneut vorgeschlagen.
+- Ein Admin kann in dieser Karte ein Profil wählen und dessen Titel in seinem Namen senden: Die Anfragen laufen auf diese Person und werden sofort freigegeben.
+- Ein Admin kann jedem Konto, auch einem mit Plex verknüpften, einen Benutzernamen und ein Passwort geben, unter Benutzer › Konto › Lokale Anmeldung. Das entspricht dem, was die Person in ihrem Profil tun könnte: dasselbe Konto, dieselben Daten, die Plex-Anmeldung bleibt möglich.
+
 ## v1.29.35 — 8. Dezember 2026
 
 ### Episodenvorschaubilder sind bei Anime zurück

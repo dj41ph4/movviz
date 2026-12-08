@@ -1,3 +1,11 @@
+## v1.29.36 — 8 december 2026
+
+### Download wat je al uit Netflix hebt geïmporteerd
+
+- In Profiel › Geschiedenis toont een uitgelichte kaart de titels uit je geïmporteerde Netflix-geschiedenis die nog niet in Movviz staan, met hun posters. Vink uit wat je niet wilt en vraag de rest met één klik aan: een beheerder of een account met automatische goedkeuring start de downloads, anderen sturen aanvragen ter goedkeuring. Het werkt ook voor een import van lang geleden, en wat de bibliotheek al heeft, geblokkeerd of al aangevraagd is, wordt nooit opnieuw voorgesteld.
+- Een beheerder kan in deze kaart een profiel kiezen en de titels namens die persoon versturen: de aanvragen staan op diens naam en worden meteen goedgekeurd.
+- Een beheerder kan elk account, ook een aan Plex gekoppeld account, een gebruikersnaam en wachtwoord geven, via Gebruikers › het account › Lokaal inloggen. Het is wat de persoon zelf in het profiel zou kunnen doen: hetzelfde account, dezelfde gegevens, inloggen met Plex blijft mogelijk.
+
 ## v1.29.35 — 8 december 2026
 
 ### Afleveringsminiaturen zijn terug bij anime

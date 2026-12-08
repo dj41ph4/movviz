@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useT } from "@/i18n/provider";
 import { toast } from "@/components/ui/Toast";
+import { NetflixMissingTitles } from "./NetflixMissingTitles";
 import { Upload, Loader2, Check, AlertTriangle, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 
 // Netflix's own "download your viewing activity" page — plain URL, no
@@ -124,7 +125,12 @@ export function NetflixImportPanel() {
         <p className="mt-1 max-w-2xl text-sm text-ink-dim">{t("settings.netflix.description")}</p>
       </div>
 
-      <div className="mt-5 rounded-xl border border-white/8 bg-black/20 p-4">
+      <div className="mt-5">
+        {/* The key changes when an import finishes: the proposal is re-read. */}
+        <NetflixMissingTitles refreshKey={job?.status ?? "none"} />
+      </div>
+
+      <div className="rounded-xl border border-white/8 bg-black/20 p-4">
         <p className="mb-2 text-xs text-ink-dim">{t("settings.netflix.howTo")}</p>
         <a
           href={NETFLIX_ACTIVITY_URL}

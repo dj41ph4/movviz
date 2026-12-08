@@ -1,3 +1,11 @@
+## v1.29.36 — 8 décembre 2026
+
+### Télécharger ce que tu as déjà importé de Netflix
+
+- Dans Profil › Historique, un encadré mis en avant liste les titres de ton historique Netflix importé qui ne sont pas encore dans Movviz, avec leurs affiches. Tu décoches ce que tu ne veux pas et tu demandes le reste en un clic : un admin ou un compte en acceptation automatique lance le téléchargement, les autres envoient des demandes à valider. Ça marche aussi pour un import fait il y a longtemps, et ce que la bibliothèque a déjà, qui est bloqué ou déjà demandé, n'est jamais reproposé.
+- Un admin peut choisir un profil dans cet encadré et lancer ces titres en son nom : les demandes sont à son nom et approuvées directement.
+- Un admin peut donner un pseudo et un mot de passe à n'importe quel compte, y compris un compte lié à Plex, depuis Utilisateurs › le compte › Connexion locale. C'est ce que la personne pourrait faire dans son profil : même compte, mêmes données, la connexion Plex reste possible.
+
 ## v1.29.35 — 8 décembre 2026
 
 ### Les vignettes d'épisodes reviennent sur les animés

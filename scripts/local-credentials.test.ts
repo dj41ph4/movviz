@@ -71,3 +71,11 @@ test("la clé bibliothèque d'un titre de la liste : film, série, et épisode r
   assert.equal(watchlistLibraryKey({ type: "series", tmdbId: 20 }), "series:20");
   assert.equal(watchlistLibraryKey({ type: "episode", tmdbId: 20 }), "series:20");
 });
+
+test("un admin donne pseudo et mot de passe à un compte Plex, sans mot de passe actuel", () => {
+  assert.equal(run(plexOnly, { byAdmin: true, username: "tea", password: "motdepasse1" }), null);
+  assert.equal(run(plexOnly, { byAdmin: true, username: "tea", password: "" }), "password_too_short", "un compte Plex sans mot de passe en reçoit un");
+  assert.equal(run(local, { byAdmin: true, username: "nouveau", password: "", currentPassword: "" }), null, "renommer seulement, sans connaître son mot de passe");
+  assert.equal(run(local, { byAdmin: true, username: "nouveau", password: "court" }), "password_too_short");
+  assert.equal(run(local, { username: "nouveau", currentPassword: "" }), "wrong_password", "sans droit admin, le mot de passe actuel reste exigé");
+});

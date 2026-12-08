@@ -27,13 +27,18 @@ export function validateLocalCredentials(input: {
   currentPassword: string;
   findByUsername: (username: string) => Pick<User, "id"> | null;
   verifyPassword: (password: string, hash: string) => boolean;
+  /** An admin setting them for someone else (Users › account › Local
+   *  sign-in): same rules, minus the current password they can't know. */
+  byAdmin?: boolean;
 }): LocalCredentialsError | null {
   const { user, username, password, currentPassword } = input;
   if (username.length < MIN_USERNAME_LENGTH) return "username_too_short";
   if (username.length > MAX_USERNAME_LENGTH) return "username_too_long";
   const owner = input.findByUsername(username);
   if (owner && owner.id !== user.id) return "username_taken";
-  if (user.passwordHash) {
+  if (user.passwordHash && input.byAdmin) {
+    if (password && password.length < MIN_PASSWORD_LENGTH) return "password_too_short";
+  } else if (user.passwordHash) {
     if (!input.verifyPassword(currentPassword, user.passwordHash)) return "wrong_password";
     if (password && password.length < MIN_PASSWORD_LENGTH) return "password_too_short";
   } else if (password.length < MIN_PASSWORD_LENGTH) {
