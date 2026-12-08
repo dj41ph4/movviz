@@ -4,19 +4,28 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release existante à (re)construire, ex. v1.29.33 — vide : simple build sans publication"
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
 jobs:
   build:
-    # Apple Silicon runner: the bundle itself is plain JavaScript (Node and
-    # FFmpeg come from Homebrew on the Mac), so the same archive serves
-    # Apple Silicon and Intel Macs.
-    runs-on: macos-14
+    # Apple Silicon runner: the bundle itself is plain JavaScript (Node from
+    # nodejs.org, FFmpeg from Homebrew on the Mac), so the same archive serves
+    # Apple Silicon and Intel Macs. macos-14 was retired by GitHub on
+    # 2026-11-02 ("configuration not supported"): macos-26 is the current image.
+    runs-on: macos-26
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A manual run for an existing release builds exactly that tag's code.
+          ref: ${{ inputs.tag || github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -136,9 +145,10 @@ jobs:
         run: node scripts/extract-changelog.mjs
 
       - name: Create Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           make_latest: false
           body_path: dist/release-notes.md
           files: |
