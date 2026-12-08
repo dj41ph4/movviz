@@ -1,4 +1,4 @@
-## v1.29.38 — 8 décembre 2026
+## v1.29.39 — 8 décembre 2026
 
 ### Quitter au générique marque le film vu, même sans repère
 

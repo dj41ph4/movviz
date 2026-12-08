@@ -55,6 +55,16 @@ test("Clayface réel : générique trouvé à 6 125 s, aucune scène sombre du f
   assert.ok(seen.length < 50, `${seen.length} images analysées`);
 });
 
+/** Chair de poule S1E6 (vignettes de la prod) : épisode très sombre (médiane 7-14 pendant des
+ *  minutes), générique noir à partir de 2 329 s selon TheIntroDB. */
+const CHAIR_DE_POULE: [number, number, number][] = [[1825,0.04,64],[1835,0.55,14],[1845,0.78,10],[1855,0.19,22],[1865,0.72,12],[1875,0.80,9],[1885,0.79,11],[1895,0.56,14],[1905,0.57,14],[1915,0.55,14],[1925,0.48,16],[1935,0.07,29],[1945,0.58,14],[1955,0.54,14],[1965,0.72,11],[1975,0.71,13],[1985,0.39,18],[1995,0.57,13],[2005,0.62,14],[2015,0.53,15],[2025,0.37,19],[2035,0.47,16],[2045,0.69,13],[2055,0.41,18],[2065,0.70,11],[2075,0.99,7],[2085,0.83,7],[2095,0.67,9],[2105,0.77,12],[2115,0.67,13],[2125,0.66,12],[2135,0.64,14],[2145,0.88,8],[2155,0.79,11],[2165,0.28,29],[2175,0.79,10],[2185,0.71,12],[2195,0.59,14],[2205,0.73,12],[2215,0.69,12],[2225,0.63,12],[2235,0.83,10],[2245,0.59,14],[2255,0.69,11],[2265,0.62,14],[2275,0.68,11],[2285,0.65,13],[2295,0.73,12],[2305,0.68,14],[2315,0.85,10],[2325,0.60,14],[2335,0.90,2],[2345,0.95,2],[2355,0.95,2],[2365,0.97,2],[2375,0.97,2],[2385,0.96,2],[2395,0.85,2],[2405,0.93,2],[2415,0.40,17]];
+
+test("épisode très sombre : aucun plan du film pris pour le générique, début juste après 2 329 s", () => {
+  const all = CHAIR_DE_POULE.map(([tSec, blackShare, medianLuma]) => ({ tSec, blackShare, medianLuma }));
+  assert.equal(creditsRunStart(all, 2420.384), 2335);
+  for (const x of all.filter((y) => y.tSec < 2329)) assert.equal(isCreditsFrame(x), false, `${x.tSec} s`);
+});
+
 test("film : le générique de fin est trouvé à son début", () => {
   const d = 6535; // Clayface : 108 min 55 s
   assert.equal(creditsRunStart(samples(d, (t) => (t >= 6000 ? credits : scene)), d), scanTimes(d).filter((t) => t >= 6000).at(-1));

@@ -24,7 +24,7 @@ const CONFIG_DIR = process.env.MOVVIZ_CONFIG_DIR ?? process.env.MOVVIZ_DATA_DIR 
 const FILE = path.join(CONFIG_DIR, "credits-detection.json");
 
 /** Bumped when the analysis changes: older results are redone once. */
-export const DETECTION_VERSION = 2;
+export const DETECTION_VERSION = 3;
 export const SAMPLE_STEP_SEC = 10;
 export const REFINE_STEP_SEC = 2;
 /** Scanned zone: the last quarter of the runtime, at least 6 min, at most 30 min. */
@@ -49,8 +49,10 @@ const BLACK_LUMA = 16;
 /** Credits sit on a truly black background: the median pixel is black and
  *  most of the picture is. Measured on Clayface (2026-12-08): every credits
  *  frame has a median of 4 and 66-100 % black pixels, even a dense crawl;
- *  its darkest film scenes never go below a median of 16 nor above 51 %. */
-const MAX_MEDIAN_LUMA = 10;
+ *  its darkest film scenes never go below a median of 16 nor above 51 %.
+ *  A very dark episode (Chair de poule S1E6) sits at a median of 7-14 for
+ *  minutes, its credits at 2: hence 6, and credits must be continuous. */
+const MAX_MEDIAN_LUMA = 6;
 const MIN_BLACK_SHARE = 0.6;
 
 export interface FrameSample { tSec: number; blackShare: number; medianLuma: number }
