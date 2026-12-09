@@ -1,3 +1,11 @@
+## v1.29.41 — 9 december 2026
+
+### Een voltooide download wordt altijd geïmporteerd
+
+- Afleveringen konden „vast op 100%" blijven met „Geen actieve bron", zoals Les Sisters: het automatisch herstellen van downloads was de engine voor en verplaatste de bestanden naar de bibliotheek vlak voor de eigen import; zonder bron gaf de engine het na vijf pogingen op. Het herstel geeft de engine nu tien minuten om zelf te importeren, en de engine geeft nooit meer op: hij probeert het steeds later opnieuw en herkent de torrent als geïmporteerd als de bibliotheek de bestanden al heeft. Kaarten die al vastzaten gaan vanzelf naar „Voltooid".
+- Een geïmporteerd seizoen dat daarna in dubbele afleveringen is gegroepeerd (Les Sisters seizoen 2: 26 bestanden voor 52 segmenten) wordt niet meer eindeloos opnieuw geïmporteerd: een al toegepaste import wordt als zodanig herkend.
+- Wacht een import op een nieuwe poging, dan toont de kaart „Import in afwachting", de precieze reden en het tijdstip van de volgende poging in plaats van „Geen actieve bron". De reden blijft ook in de geschiedenis bewaard.
+
 ## v1.29.40 — 9 december 2026
 
 ### Stoppen bij de aftiteling markeert de film als gezien, ook zonder markering

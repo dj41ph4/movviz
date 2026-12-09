@@ -6,7 +6,7 @@ import { safeEqual } from "@/lib/auth/rateLimit";
 import fsp from "node:fs/promises";
 import { decodeLibraryRef } from "@/lib/library/types";
 import { applyImportedFiles, type ImportedFile } from "@/lib/library/applyImportedFiles";
-import { alreadyAppliedEpisodeImport, alreadyAppliedMovieImport } from "@/lib/library/importRetry";
+import { alreadyAppliedEpisodeImport, alreadyAppliedImport, alreadyAppliedMovieImport } from "@/lib/library/importRetry";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +60,10 @@ export async function POST(req: NextRequest) {
   // Post-import verification — refuse to mark anything available whose file
   // isn't actually at its reported destination. A non-2xx makes the engine
   // keep retrying the callback, so this heals itself when the files show up.
+  // Rejeu d'un import déjà entièrement appliqué (réponse perdue, redémarrage
+  // du moteur) : acquitter sans rien retoucher — voir alreadyAppliedImport.
+  const replay = await alreadyAppliedImport(ref, files, infoHash);
+  if (replay) return NextResponse.json({ ok: true, updated: ref.kind, alreadyApplied: true, seedPaths: replay });
   if (ref.kind === "movie" && infoHash && files.length === 1 && await alreadyAppliedMovieImport(ref.movieId, infoHash, files[0])) {
     const file = getMovie(ref.movieId)?.file;
     return NextResponse.json({ ok: true, updated: "movie", id: ref.movieId, alreadyApplied: true, seedPaths: [{ from: files[0].path, to: file?.diskPath ?? file?.path }] });

@@ -206,6 +206,7 @@ export const it: Dictionary = {
     waitingSources: "In attesa di fonti",
     importPending: "Importazione in attesa",
     importPendingHint: "Download completato, importazione nella libreria in attesa",
+    importRetry: "Nuovo tentativo automatico alle {time}",
     settings: "Impostazioni",
     moreActions: "Altre azioni",
     queueTile: "Coda attiva",

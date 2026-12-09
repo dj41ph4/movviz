@@ -1,3 +1,11 @@
+## v1.29.41 — 9 décembre 2026
+
+### Un téléchargement terminé s'importe toujours
+
+- Des épisodes pouvaient rester « bloqués à 100 % » avec « Aucune source active », comme Les Sisters : la récupération automatique des téléchargements prenait le moteur de vitesse et déplaçait les fichiers dans la bibliothèque juste avant son propre import ; le moteur, privé de sa source, abandonnait après cinq essais. La récupération laisse désormais au moteur dix minutes pour importer lui-même, et le moteur n'abandonne plus jamais : il réessaie de plus en plus espacé et, si la bibliothèque a déjà les fichiers du torrent, il le reconnaît comme importé. Les cartes déjà bloquées passent d'elles-mêmes en « Terminés ».
+- Une saison importée puis regroupée en épisodes doubles (Les Sisters saison 2 : 26 fichiers pour 52 segments) n'est plus réimportée en boucle : un import déjà appliqué est reconnu tel quel.
+- Quand un import attend un nouvel essai, la carte affiche « Import en attente », la raison exacte et l'heure du prochain essai, au lieu de « Aucune source active ». La raison est aussi gardée dans l'historique.
+
 ## v1.29.40 — 9 décembre 2026
 
 ### Quitter au générique marque le film vu, même sans repère

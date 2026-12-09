@@ -1,3 +1,11 @@
+## v1.29.41 — 9. Dezember 2026
+
+### Ein fertiger Download wird immer importiert
+
+- Episoden konnten mit „Keine aktive Quelle" bei 100 % hängen bleiben, wie Les Sisters: Die automatische Download-Wiederherstellung kam der Engine zuvor und verschob die Dateien kurz vor deren eigenem Import in die Bibliothek; ohne Quelle gab die Engine nach fünf Versuchen auf. Die Wiederherstellung lässt der Engine jetzt zehn Minuten für den eigenen Import, und die Engine gibt nie mehr auf: Sie versucht es in wachsenden Abständen erneut und erkennt den Torrent als importiert, wenn die Bibliothek seine Dateien bereits hat. Bereits hängende Karten wechseln von selbst zu „Abgeschlossen".
+- Eine importierte und danach zu Doppelfolgen zusammengefasste Staffel (Les Sisters Staffel 2: 26 Dateien für 52 Segmente) wird nicht mehr endlos neu importiert: Ein bereits angewendeter Import wird als solcher erkannt.
+- Wartet ein Import auf einen neuen Versuch, zeigt die Karte „Import ausstehend", den genauen Grund und die Uhrzeit des nächsten Versuchs statt „Keine aktive Quelle". Der Grund bleibt auch im Verlauf erhalten.
+
 ## v1.29.40 — 9. Dezember 2026
 
 ### Beim Abspann beenden markiert den Film als gesehen, auch ohne Marker

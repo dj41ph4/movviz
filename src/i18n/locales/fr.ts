@@ -204,6 +204,7 @@ export const fr = {
     waitingSources: "En attente de sources",
     importPending: "Import en attente",
     importPendingHint: "Téléchargement terminé, import dans la bibliothèque en attente",
+    importRetry: "Nouvel essai automatique à {time}",
     settings: "Réglages",
     moreActions: "Plus d'actions",
     queueTile: "File active",

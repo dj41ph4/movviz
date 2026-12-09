@@ -1,3 +1,11 @@
+## v1.29.41 — 9 dicembre 2026
+
+### Un download completato viene sempre importato
+
+- Alcuni episodi potevano restare « bloccati al 100% » con « Nessuna fonte attiva », come Les Sisters: il recupero automatico dei download anticipava il motore e spostava i file nella libreria poco prima della sua importazione; rimasto senza fonte, il motore rinunciava dopo cinque tentativi. Ora il recupero lascia al motore dieci minuti per importare da solo, e il motore non rinuncia mai più: riprova a intervalli crescenti e, se la libreria ha già i file del torrent, lo riconosce come importato. Le schede già bloccate passano da sole in « Completati ».
+- Una stagione importata e poi raggruppata in episodi doppi (Les Sisters stagione 2: 26 file per 52 segmenti) non viene più reimportata in loop: un'importazione già applicata viene riconosciuta come tale.
+- Quando un'importazione attende un nuovo tentativo, la scheda mostra « Importazione in attesa », il motivo esatto e l'ora del prossimo tentativo, invece di « Nessuna fonte attiva ». Il motivo resta anche nella cronologia.
+
 ## v1.29.40 — 9 dicembre 2026
 
 ### Uscire ai titoli di coda segna il film come visto, anche senza marcatore

@@ -82,6 +82,8 @@ export interface DownloadInstance {
 export interface EngineTorrent {
   seedStatus?: ManualSeedStatus;
   replacementFailure?: import("@/lib/library/replacementRetry").ReplacementFailure;
+  /** Import moteur en attente d'un nouvel essai — voir AbstractBackend.summary. */
+  importPending?: { message: string; retryAt: number | null; attempts: number };
   infoHash: string;
   name: string;
   magnetURI: string;

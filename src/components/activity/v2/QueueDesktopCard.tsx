@@ -85,7 +85,9 @@ export function QueueDesktopCard({
   const finished = item.status === "completed" || item.status === "seeding";
   // Téléchargement complet dont l'import en bibliothèque est refusé : le
   // torrent est sain (il continue d'envoyer), ce n'est pas une source morte.
-  const importPending = item.status === "stalled" && !!item.replacementFailure && progress >= 1;
+  // Import moteur en attente d'un nouvel essai (source à 100 % mais import en échec) :
+  // même traitement, avec la raison exacte au lieu de « aucune source ».
+  const importPending = item.status === "stalled" && (!!item.importPending || (!!item.replacementFailure && progress >= 1));
   const stalled = item.status === "stalled" && !importPending;
   const pct = finished ? 100 : Math.round(progress * 100);
   const season = activitySeason(item.media);
@@ -162,6 +164,12 @@ export function QueueDesktopCard({
           {importPending && item.replacementFailure && (
             <div className="mt-3 flex items-center gap-2.5 rounded-2xl border border-amber/25 bg-amber/10 py-2 pl-3.5 pr-3.5 text-sm font-semibold text-amber-100" onClick={(e) => e.stopPropagation()}>
               <span className="min-w-0 flex-1">{t("downloads.importPendingHint")} · {t(`downloads.replacement.${item.replacementFailure.reason}`)}</span>
+            </div>
+          )}
+          {importPending && !item.replacementFailure && item.importPending && (
+            <div className="mt-3 rounded-2xl border border-amber/25 bg-amber/10 py-2 pl-3.5 pr-3.5 text-sm font-semibold text-amber-100" onClick={(e) => e.stopPropagation()}>
+              <p className="min-w-0">{t("downloads.importPendingHint")}{item.importPending.retryAt ? ` · ${t("downloads.importRetry", { time: new Date(item.importPending.retryAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) })}` : ""}</p>
+              <p className="mt-0.5 truncate font-mono text-[11px] font-medium text-amber-100/70" title={item.importPending.message}>{item.importPending.message}</p>
             </div>
           )}
           {stalled && (

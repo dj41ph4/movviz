@@ -141,6 +141,8 @@ export interface MediaTimeline {
 export interface QueueItem {
   seedStatus?: import("@/lib/types").ManualSeedStatus;
   replacementFailure?: import("@/lib/library/replacementRetry").ReplacementFailure;
+  /** Téléchargement terminé dont l'import moteur attend un nouvel essai (raison exacte du dernier échec). */
+  importPending?: { message: string; retryAt: number | null; attempts: number };
   id: string;
   media: ActivityMedia;
   release: ActivityRelease;

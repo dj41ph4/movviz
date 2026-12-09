@@ -319,6 +319,7 @@ async function getQueue(user: User): Promise<NextResponse> {
         },
         status: torrentActivityStatus(t),
         replacementFailure: t.replacementFailure,
+        ...(t.importPending ? { importPending: t.importPending } : {}),
         priority: t.priority ?? "medium",
         seeding: t.seeding ?? false,
         seedStatus: t.seedStatus,

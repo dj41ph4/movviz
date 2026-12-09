@@ -818,7 +818,7 @@ const QueueItemRow = memo(function QueueItemRow({
                 item.status === "completed" ? "border-ok/30 bg-ok/12 text-ok" :
                 item.status === "queued" ? "border-white/20 bg-white/10 text-ink-soft" :
                 "border-white/10 bg-white/5 text-ink-dim")}>
-                {item.status === "stalled" && item.replacementFailure && (item.download?.progress ?? 0) >= 1 ? t("downloads.importPending") : item.status === "stalled" ? t("downloads.states.stalled") : t(`activity.status.${item.status}`)}
+                {item.status === "stalled" && (item.importPending || (item.replacementFailure && (item.download?.progress ?? 0) >= 1)) ? t("downloads.importPending") : item.status === "stalled" ? t("downloads.states.stalled") : t(`activity.status.${item.status}`)}
               </span>
               <span className="flex items-center gap-1">
                 <Download className="h-3 w-3" /> {item.release.indexer}
@@ -870,6 +870,7 @@ const QueueItemRow = memo(function QueueItemRow({
               </div>
             )}
 
+            {!item.replacementFailure && item.importPending && <p className="mt-1 break-words text-[11px] leading-snug text-amber">{item.importPending.retryAt ? `${t("downloads.importRetry", { time: new Date(item.importPending.retryAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })} · ` : ""}{item.importPending.message}</p>}
             {item.replacementFailure && <p className="mt-1 text-[11px] leading-snug text-down">{t(`downloads.replacement.${item.replacementFailure.reason}`)} · {item.replacementFailure.discarded ? t("downloads.replacement.discarded") : t("downloads.replacement.retry", { time: item.replacementFailure.retryAt ? new Date(item.replacementFailure.retryAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—" })}</p>}
             {item.seedStatus && (
               <p className={cn("mt-1 text-[11px] leading-snug", item.seedStatus.state === "unavailable" ? "text-down" : "text-ink-dim")}>

@@ -94,7 +94,7 @@ export async function detectStuckDownloads(): Promise<StuckDownload[]> {
   });
   if (!tRes.ok) return [];
   const { torrents } = await tRes.json() as {
-    torrents: Array<{ infoHash: string; name: string; state: string; progress: number; libraryRef: string | null }>;
+    torrents: Array<{ infoHash: string; name: string; state: string; progress: number; libraryRef: string | null; completedAt?: number | null }>;
   };
   if (!torrents?.length) return [];
 
@@ -105,6 +105,7 @@ export async function detectStuckDownloads(): Promise<StuckDownload[]> {
   const stuck: StuckDownload[] = [];
   for (const t of torrents) {
     if (t.state !== "completed" && t.state !== "seeding") continue;
+    if (!engineImportSettled(t)) continue;
     if (!t.libraryRef) continue;
     const ref = decodeLibraryRef(t.libraryRef);
     if (!ref) continue;
@@ -276,7 +277,18 @@ async function moveNoOverwrite(src: string, dest: string): Promise<void> {
 // ─── Instance / torrent helpers ───────────────────────────────────────────
 
 interface EngineInstance { id: string; category: string; downloadPath: string; completedPath: string }
-interface EngineTorrent { infoHash: string; name: string; state: string; libraryRef: string | null; instanceId: string }
+interface EngineTorrent { infoHash: string; name: string; state: string; libraryRef: string | null; instanceId: string; completedAt?: number | null }
+
+/** Le moteur importe lui-même un torrent dans les secondes qui suivent la fin du
+ *  téléchargement — il le voit déjà « en partage » dès que les octets sont complets,
+ *  avant son propre import. Le prendre de vitesse déplaçait sa source sous ses pieds :
+ *  son import échouait et la carte restait bloquée à 100 % (Les Sisters S04,
+ *  2026-12-09). Seul un torrent terminé depuis ENGINE_SETTLE_MS sans que son import
+ *  ait abouti est vraiment « resté en plan ». */
+export const ENGINE_SETTLE_MS = 10 * 60_000;
+export function engineImportSettled(t: { completedAt?: number | null }, now = Date.now()): boolean {
+  return typeof t.completedAt === "number" && t.completedAt > 0 && now - t.completedAt >= ENGINE_SETTLE_MS;
+}
 
 async function fetchInstances(): Promise<EngineInstance[]> {
   const res = await fetch(`${ENGINE_BASE}/instances`, {
@@ -420,7 +432,7 @@ export async function recoverDownloads(stuck?: StuckDownload[], opts: RecoverOpt
       // paused, queued, blocked) are excluded outright.
       const instTorrents = torrents.filter((t) => t.instanceId === inst.id);
       const candidateTorrents = instTorrents.filter((t) =>
-        (t.state === "completed" || t.state === "seeding") &&
+        (t.state === "completed" || t.state === "seeding") && engineImportSettled(t) &&
         (stuckSet.size === 0 || stuckSet.has(t.infoHash))
       );
 

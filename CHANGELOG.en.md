@@ -1,3 +1,11 @@
+## v1.29.41 — December 9, 2026
+
+### A finished download always gets imported
+
+- Episodes could stay "stuck at 100%" with "No active source", like Les Sisters: the automatic download recovery beat the engine to it and moved the files into the library just before the engine's own import; left without its source, the engine gave up after five attempts. Recovery now gives the engine ten minutes to import on its own, and the engine never gives up anymore: it retries at growing intervals and, if the library already holds the torrent's files, recognises it as imported. Cards already stuck move to "Completed" on their own.
+- A season imported and then grouped into double episodes (Les Sisters season 2: 26 files for 52 segments) is no longer re-imported in a loop: an import already applied is recognised as such.
+- While an import waits for another attempt, the card shows "Import pending", the exact reason and the time of the next attempt, instead of "No active source". The reason is also kept in the history.
+
 ## v1.29.40 — December 9, 2026
 
 ### Quitting at the credits marks the film watched, even without a marker

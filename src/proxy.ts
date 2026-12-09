@@ -52,6 +52,7 @@ const PUBLIC_API_PREFIXES = [
   "/api/healthz",
   "/api/privacy", // Consentement : lu et posé avant la création du premier compte.
   "/api/library/import",
+  "/api/library/imported-files", // Moteur : jeton x-movviz-token vérifié dans la route, lecture seule.
   "/api/library/reject-series-pack",
   "/api/activity/log",
   "/api/extension", // Extension navigateur : jeton Bearer vérifié dans la route, pas de cookie.

@@ -11,7 +11,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   try {
-    const body = await req.json();
+    const raw = await req.json();
+    // Le moteur envoie { type, data } : ses échecs d'import étaient ignorés
+    // (aucune trace de la raison dans l'historique). On garde les échecs
+    // seulement — ses autres événements (récupéré, import en cours) sont
+    // déjà journalisés par la bibliothèque elle-même.
+    const body = !raw?.kind && raw?.source === "engine" && raw?.type === "failed" && raw.data?.media
+      ? { kind: "failed", ...raw.data, media: { ...raw.data.media, href: raw.data.media.href ?? "#" } }
+      : raw;
 
     if (body.kind === "failed" && body.failure?.code === "no_peers_for_piece" && body.infoHash) {
       recordFailedRelease(body.infoHash);

@@ -206,6 +206,7 @@ export const nl: Dictionary = {
     waitingSources: "Wachten op bronnen",
     importPending: "Import in afwachting",
     importPendingHint: "Download voltooid, import in de bibliotheek in afwachting",
+    importRetry: "Automatisch opnieuw proberen om {time}",
     settings: "Instellingen",
     moreActions: "Meer acties",
     queueTile: "Actieve wachtrij",

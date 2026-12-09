@@ -36,8 +36,15 @@ export function notifyRetryDelayMs(failures) {
 }
 const MIN_ACTIVE_BYTES_PER_SECOND = 20;
 
-/** After this many consecutive import failures for the same torrent, stop retrying automatically — see onComplete's `err` branch. */
-const IMPORT_MAX_RETRIES = 5;
+/** Import échoué : nouvel essai de plus en plus espacé (30 s, 2 min, 8 min, 32 min, puis toutes les 2 h),
+ *  jamais d'abandon définitif. Un téléchargement terminé finit toujours par s'importer, ou par être adopté
+ *  si la bibliothèque a déjà ses fichiers (voir _adoptLibraryImport). */
+export function importRetryDelayMs(failures) {
+  const n = Math.max(1, failures | 0);
+  return Math.min(2 * 60 * 60_000, 30_000 * 4 ** Math.min(n - 1, 6));
+}
+/** Délai minimal entre deux demandes d'adoption à la bibliothèque pour un même torrent. */
+const ADOPT_RETRY_MS = 10 * 60_000;
 
 function fmtSize(bytes) {
   if (!bytes || bytes <= 0) return "0 B";
@@ -448,7 +455,8 @@ export class AbstractBackend {
 
   async onComplete(infoHash) {
     const m = this.meta.get(infoHash);
-    if (!m || m.completed || m.processing || m.importAbandoned || m.replacementFailure) return;
+    if (!m || m.completed || m.processing || m.replacementFailure) return;
+    if (m.importRetryAt && Date.now() < m.importRetryAt) return;
     m.processing = true;
     try {
       m.completedAt ??= Date.now();
@@ -508,10 +516,16 @@ export class AbstractBackend {
           // Already imported via linkOrCopy; seeding finished.
           // Only cleanup if the library notification actually went through.
           if (!m.notifiedLibrary && m.libraryRef) {
-            // Notification never succeeded — retry NOW before cleanup
+            // Notification never succeeded — retry before cleanup, on the same
+            // spaced schedule as tick()'s retry loop: this branch runs on every
+            // 5 s tick, and an unconditional call here hammered the library
+            // with the same failing callback every 5 s, forever (Les Sisters S02).
+            if (m.notifyInFlight || (m.lastNotifyAttempt && Date.now() - m.lastNotifyAttempt <= notifyRetryDelayMs(m.notifyFailures))) return;
             m.movedFiles ??= [];
-            const ok = await this._notifyLibrary(m.libraryRef, m.movedFiles, snap.infoHash);
-            if (ok) m.notifiedLibrary = true;
+            m.lastNotifyAttempt = Date.now();
+            m.notifyInFlight = true;
+            const ok = await this._notifyLibrary(m.libraryRef, m.movedFiles, snap.infoHash).finally(() => { m.notifyInFlight = false; });
+            if (ok) { m.notifiedLibrary = true; m.notifyFailures = 0; } else m.notifyFailures = (m.notifyFailures ?? 0) + 1;
           }
           if (m.notifiedLibrary || !m.libraryRef) {
             await this._finish(snap, true).catch((e) => {
@@ -526,38 +540,35 @@ export class AbstractBackend {
           return e;
         });
         if (err) {
-          // A permanently-failing import (e.g. the torrent's file is
-          // genuinely gone) previously retried forever, every ~5s, with no
-          // backoff or give-up — observed live in production: 20+ minutes,
-          // ~250 identical "import failed" log lines, spamming the activity
-          // feed and every notification webhook, until someone noticed and
-          // restarted the engine by hand. Past IMPORT_MAX_RETRIES, stop:
-          // mark importAbandoned (checked by onComplete's guard above) so
-          // this torrent is left alone instead of retried on every future
-          // completion check, and emit exactly one clear "gave up" activity
-          // instead of one per attempt.
+          // Un import qui échoue n'est JAMAIS abandonné : un téléchargement
+          // terminé doit finir dans la bibliothèque quoi qu'il arrive. Avant,
+          // 5 échecs posaient importAbandoned et la carte restait « bloquée à
+          // 100 % » pour toujours (Les Sisters S04, 2026-12-09 : la tâche de
+          // récupération avait déplacé les fichiers juste avant l'import du
+          // moteur, qui ne trouvait plus sa source). Désormais :
+          // 1. si la bibliothèque a déjà les fichiers de ce torrent, tick()
+          //    l'adopte comme importé (_adoptLibraryImport) ;
+          // 2. sinon, nouvel essai de plus en plus espacé (30 s → 2 h, sans
+          //    rafale de journaux ni de notifications), avec la raison
+          //    visible sur la carte (« Import en attente »).
           m.importFailCount = (m.importFailCount ?? 0) + 1;
-          const givingUp = m.importFailCount >= IMPORT_MAX_RETRIES;
-          if (givingUp) m.importAbandoned = true;
-          if (m.importFailCount === 1 || givingUp) {
+          m.importError = String(err.message ?? err).slice(0, 300);
+          m.importRetryAt = Date.now() + importRetryDelayMs(m.importFailCount);
+          if (m.importFailCount === 1) {
             this.emitActivity("failed", {
               media: mediaBase,
-              failure: {
-                code: "import_failed",
-                message: givingUp
-                  ? `${err.message ?? "Échec de l'import"} — abandon après ${m.importFailCount} tentatives, intervention manuelle nécessaire`
-                  : err.message ?? "Échec de l'import",
-              },
+              failure: { code: "import_failed", message: `${m.importError} — nouvel essai automatique` },
               metadata: { libraryRef: m.libraryRef ?? undefined },
             });
           }
-          if (givingUp) {
-            console.error(`[engine:${this.cfg.id}][${this.cfg.logTag}] import abandonné pour ${snap.name ?? infoHash} après ${m.importFailCount} échecs consécutifs — intervention manuelle nécessaire`);
-          }
+          console.error(`[engine:${this.cfg.id}][${this.cfg.logTag}] import de ${snap.name ?? infoHash} en échec (essai ${m.importFailCount}) : ${m.importError} — nouvel essai à ${new Date(m.importRetryAt).toISOString()}`);
           this.onChange();
         } else {
           // Import succeeded (linkOrCopy). Notification was attempted inside
           // _import — if it succeeded, m.notifiedLibrary is true.
+          m.importFailCount = 0;
+          m.importError = null;
+          m.importRetryAt = null;
           // Set completed only if library was notified (or no libraryRef).
           if (m.notifiedLibrary || !m.libraryRef) {
             m.completed = true;
@@ -693,6 +704,12 @@ export class AbstractBackend {
         this._rejectMissingSeriesPack(t.infoHash, m).catch(() => {}).finally(() => { m.rejectionInFlight = false; });
       }
       this._checkStall(t);
+      // Torrent sans source (bloqué, ou import en échec) dont la bibliothèque a
+      // peut-être déjà les fichiers — ex. après un redémarrage, quand la source
+      // déplacée par la récupération ne se revérifie plus qu'à 0 %.
+      if (m?.libraryRef && !m.finishing && !m.processing && (m.stalled || m.importError)) {
+        this._adoptLibraryImport(t.infoHash).catch(() => {});
+      }
       if (this._isDone(t) && !m?.finishing) {
         this.onComplete(t.infoHash).catch((e) =>
           console.error(`[engine:${this.cfg.id}][${this.cfg.logTag}] onComplete tick failed:`, e.message)
@@ -931,7 +948,7 @@ export class AbstractBackend {
     // the backend as t.verifying. Must win over stalled/queued so a torrent
     // mid-verification never shows as blocked or stuck in the queue.
     const verifying = !!t.verifying || !!m?.verifying;
-    const state = m?.replacementFailure ? "blocked" : m?.importAbandoned ? "blocked" : verifying ? "verifying" : m?.completed ? (m.seeding ? "seeding" : "completed") : m?.userPaused ? "paused" : isSeeding ? "seeding" : m?.stalled ? "blocked" : m?.queued ? "queued" : "downloading";
+    const state = m?.replacementFailure ? "blocked" : m?.importError ? "blocked" : verifying ? "verifying" : m?.completed ? (m.seeding ? "seeding" : "completed") : m?.userPaused ? "paused" : isSeeding ? "seeding" : m?.stalled ? "blocked" : m?.queued ? "queued" : "downloading";
     const base = {
       infoHash: t.infoHash,
       name: t.name ?? t.infoHash,
@@ -957,6 +974,9 @@ export class AbstractBackend {
       stalled: m?.stalled ?? false,
       // Confirmed manual post-import sharing; the badge follows this flag.
       replacementFailure: m?.replacementFailure,
+      // Téléchargement terminé dont l'import attend un nouvel essai : la carte
+      // affiche « Import en attente » et la raison, pas « aucune source ».
+      ...(m?.importError ? { importPending: { message: m.importError, retryAt: m.importRetryAt ?? null, attempts: m.importFailCount ?? 0 } } : {}),
       seeding: m?.seeding ?? false,
       category: this.cfg.category,
       instanceId: this.cfg.id,
@@ -1518,6 +1538,68 @@ export class AbstractBackend {
         try { await fsp.rmdir(folder); } catch { break; }
         folder = path.dirname(folder);
       }
+    }
+  }
+
+  /**
+   * Adopte comme importé un torrent dont la bibliothèque possède déjà les
+   * fichiers (même infoHash, fichiers présents sur le disque) alors que le
+   * moteur n'a pas pu faire son propre import — typiquement parce que la
+   * source a été déplacée dans la bibliothèque par la récupération des
+   * téléchargements. Le torrent quitte le client (sans rien supprimer) et
+   * devient une entrée « terminée » : plus de carte bloquée, plus de
+   * re-téléchargement d'une source qui n'existe plus. Tant que la source est
+   * intacte, rien n'est fait : c'est l'import normal qui s'en charge.
+   */
+  async _adoptLibraryImport(infoHash) {
+    const m = this.meta.get(infoHash);
+    if (!m?.libraryRef || m.completed || m.adoptInFlight) return false;
+    if (m.lastAdoptAttempt && Date.now() - m.lastAdoptAttempt < ADOPT_RETRY_MS) return false;
+    m.lastAdoptAttempt = Date.now();
+    m.adoptInFlight = true;
+    try {
+      const snap = (() => { try { return this._clientSnapshot(infoHash); } catch { return null; } })();
+      const videos = (snap?.files ?? []).filter((f) => f.selected !== false && VIDEO_EXT_RE.test(f.name));
+      if (videos.length) {
+        const intact = await Promise.all(videos.map((f) => fsp.stat(path.isAbsolute(f.path) ? f.path : path.join(this.cfg.downloadPath, f.path))
+          .then((st) => st.isFile() && st.size === f.length).catch(() => false)));
+        if (intact.every(Boolean)) return false;
+      }
+      const res = await fetch(`${WEB_CALLBACK_URL}/api/library/imported-files`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-movviz-token": ENGINE_TOKEN },
+        body: JSON.stringify({ libraryRef: m.libraryRef, infoHash }),
+      });
+      if (!res.ok) return false;
+      const { files } = await res.json().catch(() => ({ files: [] }));
+      if (!Array.isArray(files) || files.length === 0) return false;
+      if (this.meta.get(infoHash) !== m || m.completed || m.processing || m.finishing) return false;
+      const movedFiles = files.map((f) => ({ path: f.path, size: f.size ?? null, season: f.season ?? null, episode: f.episode ?? null, quality: null, resolution: null }));
+      m.movedFiles = movedFiles;
+      m.movedTo = movedFiles[0].path;
+      m.notifiedLibrary = true;
+      m.completed = true;
+      m.completedAt ??= Date.now();
+      m.importError = null;
+      m.importRetryAt = null;
+      m.stalled = false;
+      m.queued = false;
+      m.finishing = true;
+      this.importedHistory.set(infoHash, {
+        infoHash, magnetURI: snap?.magnetURI ?? m.magnetURI ?? null, name: snap?.name ?? m.title ?? infoHash,
+        size: snap?.length ?? 0, movedTo: m.movedTo, addedAt: m.addedAt, completedAt: m.completedAt,
+        libraryRef: m.libraryRef, title: m.title ?? null, year: m.year ?? null,
+        episodeTarget: m.episodeTarget ?? null, episodeTargets: m.episodeTargets ?? null,
+        notifiedLibrary: true, movedFiles: movedFiles.map((f) => ({ ...f })),
+      });
+      await Promise.resolve(this._clientRemove(infoHash, false)).catch(() => false);
+      this.meta.delete(infoHash);
+      console.log(`[engine:${this.cfg.id}][${this.cfg.logTag}] ${snap?.name ?? infoHash} : fichiers déjà dans la bibliothèque (${movedFiles.length}) — adopté comme importé`);
+      this.reconcileQueue();
+      this.onChange();
+      return true;
+    } finally {
+      m.adoptInFlight = false;
     }
   }
 
