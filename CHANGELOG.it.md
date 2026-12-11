@@ -2,6 +2,7 @@
 
 ### Verifica GitHub e build macOS
 
+- Dopo l’aggiornamento Edge su Windows torna alla modalità audio Normale, anche per i profili che avevano attivato AAC forzato. L’opzione resta disponibile nelle impostazioni del lettore.
 - Il test del registro dei blocchi passa su Node.js 22 e sblocca la verifica Playback su GitHub.
 - Se il runner abituale non è disponibile, la build macOS può essere rilanciata su un secondo runner Apple Silicon.
 

@@ -2,6 +2,7 @@
 
 ### GitHub validation and macOS build
 
+- Edge on Windows returns to Normal audio after the update, including profiles that had enabled forced AAC. The option remains available in the player settings.
 - The lock logging test passes on Node.js 22, unblocking GitHub Playback validation.
 - The macOS build can be rerun on another Apple Silicon runner when the usual runner is unavailable.
 

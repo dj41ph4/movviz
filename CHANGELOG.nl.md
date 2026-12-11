@@ -2,6 +2,7 @@
 
 ### GitHub-validatie en macOS-build
 
+- Edge op Windows keert na de update terug naar de normale audiomodus, ook voor profielen met geforceerde AAC. De optie blijft beschikbaar in de spelerinstellingen.
 - De test voor vergrendelingslogboeken slaagt op Node.js 22, zodat de Playback-validatie op GitHub weer kan draaien.
 - De macOS-build kan opnieuw worden gestart op een tweede Apple Silicon-runner als de gebruikelijke runner niet beschikbaar is.
 

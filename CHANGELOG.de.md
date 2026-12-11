@@ -2,6 +2,7 @@
 
 ### GitHub-Validierung und macOS-Build
 
+- Edge unter Windows verwendet nach dem Update wieder den normalen Audiomodus, auch für Profile mit bisher erzwungenem AAC. Die Option bleibt in den Player-Einstellungen verfügbar.
 - Der Test für das Sperrprotokoll läuft unter Node.js 22 und gibt die Playback-Validierung auf GitHub wieder frei.
 - Der macOS-Build kann auf einem zweiten Apple-Silicon-Runner neu gestartet werden, wenn der übliche Runner nicht verfügbar ist.
 

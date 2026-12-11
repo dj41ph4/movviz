@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
   const server = await detectServerCapabilities();
   const prefs = loadUserPrefs(user.id);
   const userAgent = req.headers.get("user-agent") ?? "";
-  const forceDolbyDigitalPlusAac = prefs.forceAacOnEdge !== false && clientProfile.clientType === "desktop-web"
+  const forceDolbyDigitalPlusAac = prefs.forceAacOnEdge === true && clientProfile.clientType === "desktop-web"
     && /\bWindows NT\b/i.test(userAgent) && browserFromUserAgent(userAgent)?.startsWith("Edge ") === true;
   let audioTrack = Number.isInteger(b.audioTrack) ? (b.audioTrack as number) : undefined;
   const requestedAudioLanguage = typeof b.audioLanguage === "string" ? b.audioLanguage.trim().toLowerCase() : "";

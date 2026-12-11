@@ -29,7 +29,7 @@ export interface UserPrefs {
   /** Movviz player is on by default; explicit false opens Plex instead.
    * The persisted key is retained for existing profiles. */
   betaPlayerEnabled?: boolean;
-  /** Convert Dolby Digital Plus to AAC on Edge for Windows. Enabled by default. */
+  /** Convert Dolby Digital Plus to AAC on Edge for Windows when explicitly enabled. */
   forceAacOnEdge?: boolean;
   /** Langue audio préférée pour le choix de piste par défaut du lecteur —
    *  distincte de la langue d'interface (`locale`) : un utilisateur peut lire
@@ -75,21 +75,25 @@ export interface UserPrefs {
 const VALID_VIEW_MODES: LibraryViewMode[] = ["large", "small", "list"];
 const VALID_LOCALES = ["fr", "en", "it", "nl", "de"] as const;
 const ISO_3166_1_ALPHA_2 = /^[A-Z]{2}$/;
-const DEFAULT_PREFS = { betaPlayerEnabled: true, specialEpisodesEnabled: false, forceAacOnEdge: true } satisfies UserPrefs;
+const DEFAULT_PREFS = { betaPlayerEnabled: true, specialEpisodesEnabled: false, forceAacOnEdge: false } satisfies UserPrefs;
 
-type Store = Record<string, UserPrefs & { specialsVisibilityVersion?: 1 }>;
+type Store = Record<string, UserPrefs & { specialsVisibilityVersion?: 1; edgeAudioDefaultVersion?: 1 }>;
 
 function read(): Store {
   const data = readJsonCached<Store>(FILE, {});
   let changed = false;
   for (const [id, prefs] of Object.entries(data)) {
-    if (prefs && prefs.specialsVisibilityVersion !== 1) {
+    if (!prefs) continue;
+    if (prefs.specialsVisibilityVersion !== 1) {
       data[id] = { ...prefs, specialEpisodesEnabled: false, specialsVisibilityVersion: 1 };
       changed = true;
     }
+    if (prefs.forceAacOnEdge === true && prefs.edgeAudioDefaultVersion !== 1) {
+      data[id] = { ...data[id], forceAacOnEdge: false, edgeAudioDefaultVersion: 1 };
+      changed = true;
+    }
   }
-  // One-time reset of the formerly ineffective preference for every profile.
-  // Never reset an explicit choice made after this release.
+  // Persist the one-time preference resets while preserving later choices.
   if (changed) write(data);
   return data;
 }
@@ -132,7 +136,7 @@ export function loadUserPrefs(userId: string): UserPrefs {
 export function saveUserPrefs(userId: string, patch: unknown): UserPrefs {
   const cleanPatch = sanitize(patch);
   const data = read();
-  data[userId] = { ...(data[userId] ?? {}), ...cleanPatch, specialsVisibilityVersion: 1 };
+  data[userId] = { ...(data[userId] ?? {}), ...cleanPatch, specialsVisibilityVersion: 1, edgeAudioDefaultVersion: 1 };
   write(data);
   return { ...DEFAULT_PREFS, ...sanitize(data[userId]) };
 }

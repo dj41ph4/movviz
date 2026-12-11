@@ -2,6 +2,7 @@
 
 ### Validation GitHub et build macOS
 
+- Edge sous Windows repasse en mode audio Normal après la mise à jour, y compris pour les profils qui avaient activé AAC forcé. Le réglage reste disponible dans le lecteur.
 - Le test du journal des verrous passe sous Node.js 22, ce qui débloque la validation Playback sur GitHub.
 - Le build macOS peut être relancé sur un second runner Apple Silicon quand le runner habituel est indisponible.
 

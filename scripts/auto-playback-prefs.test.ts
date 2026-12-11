@@ -7,6 +7,9 @@ import path from "node:path";
 // Données isolées : le magasin lit son dossier à l'import.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "movviz-autoplay-"));
 process.env.MOVVIZ_CONFIG_DIR = dir;
+fs.writeFileSync(path.join(dir, "user-preferences.json"), JSON.stringify({
+  "edge-existing": { locale: "fr", autoSubtitles: true, forceAacOnEdge: true },
+}));
 process.on("exit", () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignoré */ } });
 const { loadUserPrefs, saveUserPrefs } = await import("@/lib/userPrefs/store");
 
@@ -48,15 +51,18 @@ test("les options sont lues et écrites par le profil, pas par appareil", () => 
   assert.notEqual(loadUserPrefs("autoplay-other-user").autoSkipCredits, true);
 });
 
-test("le mode AAC forcé reste actif par défaut et le retour au mode normal est propre au profil", () => {
-  saveUserPrefs("edge-existing", { locale: "fr" });
-  assert.equal(loadUserPrefs("edge-existing").forceAacOnEdge, true);
-  assert.equal(loadUserPrefs("edge-other").forceAacOnEdge, true);
-  assert.equal(saveUserPrefs("edge-existing", { forceAacOnEdge: false }).forceAacOnEdge, false);
+test("le mode Normal devient le défaut et réinitialise les anciens profils AAC", () => {
+  const existing = loadUserPrefs("edge-existing");
+  assert.equal(existing.forceAacOnEdge, false);
+  assert.equal(existing.locale, "fr");
+  assert.equal(existing.autoSubtitles, true);
+  assert.equal(loadUserPrefs("edge-other").forceAacOnEdge, false);
+});
 
-  saveUserPrefs("edge-existing", { forceAacOnEdge: "true", autoSubtitles: true });
-  assert.equal(loadUserPrefs("edge-existing").forceAacOnEdge, false);
-  assert.equal(loadUserPrefs("edge-existing").autoSubtitles, true);
-  assert.equal(loadUserPrefs("edge-other").forceAacOnEdge, true);
+test("le choix AAC après la mise à jour reste enregistré par profil", () => {
   assert.equal(saveUserPrefs("edge-existing", { forceAacOnEdge: true }).forceAacOnEdge, true);
+  saveUserPrefs("edge-existing", { forceAacOnEdge: "false" });
+  assert.equal(loadUserPrefs("edge-existing").forceAacOnEdge, true);
+  assert.equal(loadUserPrefs("edge-other").forceAacOnEdge, false);
+  assert.equal(saveUserPrefs("edge-existing", { forceAacOnEdge: false }).forceAacOnEdge, false);
 });

@@ -11,7 +11,7 @@ export function EdgeAudioModeSetting() {
   const t = useT();
   const { data, mutate } = useSWR<{ prefs: UserPrefs }>("/api/settings/preferences");
   const [saving, setSaving] = useState(false);
-  const forced = data?.prefs.forceAacOnEdge !== false;
+  const forced = data?.prefs.forceAacOnEdge === true;
 
   const toggle = async () => {
     setSaving(true);
