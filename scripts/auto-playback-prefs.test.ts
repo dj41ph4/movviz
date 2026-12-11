@@ -47,3 +47,16 @@ test("les options sont lues et écrites par le profil, pas par appareil", () => 
   assert.equal(loadUserPrefs("autoplay-shared").autoSkipCredits, true);
   assert.notEqual(loadUserPrefs("autoplay-other-user").autoSkipCredits, true);
 });
+
+test("le mode AAC forcé reste actif par défaut et le retour au mode normal est propre au profil", () => {
+  saveUserPrefs("edge-existing", { locale: "fr" });
+  assert.equal(loadUserPrefs("edge-existing").forceAacOnEdge, true);
+  assert.equal(loadUserPrefs("edge-other").forceAacOnEdge, true);
+  assert.equal(saveUserPrefs("edge-existing", { forceAacOnEdge: false }).forceAacOnEdge, false);
+
+  saveUserPrefs("edge-existing", { forceAacOnEdge: "true", autoSubtitles: true });
+  assert.equal(loadUserPrefs("edge-existing").forceAacOnEdge, false);
+  assert.equal(loadUserPrefs("edge-existing").autoSubtitles, true);
+  assert.equal(loadUserPrefs("edge-other").forceAacOnEdge, true);
+  assert.equal(saveUserPrefs("edge-existing", { forceAacOnEdge: true }).forceAacOnEdge, true);
+});

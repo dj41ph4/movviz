@@ -1,3 +1,10 @@
+## v1.29.44 — 11 december 2026
+
+### Start van de speler en audio-instelling voor Edge
+
+- Lokale bestanden starten met de door Movviz gedetecteerde sporen, ook als Plex traag reageert.
+- In Edge op Windows blijft geforceerde AAC de standaard voor Dolby Digital Plus. Kies Normaal in de spelerinstellingen om automatische codecselectie te herstellen.
+
 ## v1.29.43 — 11 december 2026
 
 ### Audiocompatibiliteit in Edge op Windows

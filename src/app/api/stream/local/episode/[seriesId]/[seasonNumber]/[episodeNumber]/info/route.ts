@@ -28,7 +28,8 @@ export async function GET(req: NextRequest, context: Ctx) {
   const episodeMediaId = `${seriesId}:s${seasonNumber}e${episodeNumber}`;
   // Même identifiant que /api/playback/prepare : la sonde ffprobe (déjà en
   // cache) fournit les pistes quand Plex n'a pas encore scanné le fichier.
-  const probe = isFfprobeEnabled();
+  const preferLocalMetadata = req.nextUrl.searchParams.get("metadata") === "local";
+  const probe = preferLocalMetadata || isFfprobeEnabled();
   const streamInfo = await getLocalStreamInfo(
     resolved.value.plexRatingKey, user.id,
     probe ? episodeMediaId : undefined,
@@ -36,6 +37,7 @@ export async function GET(req: NextRequest, context: Ctx) {
     episodeMediaId,
     // Repères de saut d'une source externe (réglage Métadonnées) — sans TMDb id, rien à demander.
     seriesTmdbId ? { key: episodeMediaId, api: { kind: "episode", tmdbId: seriesTmdbId, season: seasonNumber, episode: episodeNumber } } : undefined,
+    preferLocalMetadata,
   );
   return NextResponse.json({
     seriesId, seasonNumber, episodeNumber,

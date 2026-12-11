@@ -16,7 +16,6 @@
 
 import { detectCodecs } from "@/lib/player/webcodecs";
 import { isAppleMobile } from "@/lib/player/pictureInPicture";
-import { browserFromUserAgent } from "../browserName";
 import { detectCapabilities } from "../capabilities";
 import { deepBufferSupported } from "../ffmpeg/deepBuffer";
 import type { AudioCapability, ClientPlaybackProfile, SubtitleCapability, VideoCapability } from "./clientProfile";
@@ -70,8 +69,6 @@ async function probeAppleHevc() {
 export async function detectDesktopClientProfile(deviceId: string, appVersion: string): Promise<ClientPlaybackProfile> {
   const [codecs, browserCaps] = await Promise.all([detectCodecs(), detectCapabilities()]);
   const appleMobile = typeof navigator !== "undefined" && typeof document !== "undefined" && isAppleMobile(navigator);
-  const userAgent = typeof navigator !== "undefined" ? navigator.userAgent : "";
-  const windowsEdge = /\bWindows NT\b/i.test(userAgent) && browserFromUserAgent(userAgent)?.startsWith("Edge ");
 
   // maxWidth/maxHeight left unset (unbounded) once the codec is confirmed
   // to decode at 3840x2160 — checkVideoCompatibility() (decidePlayback.ts)
@@ -127,9 +124,7 @@ export async function detectDesktopClientProfile(deviceId: string, appVersion: s
   // The remux engine can fall back to a native <video> src, so an MSE-only
   // Dolby capability cannot be used to approve copying the audio track.
   if (codecs.ac3) audioCapabilities.push({ codec: "ac3", decode: true });
-  // Windows Edge reported E-AC-3 support but repeatedly stalled on copied audio
-  // with more than a minute buffered. Let the planner transcode only that track.
-  if (codecs.eac3 && !windowsEdge) audioCapabilities.push({ codec: "eac3", decode: true });
+  if (codecs.eac3) audioCapabilities.push({ codec: "eac3", decode: true });
   if (codecs.opus) audioCapabilities.push({ codec: "opus", decode: true });
   if (codecs.flac) audioCapabilities.push({ codec: "flac", decode: true });
   if (codecs.mp3 || codecs.mseMp3) audioCapabilities.push({ codec: "mp3", decode: true });

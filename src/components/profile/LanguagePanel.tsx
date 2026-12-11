@@ -4,6 +4,7 @@ import { Languages } from "lucide-react";
 import { useT, useI18n } from "@/i18n/provider";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { Toggle } from "@/components/ui/Toggle";
+import { EdgeAudioModeSetting } from "@/components/settings/EdgeAudioModeSetting";
 import { usePreferredAudioLanguage } from "@/lib/settings/usePreferredAudioLanguage";
 import { useAutoSubtitles } from "@/lib/settings/useAutoSubtitles";
 import { useAutoPlayback } from "@/lib/settings/useAutoPlayback";
@@ -50,6 +51,8 @@ export function LanguagePanel() {
           ))}
         </select>
       </div>
+
+      <EdgeAudioModeSetting />
 
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/8 pt-4">
         <div>

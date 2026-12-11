@@ -24,6 +24,8 @@ export interface DecidePlaybackInput {
   server: ServerPlaybackCapabilities;
   /** AudioTrack.index — falls back to the descriptor's own default/first track when omitted. */
   selectedAudio?: number;
+  /** Compatibility mode for Dolby Digital Plus on Edge for Windows. */
+  forceDolbyDigitalPlusAac?: boolean;
   /** SubtitleTrack.index, or null/undefined for "no subtitles". */
   selectedSubtitle?: number | null;
   quality?: "original" | "auto" | "4k" | "1440p" | "1080p" | "720p";
@@ -351,6 +353,7 @@ export function decidePlayback(input: DecidePlaybackInput): PlaybackPlan {
   const reasons: PlaybackReasonCode[] = [];
 
   const audioTrack = selectAudioTrack(media, input.selectedAudio);
+  const forceAac = !!input.forceDolbyDigitalPlusAac && !!audioTrack && normalizeCodecName(audioTrack.codec) === "eac3";
   const subtitleTrack = selectSubtitleTrack(media, input.selectedSubtitle);
   const defaultAudioTrack = media.audioTracks.find((t) => t.default) ?? media.audioTracks[0] ?? null;
   // Direct raw-file playback cannot select a non-default audio stream. A user
@@ -378,7 +381,9 @@ export function decidePlayback(input: DecidePlaybackInput): PlaybackPlan {
   // upscales and therefore does not force a transcode.
   const forcedQualityDownscale = !!forcedQualityMaxWidth && !!media.video.width && media.video.width > forcedQualityMaxWidth;
 
-  reasons.push(...videoCheck.reasons, ...audioCheck.reasons);
+  reasons.push(...videoCheck.reasons);
+  if (forceAac) reasons.push("FORCED_AAC_COMPATIBILITY");
+  else reasons.push(...audioCheck.reasons);
   if (forcedQualityDownscale) reasons.push("FORCED_QUALITY");
   if (!containerOk) reasons.push("CONTAINER_UNSUPPORTED");
   if (needsHevcRemux) reasons.push("HEVC_SAMPLE_ENTRY_UNSUPPORTED");
@@ -389,11 +394,13 @@ export function decidePlayback(input: DecidePlaybackInput): PlaybackPlan {
   // treated as a separate later step, so it goes through the exact same
   // ffmpeg-availability gate as any other forced video transcode below.
   const needsVideoTranscode = !videoCheck.compatible || subtitleAction === "BURN" || videoCheck.toneMapNeeded === true || forcedQualityDownscale;
-  const needsAudioTranscode = !audioCheck.compatible;
+  const needsAudioTranscode = forceAac || !audioCheck.compatible;
   // Rule §1.3: a container-only mismatch is a remux, never promoted to a
   // codec transcode — only reached when video didn't already need one.
   const needsRemuxOnly = (!containerOk || needsAudioTrackSelection || needsHevcRemux) && !needsVideoTranscode;
-  const audioTranscodeTarget = needsAudioTranscode ? pickTranscodeAudioCodec(client, audioTrack?.channels) : null;
+  const audioTranscodeTarget = forceAac
+    ? { codec: "aac", channels: 2 }
+    : needsAudioTranscode ? pickTranscodeAudioCodec(client, audioTrack?.channels) : null;
 
   if (needsVideoTranscode) {
     if (!server.ffmpegAvailable) {

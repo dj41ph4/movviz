@@ -1338,9 +1338,11 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
       // Calculée ici pour être réutilisée par la détection de stratégie
       // ci-dessous (même piste, jamais recalculée différemment).
       let localePreferredAudio: StreamTrack | undefined;
+      const { enabled, playbackEngine } = betaRef.current;
+      const useUnifiedEngine = enabled && (playbackEngine === "auto" || playbackEngine === "stable" || playbackEngine === "beta");
       try {
         const res = await fetch(localPlayback
-          ? `${localStreamPath}/info`
+          ? `${localStreamPath}/info${useUnifiedEngine ? "?metadata=local" : ""}`
           : `/api/stream/${ratingKey}/info`, { cache: "no-store" });
         if (res.ok) {
           info = (await res.json()) as StreamInfo;
@@ -1389,8 +1391,7 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
         }
       } catch { /* ignore */ }
 
-      const unifiedConfig = betaRef.current;
-      if (unifiedConfig.enabled && (unifiedConfig.playbackEngine === "auto" || unifiedConfig.playbackEngine === "stable" || unifiedConfig.playbackEngine === "beta")) {
+      if (useUnifiedEngine) {
         if (await tryStartLocalEngine(seekTo)) return;
         setBuffering(false);
         setOptimizing(false);

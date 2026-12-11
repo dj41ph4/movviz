@@ -1,3 +1,10 @@
+## v1.29.44 — 11 décembre 2026
+
+### Démarrage du lecteur et réglage audio Edge
+
+- La lecture d’un fichier local démarre avec les pistes détectées par Movviz, même si Plex tarde à répondre.
+- Sur Edge pour Windows, le mode AAC forcé reste activé par défaut pour le Dolby Digital Plus. Dans les réglages du lecteur, choisissez Normal pour rétablir la sélection automatique du codec.
+
 ## v1.29.43 — 11 décembre 2026
 
 ### Audio compatible sur Edge sous Windows

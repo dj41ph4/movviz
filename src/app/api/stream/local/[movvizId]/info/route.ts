@@ -24,6 +24,7 @@ export async function GET(req: NextRequest, context: Ctx) {
     resolved.value.plexRatingKey, user.id, movvizId, resolved.value.path ?? undefined, undefined,
     // Repères de saut d'une source externe (réglage Métadonnées) — sans TMDb id, rien à demander.
     tmdbId ? { key: movvizId, api: { kind: "movie", tmdbId } } : undefined,
+    req.nextUrl.searchParams.get("metadata") === "local",
   );
   return NextResponse.json({
     movvizId,

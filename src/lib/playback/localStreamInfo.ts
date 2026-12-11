@@ -101,45 +101,46 @@ const EXTERNAL_MARKERS_WAIT_MS = 1_200;
 
 export async function getLocalStreamInfo(
   plexRatingKey: string | null, userId: string, mediaId?: string, filePath?: string, markerMediaId?: string,
-  external?: ExternalMarkerTarget,
+  external?: ExternalMarkerTarget, preferLocalMetadata = false,
 ) {
   const pending = external ? ensureExternalMarkersWithin(external, EXTERNAL_MARKERS_WAIT_MS) : null;
-  const info = await buildLocalStreamInfo(plexRatingKey, userId, mediaId, filePath, markerMediaId);
+  const info = await buildLocalStreamInfo(plexRatingKey, userId, mediaId, filePath, markerMediaId, preferLocalMetadata);
   if (!pending) return info;
   await pending;
   return { ...info, markers: getPlaybackMarkers(plexRatingKey, markerMediaId ?? mediaId) };
 }
 
-async function buildLocalStreamInfo(plexRatingKey: string | null, userId: string, mediaId?: string, filePath?: string, markerMediaId?: string) {
+async function buildLocalStreamInfo(plexRatingKey: string | null, userId: string, mediaId?: string, filePath?: string, markerMediaId?: string, preferLocalMetadata = false) {
   // Les deux clés possibles du média : ratingKey Plex (sync Plex) et id
   // Movviz (sources sans Plex) — sans Plex, seule la seconde existe.
   // `markerMediaId` : identifiant Movviz même quand la sonde ffprobe (qui
   // consomme `mediaId`) est désactivée.
   const markers = getPlaybackMarkers(plexRatingKey, markerMediaId ?? mediaId);
-  if (!plexRatingKey) {
-    const localMedia = mediaId && filePath ? await getOrProbeMediaDescriptor(mediaId, filePath).catch(() => null) : null;
-    const local = localMedia ? streamsFromDescriptor(localMedia) : { audioStreams: [], subtitleStreams: [] };
-    // Titre purement local : la sonde donne les codecs et la durée, et le remux ffmpeg lit
-    // le fichier directement (route playback-ffmpeg) — sans cela un client sans décodeur DTS lisait
-    // un film muet. `localRemuxAvailable` est distinct de `ffmpegAvailable` (chemin Plex du lecteur
-    // web), pour ne rien changer au comportement du bureau.
-    const localRemuxAvailable = localMedia ? await isFfmpegAvailable().catch(() => false) : false;
-    return {
-      videoCodec: localMedia?.video?.codec?.toLowerCase() ?? null,
-      audioCodec: (local.audioStreams.find((stream) => stream.selected) ?? local.audioStreams[0])?.codec?.toLowerCase() ?? null,
-      container: localMedia?.container ?? null,
-      ...local,
-      ffmpegAvailable: false,
-      localRemuxAvailable,
-      durationMs: localMedia?.durationMs ?? null,
-      markers,
-    };
+  const localProbe = mediaId && filePath ? getOrProbeMediaDescriptor(mediaId, filePath).catch(() => null) : Promise.resolve(null);
+  // The unified player plans and selects tracks from the local descriptor.
+  // Plex IDs are only needed by clients that use Plex's playback routes.
+  if (!plexRatingKey || preferLocalMetadata) {
+    const localMedia = await localProbe;
+    if (localMedia || !plexRatingKey) {
+      const local = localMedia ? streamsFromDescriptor(localMedia) : { audioStreams: [], subtitleStreams: [] };
+      const localRemuxAvailable = localMedia ? await isFfmpegAvailable().catch(() => false) : false;
+      return {
+        videoCodec: localMedia?.video?.codec?.toLowerCase() ?? null,
+        audioCodec: (local.audioStreams.find((stream) => stream.selected) ?? local.audioStreams[0])?.codec?.toLowerCase() ?? null,
+        container: localMedia?.container ?? null,
+        ...local,
+        ffmpegAvailable: false,
+        localRemuxAvailable,
+        durationMs: localMedia?.durationMs ?? null,
+        markers,
+      };
+    }
   }
 
   const [part, ffmpegAvailable, media] = await Promise.all([
     resolvePlexPartUrl(plexRatingKey, userId),
     isFfmpegAvailable().catch(() => false),
-    mediaId && filePath ? getOrProbeMediaDescriptor(mediaId, filePath).catch(() => null) : Promise.resolve(null),
+    localProbe,
   ]);
   if (!part) {
     return {

@@ -3060,6 +3060,11 @@ export const it: Dictionary = {
   },
 
   player: {
+    edgeAudioMode: "Forza AAC in Edge",
+    edgeAudioModeHint: "Converte Dolby Digital Plus in AAC stereo in Edge su Windows. La modalità Normale segue le capacità del browser. Si applica alla prossima riproduzione.",
+    edgeAudioForced: "AAC forzato",
+    edgeAudioNormal: "Normale",
+    edgeAudioSaveError: "Impossibile salvare la modalità audio per Edge.",
     preferredAudioLanguage: "Lingua audio preferita",
     preferredAudioLanguageHint: "Traccia audio scelta di default all'avvio della riproduzione — su \"Automatica\", segue la lingua dell'interfaccia.",
     autoSubtitles: "Sottotitoli automatici",
@@ -3184,6 +3189,7 @@ export const it: Dictionary = {
     transcodingVideoHint: "Il video viene ricodificato, l’audio è mantenuto: pesante per il NAS.",
     transcodingReasons: "Motivo: {reasons}.",
     reason_AUDIO_CODEC_UNSUPPORTED: "il codec audio non è supportato da questo lettore",
+    reason_FORCED_AAC_COMPATIBILITY: "la modalità AAC forzata è attiva per Edge",
     reason_AUDIO_CHANNELS_UNSUPPORTED: "il numero di canali audio non è supportato",
     reason_AUDIO_TRACK_SELECTION_REQUIRED: "cambio di traccia audio",
     reason_VIDEO_CODEC_UNSUPPORTED: "il codec video non è supportato",

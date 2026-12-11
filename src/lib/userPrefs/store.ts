@@ -29,6 +29,8 @@ export interface UserPrefs {
   /** Movviz player is on by default; explicit false opens Plex instead.
    * The persisted key is retained for existing profiles. */
   betaPlayerEnabled?: boolean;
+  /** Convert Dolby Digital Plus to AAC on Edge for Windows. Enabled by default. */
+  forceAacOnEdge?: boolean;
   /** Langue audio préférée pour le choix de piste par défaut du lecteur —
    *  distincte de la langue d'interface (`locale`) : un utilisateur peut lire
    *  Movviz en français tout en préférant l'audio anglais, par exemple.
@@ -73,6 +75,7 @@ export interface UserPrefs {
 const VALID_VIEW_MODES: LibraryViewMode[] = ["large", "small", "list"];
 const VALID_LOCALES = ["fr", "en", "it", "nl", "de"] as const;
 const ISO_3166_1_ALPHA_2 = /^[A-Z]{2}$/;
+const DEFAULT_PREFS = { betaPlayerEnabled: true, specialEpisodesEnabled: false, forceAacOnEdge: true } satisfies UserPrefs;
 
 type Store = Record<string, UserPrefs & { specialsVisibilityVersion?: 1 }>;
 
@@ -104,6 +107,7 @@ function sanitize(prefs: unknown): UserPrefs {
   if (typeof p.locale === "string" && (VALID_LOCALES as readonly string[]).includes(p.locale)) clean.locale = p.locale as Locale;
   if (typeof p.libraryViewMode === "string" && VALID_VIEW_MODES.includes(p.libraryViewMode as LibraryViewMode)) clean.libraryViewMode = p.libraryViewMode as LibraryViewMode;
   if (typeof p.betaPlayerEnabled === "boolean") clean.betaPlayerEnabled = p.betaPlayerEnabled;
+  if (typeof p.forceAacOnEdge === "boolean") clean.forceAacOnEdge = p.forceAacOnEdge;
   if (typeof p.preferredAudioLanguage === "string" && (PREFERRED_AUDIO_LANGUAGES as readonly string[]).includes(p.preferredAudioLanguage)) {
     clean.preferredAudioLanguage = p.preferredAudioLanguage as PreferredAudioLanguage;
   }
@@ -119,7 +123,7 @@ function sanitize(prefs: unknown): UserPrefs {
 
 export function loadUserPrefs(userId: string): UserPrefs {
   const data = read();
-  return { betaPlayerEnabled: true, specialEpisodesEnabled: false, ...sanitize(data[userId]) };
+  return { ...DEFAULT_PREFS, ...sanitize(data[userId]) };
 }
 
 /** Merges — never overwrites fields the caller didn't include, since each
@@ -130,5 +134,5 @@ export function saveUserPrefs(userId: string, patch: unknown): UserPrefs {
   const data = read();
   data[userId] = { ...(data[userId] ?? {}), ...cleanPatch, specialsVisibilityVersion: 1 };
   write(data);
-  return { betaPlayerEnabled: true, specialEpisodesEnabled: false, ...sanitize(data[userId]) };
+  return { ...DEFAULT_PREFS, ...sanitize(data[userId]) };
 }

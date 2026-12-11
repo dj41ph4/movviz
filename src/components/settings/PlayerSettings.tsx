@@ -7,6 +7,7 @@ import { useCurrentUser } from "@/lib/auth/useCurrentUser";
 import { useBetaPlayer } from "@/lib/settings/useBetaPlayer";
 import { Toggle } from "@/components/ui/Toggle";
 import { BenchmarkPanel } from "@/components/settings/BenchmarkPanel";
+import { EdgeAudioModeSetting } from "@/components/settings/EdgeAudioModeSetting";
 
 export function PlayerSettings() {
   const t = useT();
@@ -40,6 +41,7 @@ export function PlayerSettings() {
           <span>{t("player.personalChoiceHint")}</span>
           <span className="flex shrink-0 items-center gap-1.5 font-semibold text-brand-glow"><UserRound className="h-4 w-4" />{t("player.personalChoiceLink")}</span>
         </Link>
+        <EdgeAudioModeSetting />
       </div>
 
       {isAdmin && (

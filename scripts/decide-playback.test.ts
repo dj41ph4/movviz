@@ -307,9 +307,8 @@ test("§74 Cas 2: desktop Edge — HEVC ok, TrueHD unsupported, MKV remuxed → 
   assert.equal(plan.subtitleAction, "DIRECT");
 });
 
-test("Windows Edge converts Dolby Digital Plus to AAC without re-encoding HEVC", async (t) => {
-  const chromiumUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/149.0.0.0 Safari/537.36";
-  let userAgent = `${chromiumUa} Edg/149.0.0.0`;
+test("Windows Edge can keep supported Dolby Digital Plus or force AAC without re-encoding HEVC", async (t) => {
+  const userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0";
   const canPlayType = (mime: string) => /hev1\.1|mp4a\.40\.2|ac-3|ec-3/.test(mime) ? "probably" : "";
   t.mock.getter(globalThis, "navigator", () => ({ userAgent, maxTouchPoints: 0 }));
   Object.defineProperties(globalThis, {
@@ -329,17 +328,22 @@ test("Windows Edge converts Dolby Digital Plus to AAC without re-encoding HEVC",
     ],
   });
   const edge = await detectDesktopClientProfile("d1", "1.0");
-  const plan = decidePlayback({ media: input, client: edge, server: FFMPEG_OK });
+  const request = { media: input, client: edge, server: FFMPEG_OK };
+  assert.equal(decidePlayback(request).audioAction, "COPY");
+
+  const plan = decidePlayback({ ...request, forceDolbyDigitalPlusAac: true });
   assert.equal(plan.mode, "DIRECT_STREAM");
   assert.equal(plan.videoAction, "COPY");
   assert.equal(plan.audioAction, "TRANSCODE");
   assert.equal(plan.targetAudioCodec, "aac");
   assert.equal(plan.targetAudioChannels, 2);
-  assert.equal(decidePlayback({ media: input, client: edge, server: FFMPEG_OK, selectedAudio: 2 }).audioAction, "COPY");
+  assert.ok(plan.reasons.includes("FORCED_AAC_COMPATIBILITY"));
+  assert.equal(decidePlayback({ ...request, forceDolbyDigitalPlusAac: true, selectedAudio: 2 }).audioAction, "COPY");
 
-  userAgent = chromiumUa;
-  const chrome = await detectDesktopClientProfile("d1", "1.0");
-  assert.equal(decidePlayback({ media: input, client: chrome, server: FFMPEG_OK }).audioAction, "COPY");
+  const edgeWithoutDolby = { ...edge, audioCapabilities: edge.audioCapabilities.filter((cap) => cap.codec !== "eac3") };
+  const unsupported = decidePlayback({ ...request, client: edgeWithoutDolby });
+  assert.equal(unsupported.audioAction, "TRANSCODE");
+  assert.ok(unsupported.reasons.includes("AUDIO_CODEC_UNSUPPORTED"));
 });
 
 test("§74 Cas 3: old client — HEVC and DTS both unsupported → TRANSCODE (HEVC→H264, DTS→AAC)", () => {

@@ -3061,6 +3061,11 @@ export const nl: Dictionary = {
   },
 
   player: {
+    edgeAudioMode: "AAC afdwingen in Edge",
+    edgeAudioModeHint: "Zet Dolby Digital Plus om naar stereo-AAC in Edge op Windows. In de normale modus volgt Movviz de mogelijkheden van de browser. Geldt vanaf de volgende keer dat je iets afspeelt.",
+    edgeAudioForced: "AAC afgedwongen",
+    edgeAudioNormal: "Normaal",
+    edgeAudioSaveError: "De audiomodus voor Edge kon niet worden opgeslagen.",
     preferredAudioLanguage: "Voorkeurstaal audio",
     preferredAudioLanguageHint: "Standaard audiotrack bij het starten van afspelen — bij \"Automatisch\" volgt dit de interfacetaal.",
     autoSubtitles: "Automatische ondertitels",
@@ -3185,6 +3190,7 @@ export const nl: Dictionary = {
     transcodingVideoHint: "De video wordt hercodeerd, de audio blijft behouden: zwaar voor de NAS.",
     transcodingReasons: "Reden: {reasons}.",
     reason_AUDIO_CODEC_UNSUPPORTED: "de audiocodec wordt door deze speler niet ondersteund",
+    reason_FORCED_AAC_COMPATIBILITY: "de afgedwongen AAC-modus is ingeschakeld voor Edge",
     reason_AUDIO_CHANNELS_UNSUPPORTED: "het aantal audiokanalen wordt niet ondersteund",
     reason_AUDIO_TRACK_SELECTION_REQUIRED: "wissel van audiospoor",
     reason_VIDEO_CODEC_UNSUPPORTED: "de videocodec wordt niet ondersteund",

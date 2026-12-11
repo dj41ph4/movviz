@@ -11,6 +11,7 @@ import type { ClientPlaybackProfile } from "@/lib/playback/engine/clientProfile"
 import { findTrackForLocale } from "@/lib/library/detectLanguage";
 import { isHdrDvToSdrEnabled } from "@/lib/settings/betaPlayer";
 import { loadUserPrefs } from "@/lib/userPrefs/store";
+import { browserFromUserAgent } from "@/lib/playback/browserName";
 
 export const dynamic = "force-dynamic";
 
@@ -99,6 +100,10 @@ export async function POST(req: NextRequest) {
   }
 
   const server = await detectServerCapabilities();
+  const prefs = loadUserPrefs(user.id);
+  const userAgent = req.headers.get("user-agent") ?? "";
+  const forceDolbyDigitalPlusAac = prefs.forceAacOnEdge !== false && clientProfile.clientType === "desktop-web"
+    && /\bWindows NT\b/i.test(userAgent) && browserFromUserAgent(userAgent)?.startsWith("Edge ") === true;
   let audioTrack = Number.isInteger(b.audioTrack) ? (b.audioTrack as number) : undefined;
   const requestedAudioLanguage = typeof b.audioLanguage === "string" ? b.audioLanguage.trim().toLowerCase() : "";
   if (audioTrack === undefined && requestedAudioLanguage) {
@@ -112,7 +117,6 @@ export async function POST(req: NextRequest) {
   // tout vient des pistes ffprobe du fichier.
   let autoSubtitle = false;
   if (subtitleTrackRaw === undefined) {
-    const prefs = loadUserPrefs(user.id);
     if (prefs.autoSubtitles === true) {
       // Langue du profil = langue d'interface choisie (drapeaux), distincte de
       // la langue audio préférée : un profil français qui préfère l'audio
@@ -137,7 +141,7 @@ export async function POST(req: NextRequest) {
   const measuredToneMapFactor = benchmarkRealtimeFactor("software_720p_tonemap");
 
   const plan = decidePlayback({
-    media, client: clientProfile, server, selectedAudio: audioTrack, selectedSubtitle: subtitleTrack, quality,
+    media, client: clientProfile, server, selectedAudio: audioTrack, selectedSubtitle: subtitleTrack, quality, forceDolbyDigitalPlusAac,
     performance: {
       toneMapRealtimeFactor: hdrDvToSdrEnabled ? measuredToneMapFactor : 0,
       software1080pRealtimeFactor: benchmarkRealtimeFactor("software_1080p"),

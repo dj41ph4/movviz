@@ -1,3 +1,10 @@
+## v1.29.44 — December 11, 2026
+
+### Playback startup and Edge audio setting
+
+- Local files start using the tracks detected by Movviz, even if Plex is slow to respond.
+- Forced AAC remains the default for Dolby Digital Plus in Edge on Windows. Select Normal in the player settings to restore automatic codec selection.
+
 ## v1.29.43 — December 11, 2026
 
 ### Audio compatibility in Edge on Windows

@@ -3059,6 +3059,11 @@ export const fr = {
   },
 
   player: {
+    edgeAudioMode: "Forcer l’AAC sur Edge",
+    edgeAudioModeHint: "Convertit le Dolby Digital Plus en AAC stéréo sur Edge sous Windows. En mode Normal, Movviz suit les capacités du navigateur. Appliqué à la prochaine lecture.",
+    edgeAudioForced: "AAC forcé",
+    edgeAudioNormal: "Normal",
+    edgeAudioSaveError: "Impossible d’enregistrer le mode audio pour Edge.",
     preferredAudioLanguage: "Langue audio préférée",
     preferredAudioLanguageHint: "Piste audio choisie par défaut à la lecture — sur « Automatique », suit la langue de l'interface.",
     autoSubtitles: "Sous-titres automatiques",
@@ -3182,6 +3187,7 @@ export const fr = {
     transcodingVideoHint: "La vidéo est ré-encodée, l’audio est conservé : lourd pour le NAS.",
     transcodingReasons: "Raison : {reasons}.",
     reason_AUDIO_CODEC_UNSUPPORTED: "le codec audio n’est pas pris en charge par ce lecteur",
+    reason_FORCED_AAC_COMPATIBILITY: "le mode AAC forcé est activé pour Edge",
     reason_AUDIO_CHANNELS_UNSUPPORTED: "le nombre de canaux audio n’est pas pris en charge",
     reason_AUDIO_TRACK_SELECTION_REQUIRED: "changement de piste audio",
     reason_VIDEO_CODEC_UNSUPPORTED: "le codec vidéo n’est pas pris en charge",
