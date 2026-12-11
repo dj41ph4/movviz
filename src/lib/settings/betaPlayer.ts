@@ -12,6 +12,7 @@ interface BetaPlayerConfig {
   enabled: boolean;
   /** Durée de cache en secondes pour les segments vidéo (0 = pas de cache). Défaut: 300s (5 min). */
   streamCacheTtl: number;
+  deepBufferEnabled: boolean;
   /**
    * Autorise uniquement le tonemapping HDR/Dolby Vision vers SDR. Même activé,
    * le planner garde son seuil de sécurité benchmark >= 3×. Désactivé = aucune
@@ -30,6 +31,7 @@ interface BetaPlayerConfig {
 const DEFAULT: BetaPlayerConfig = {
   enabled: true,
   streamCacheTtl: 300,
+  deepBufferEnabled: false,
   hdrDvToSdrEnabled: true,
   playbackEngine: "auto",
   debug: false,
@@ -74,6 +76,14 @@ export function getStreamCacheTtl(): number {
 export function setStreamCacheTtl(ttl: number): void {
   const cfg = load();
   save({ ...cfg, streamCacheTtl: Math.max(0, ttl) });
+}
+
+export function isDeepBufferEnabled(): boolean {
+  return load().deepBufferEnabled === true;
+}
+
+export function setDeepBufferEnabled(enabled: boolean): void {
+  save({ ...load(), deepBufferEnabled: enabled });
 }
 
 export function isHdrDvToSdrEnabled(): boolean {

@@ -3155,6 +3155,8 @@ export const en: Dictionary = {
     bufferTtl: "Playback reserve/cache",
     bufferTtlHint: "Retention used by playback and resume mechanisms.",
     hdrDvToSdr: "HDR / Dolby Vision → SDR conversion",
+    deepBuffer: "Deep buffer",
+    deepBufferHint: "Keeps extra video in reserve in the web player. When disabled, the player uses the browser buffer. Applies to every profile on their next playback.",
     hdrDvToSdrHint: "Covers HDR10, HDR10+, HLG and Dolby Vision. On: tone mapping stays allowed only if the real benchmark reaches at least 3×. Off: no conversion to SDR is allowed, even with a benchmark above 3×.",
     personalChoiceHint: "The “Movviz player” choice is personal: set it in your profile.",
     personalChoiceLink: "Profile > Preferences",

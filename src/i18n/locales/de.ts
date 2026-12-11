@@ -3154,6 +3154,8 @@ export const de: Dictionary = {
     bufferTtl: "Wiedergabereserve/Cache",
     bufferTtlHint: "Aufbewahrungsdauer für Wiedergabe- und Fortsetzungsmechanismen.",
     hdrDvToSdr: "HDR-/Dolby-Vision-→-SDR-Konvertierung",
+    deepBuffer: "Tiefer Puffer",
+    deepBufferHint: "Hält ein zusätzliches Videopolster im Webplayer. Bei deaktivierter Option verwendet der Player den Browserpuffer. Gilt für alle Profile ab der nächsten Wiedergabe.",
     hdrDvToSdrHint: "Umfasst HDR10, HDR10+, HLG und Dolby Vision. Aktiviert: Tonemapping bleibt nur erlaubt, wenn der echte Benchmark mindestens 3× erreicht. Deaktiviert: Keine Konvertierung nach SDR, auch nicht bei einem Benchmark über 3×.",
     personalChoiceHint: "Die Wahl „Movviz Player“ ist persönlich: Du stellst sie in deinem Profil ein.",
     personalChoiceLink: "Profil > Vorlieben",

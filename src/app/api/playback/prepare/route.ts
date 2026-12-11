@@ -9,7 +9,7 @@ import { createSession } from "@/lib/playback/engine/sessionManager";
 import { benchmarkRealtimeFactor } from "@/lib/playback/engine/serverBenchmark";
 import type { ClientPlaybackProfile } from "@/lib/playback/engine/clientProfile";
 import { findTrackForLocale } from "@/lib/library/detectLanguage";
-import { isHdrDvToSdrEnabled } from "@/lib/settings/betaPlayer";
+import { isDeepBufferEnabled, isHdrDvToSdrEnabled } from "@/lib/settings/betaPlayer";
 import { loadUserPrefs } from "@/lib/userPrefs/store";
 import { browserFromUserAgent } from "@/lib/playback/browserName";
 
@@ -171,6 +171,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({
     sessionId: session.sessionId,
+    deepBufferEnabled: isDeepBufferEnabled(),
     media,
     plan,
     tracks: { audio: media.audioTracks, subtitle: media.subtitleTracks },

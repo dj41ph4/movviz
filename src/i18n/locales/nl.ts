@@ -3155,6 +3155,8 @@ export const nl: Dictionary = {
     bufferTtl: "Afspeelreserve/cache",
     bufferTtlHint: "Bewaarperiode gebruikt door afspeel- en hervattingsmechanismen.",
     hdrDvToSdr: "HDR-/Dolby Vision-→-SDR-conversie",
+    deepBuffer: "Diepe buffer",
+    deepBufferHint: "Houdt extra video in reserve in de webspeler. Als dit uitstaat, gebruikt de speler de browserbuffer. Geldt voor alle profielen vanaf de volgende weergave.",
     hdrDvToSdrHint: "Omvat HDR10, HDR10+, HLG en Dolby Vision. Aan: tone mapping blijft alleen toegestaan als de echte benchmark minstens 3× haalt. Uit: geen conversie naar SDR, ook niet bij een benchmark boven 3×.",
     personalChoiceHint: "De keuze „Movviz player” is persoonlijk: stel die in je profiel in.",
     personalChoiceLink: "Profiel > Voorkeuren",

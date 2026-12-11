@@ -755,6 +755,8 @@ export const SETTINGS_SEARCH_KEYS: Record<string, string[]> = {
     "player.bufferTtlHint",
     "player.debugToggle",
     "player.debugToggleHint",
+    "player.deepBuffer",
+    "player.deepBufferHint",
     "player.edgeAudioForced",
     "player.edgeAudioMode",
     "player.edgeAudioModeHint",

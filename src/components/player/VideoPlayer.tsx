@@ -530,6 +530,7 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
         seekTo: pos,
         quality,
         debug: betaRef.current.debug,
+        deepBufferEnabled: betaRef.current.deepBufferEnabled,
       });
     } catch {
       // Filet de sécurité — le moteur déclenche déjà onError → fallback HLS
@@ -588,18 +589,18 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
     const pos = (videoRef.current?.currentTime ?? 0) + engine.seekBase;
     try {
       setBuffering(true);
-      const clientProfile = await detectDesktopClientProfile(getOrCreateDeviceId(), "1.0");
+      const clientProfile = await detectDesktopClientProfile(getOrCreateDeviceId(), "1.0", betaRef.current.deepBufferEnabled);
       const prepRes = await fetch("/api/playback/prepare", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ mediaId: movvizId ?? playbackId, ratingKey: hasRealPlexLink ? ratingKey : "", clientProfile, audioTrack, subtitleTrack, audioLanguage: localeRef.current, quality: toPlannerQuality(qualityRef.current) }),
       });
       if (!prepRes.ok) throw new Error("prepare_failed");
-      const prep = (await prepRes.json()) as { sessionId: string; plan?: { subtitleAction?: string }; tracks?: { audio?: { index: number }[]; subtitle?: { index: number }[] } };
+      const prep = (await prepRes.json()) as { sessionId: string; deepBufferEnabled?: boolean; plan?: { subtitleAction?: string }; tracks?: { audio?: { index: number }[]; subtitle?: { index: number }[] } };
       localEngineAudioTracksRef.current = prep.tracks?.audio ?? localEngineAudioTracksRef.current;
       localEngineSubtitleTracksRef.current = prep.tracks?.subtitle ?? localEngineSubtitleTracksRef.current;
       localEngineOverridesRef.current = { audioTrack, subtitleTrack, quality: toPlannerQuality(qualityRef.current) };
-      await engine.load(prep.sessionId, { seekTo: pos, debug: betaRef.current.debug });
+      await engine.load(prep.sessionId, { seekTo: pos, debug: betaRef.current.debug, deepBufferEnabled: prep.deepBufferEnabled, allowManagedMediaSource: isAppleMobile(navigator) });
       // Sous-titre texte « extrait » (EXTRACT/CONVERT) : le moteur ne le grave
       // pas dans la vidéo, c'est au lecteur de l'afficher depuis la session.
       clearFfmpegSubtitle();
@@ -1683,6 +1684,7 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
             seekTo,
             quality: qualityRef.current,
             debug: b.debug,
+            deepBufferEnabled: b.deepBufferEnabled,
           });
         } catch {
           fallbackFromFfmpeg();
@@ -1739,7 +1741,7 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
       const engineSelected = b.playbackEngine === "beta" || b.playbackEngine === "auto" || b.playbackEngine === "stable";
       if (!b.enabled || !engineSelected || !playbackId) return false;
       try {
-        const clientProfile = await detectDesktopClientProfile(getOrCreateDeviceId(), "1.0");
+        const clientProfile = await detectDesktopClientProfile(getOrCreateDeviceId(), "1.0", betaRef.current.deepBufferEnabled);
         const prepRes = await fetch("/api/playback/prepare", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -1763,6 +1765,7 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
         if (!prepRes.ok) return false;
         const prep = (await prepRes.json()) as {
           sessionId: string;
+          deepBufferEnabled?: boolean;
           plan: { mode: string; toneMap?: boolean; videoAction?: string; audioAction?: string; subtitleAction?: string; videoEncoderImpl?: string };
           stream: { url: string };
           media: { durationMs?: number; video?: { hdr?: { type?: string } } };
@@ -1911,7 +1914,7 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
         engine.setExpectedDuration((prep.media.durationMs ?? infoRef.current.durationMs ?? 0) / 1000);
         localEngineOverridesRef.current = overrides;
         try {
-          await engine.load(prep.sessionId, { seekTo, debug: b.debug, allowManagedMediaSource: isAppleMobile(navigator) });
+          await engine.load(prep.sessionId, { seekTo, debug: b.debug, deepBufferEnabled: prep.deepBufferEnabled, allowManagedMediaSource: isAppleMobile(navigator) });
         } catch {
           // Ownership was already taken above (ffmpegEngineRef/setFfmpegActive)
           // and onLocalEngineFailure() already ran its own fallback/error —

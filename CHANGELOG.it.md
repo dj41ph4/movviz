@@ -1,3 +1,9 @@
+## v1.29.46 — 11 dicembre 2026
+
+### Buffer profondo nel lettore web
+
+- Gli amministratori possono attivare il buffer profondo per tutti i profili in Impostazioni → Lettore. Dopo l’aggiornamento l’opzione è disattivata e il lettore usa il buffer del browser.
+
 ## v1.29.45 — 11 dicembre 2026
 
 ### Verifica GitHub e build macOS

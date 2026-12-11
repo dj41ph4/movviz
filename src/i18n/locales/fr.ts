@@ -3153,6 +3153,8 @@ export const fr = {
     bufferTtl: "Réserve/cache de lecture",
     bufferTtlHint: "Durée de conservation utilisée par les mécanismes de lecture et de reprise.",
     hdrDvToSdr: "Conversion HDR / Dolby Vision → SDR",
+    deepBuffer: "Tampon profond",
+    deepBufferHint: "Garde une réserve de vidéo supplémentaire dans le lecteur web. Désactivé, le lecteur utilise le tampon du navigateur. Le réglage s’applique à tous les profils à la prochaine lecture.",
     hdrDvToSdrHint: "Couvre HDR10, HDR10+, HLG et Dolby Vision. Activé : le tonemapping reste autorisé uniquement si le benchmark réel atteint au moins 3×. Désactivé : aucune conversion vers SDR n'est permise, même avec un benchmark supérieur à 3×.",
     personalChoiceHint: "Le choix « Movviz player » est personnel : il se règle dans ton profil.",
     personalChoiceLink: "Profil > Préférences",

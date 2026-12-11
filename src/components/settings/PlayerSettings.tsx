@@ -16,10 +16,12 @@ export function PlayerSettings() {
   const {
     adminEnabled,
     streamCacheTtl,
+    deepBufferEnabled,
     hdrDvToSdrEnabled,
     debug,
     setAdminEnabled,
     setStreamCacheTtl,
+    setDeepBufferEnabled,
     setHdrDvToSdrEnabled,
     setDebug,
   } = useBetaPlayer();
@@ -62,6 +64,10 @@ export function PlayerSettings() {
               </p>
             </div>
             <Toggle label={t("player.hdrDvToSdr")} on={hdrDvToSdrEnabled} onChange={() => setHdrDvToSdrEnabled(!hdrDvToSdrEnabled)} />
+          </div>
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/8 pt-4">
+            <div><p className="text-sm font-semibold text-ink">{t("player.deepBuffer")}</p><p className="text-xs text-ink-dim">{t("player.deepBufferHint")}</p></div>
+            <Toggle label={t("player.deepBuffer")} on={deepBufferEnabled} onChange={() => setDeepBufferEnabled(!deepBufferEnabled)} />
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/8 pt-4">
             <div><p className="text-sm font-semibold text-ink">{t("player.bufferTtl")}</p><p className="text-xs text-ink-dim">{t("player.bufferTtlHint")}</p></div>

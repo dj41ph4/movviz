@@ -1,3 +1,9 @@
+## v1.29.46 — 11. Dezember 2026
+
+### Tiefer Puffer im Webplayer
+
+- Admins können den tiefen Puffer für alle Profile unter Einstellungen → Player aktivieren. Nach dem Update ist die Option deaktiviert und der Player verwendet den Browserpuffer.
+
 ## v1.29.45 — 11. Dezember 2026
 
 ### GitHub-Validierung und macOS-Build

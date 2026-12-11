@@ -7,6 +7,7 @@ import { isMovvizPlayerEnabled } from "./playerPreference";
 interface BetaPlayerData {
   enabled: boolean;
   streamCacheTtl: number;
+  deepBufferEnabled: boolean;
   hdrDvToSdrEnabled: boolean;
   playbackEngine: EngineConfig;
   debug: boolean;
@@ -24,6 +25,7 @@ export function useBetaPlayer() {
 
   const adminEnabled = data?.enabled ?? false;
   const streamCacheTtl = data?.streamCacheTtl ?? 300;
+  const deepBufferEnabled = data?.deepBufferEnabled === true;
   const hdrDvToSdrEnabled = data?.hdrDvToSdrEnabled ?? true;
   const playbackEngine: EngineConfig = data?.playbackEngine ?? "auto";
   const debug = data?.debug ?? false;
@@ -31,7 +33,7 @@ export function useBetaPlayer() {
   const enabled = isMovvizPlayerEnabled(adminEnabled, userEnabled);
 
   const patch = async (body: Record<string, unknown>) => {
-    mutate({ enabled: adminEnabled, streamCacheTtl, hdrDvToSdrEnabled, playbackEngine, debug, ...body }, { revalidate: false });
+    mutate({ enabled: adminEnabled, streamCacheTtl, deepBufferEnabled, hdrDvToSdrEnabled, playbackEngine, debug, ...body }, { revalidate: false });
     try {
       await fetch("/api/settings/beta-player", {
         method: "PUT",
@@ -45,6 +47,7 @@ export function useBetaPlayer() {
 
   const setAdminEnabled = (next: boolean) => patch({ enabled: next });
   const setStreamCacheTtl = (ttl: number) => patch({ streamCacheTtl: ttl });
+  const setDeepBufferEnabled = (next: boolean) => patch({ deepBufferEnabled: next });
   const setHdrDvToSdrEnabled = (next: boolean) => patch({ hdrDvToSdrEnabled: next });
   const setDebug = (next: boolean) => patch({ debug: next });
 
@@ -66,6 +69,7 @@ export function useBetaPlayer() {
     adminEnabled,
     userEnabled,
     streamCacheTtl,
+    deepBufferEnabled,
     hdrDvToSdrEnabled,
     playbackEngine,
     debug,
@@ -73,6 +77,7 @@ export function useBetaPlayer() {
     setAdminEnabled,
     setUserEnabled,
     setStreamCacheTtl,
+    setDeepBufferEnabled,
     setHdrDvToSdrEnabled,
     setDebug,
   };

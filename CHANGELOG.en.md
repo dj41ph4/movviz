@@ -1,3 +1,9 @@
+## v1.29.46 — December 11, 2026
+
+### Deep buffer in the web player
+
+- Admins can enable deep buffering for all profiles in Settings → Player. After the update, the option is off and the player uses the browser buffer.
+
 ## v1.29.45 — December 11, 2026
 
 ### GitHub validation and macOS build

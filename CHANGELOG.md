@@ -1,3 +1,9 @@
+## v1.29.46 — 11 décembre 2026
+
+### Tampon profond du lecteur web
+
+- Les admins peuvent activer le tampon profond pour tous les profils dans Réglages → Lecteur. Après la mise à jour, l’option est désactivée et le lecteur utilise le tampon du navigateur.
+
 ## v1.29.45 — 11 décembre 2026
 
 ### Validation GitHub et build macOS

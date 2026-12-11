@@ -1,3 +1,9 @@
+## v1.29.46 — 11 december 2026
+
+### Diepe buffer in de webspeler
+
+- Beheerders kunnen de diepe buffer voor alle profielen aanzetten via Instellingen → Speler. Na de update staat de optie uit en gebruikt de speler de browserbuffer.
+
 ## v1.29.45 — 11 december 2026
 
 ### GitHub-validatie en macOS-build

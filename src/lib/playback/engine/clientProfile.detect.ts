@@ -66,7 +66,7 @@ async function probeAppleHevc() {
   return { main, main10, main10_4k };
 }
 
-export async function detectDesktopClientProfile(deviceId: string, appVersion: string): Promise<ClientPlaybackProfile> {
+export async function detectDesktopClientProfile(deviceId: string, appVersion: string, deepBufferEnabled = false): Promise<ClientPlaybackProfile> {
   const [codecs, browserCaps] = await Promise.all([detectCodecs(), detectCapabilities()]);
   const appleMobile = typeof navigator !== "undefined" && typeof document !== "undefined" && isAppleMobile(navigator);
 
@@ -162,7 +162,7 @@ export async function detectDesktopClientProfile(deviceId: string, appVersion: s
     // Aucun conteneur déclaré quand le tampon profond est disponible : même un .mp4 passe par le
     // flux du serveur (vidéo et audio copiés), seul chemin où l'on maîtrise l'avance. Un `<video>`
     // en lecture directe reste à 3-15 s de tampon, sans réglage possible (mesuré en prod).
-    containers: deepBufferSupported() ? [] : ["mp4"],
+    containers: deepBufferEnabled && deepBufferSupported() ? [] : ["mp4"],
     ...(appleMobile ? { hevcSampleEntry: "hvc1" as const } : {}),
     videoCapabilities,
     audioCapabilities,
