@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { detectDesktopClientProfile } from "../src/lib/playback/engine/clientProfile.detect.ts";
 import { decidePlayback } from "../src/lib/playback/engine/decidePlayback.ts";
 import type { MediaDescriptor } from "../src/lib/playback/engine/mediaDescriptor.ts";
 import type { ClientPlaybackProfile } from "../src/lib/playback/engine/clientProfile.ts";
@@ -304,6 +305,41 @@ test("§74 Cas 2: desktop Edge — HEVC ok, TrueHD unsupported, MKV remuxed → 
   assert.equal(plan.targetAudioCodec, "aac");
   assert.equal(plan.containerAction, "REMUX");
   assert.equal(plan.subtitleAction, "DIRECT");
+});
+
+test("Windows Edge converts Dolby Digital Plus to AAC without re-encoding HEVC", async (t) => {
+  const chromiumUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/149.0.0.0 Safari/537.36";
+  let userAgent = `${chromiumUa} Edg/149.0.0.0`;
+  const canPlayType = (mime: string) => /hev1\.1|mp4a\.40\.2|ac-3|ec-3/.test(mime) ? "probably" : "";
+  t.mock.getter(globalThis, "navigator", () => ({ userAgent, maxTouchPoints: 0 }));
+  Object.defineProperties(globalThis, {
+    document: { configurable: true, value: { createElement: () => ({ canPlayType }) } },
+    window: { configurable: true, value: { MediaSource: class {} } },
+  });
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, "document");
+    Reflect.deleteProperty(globalThis, "window");
+  });
+
+  const input = media({
+    video: { index: 0, codec: "hevc", width: 1920, height: 817, bitDepth: 8 },
+    audioTracks: [
+      { index: 1, codec: "eac3", channels: 6, default: true },
+      { index: 2, codec: "aac", channels: 2, default: false },
+    ],
+  });
+  const edge = await detectDesktopClientProfile("d1", "1.0");
+  const plan = decidePlayback({ media: input, client: edge, server: FFMPEG_OK });
+  assert.equal(plan.mode, "DIRECT_STREAM");
+  assert.equal(plan.videoAction, "COPY");
+  assert.equal(plan.audioAction, "TRANSCODE");
+  assert.equal(plan.targetAudioCodec, "aac");
+  assert.equal(plan.targetAudioChannels, 2);
+  assert.equal(decidePlayback({ media: input, client: edge, server: FFMPEG_OK, selectedAudio: 2 }).audioAction, "COPY");
+
+  userAgent = chromiumUa;
+  const chrome = await detectDesktopClientProfile("d1", "1.0");
+  assert.equal(decidePlayback({ media: input, client: chrome, server: FFMPEG_OK }).audioAction, "COPY");
 });
 
 test("§74 Cas 3: old client — HEVC and DTS both unsupported → TRANSCODE (HEVC→H264, DTS→AAC)", () => {
