@@ -1,3 +1,10 @@
+## v1.29.45 — 11 december 2026
+
+### GitHub-validatie en macOS-build
+
+- De test voor vergrendelingslogboeken slaagt op Node.js 22, zodat de Playback-validatie op GitHub weer kan draaien.
+- De macOS-build kan opnieuw worden gestart op een tweede Apple Silicon-runner als de gebruikelijke runner niet beschikbaar is.
+
 ## v1.29.44 — 11 december 2026
 
 ### Start van de speler en audio-instelling voor Edge

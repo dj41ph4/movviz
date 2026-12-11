@@ -1,3 +1,10 @@
+## v1.29.45 — 11 décembre 2026
+
+### Validation GitHub et build macOS
+
+- Le test du journal des verrous passe sous Node.js 22, ce qui débloque la validation Playback sur GitHub.
+- Le build macOS peut être relancé sur un second runner Apple Silicon quand le runner habituel est indisponible.
+
 ## v1.29.44 — 11 décembre 2026
 
 ### Démarrage du lecteur et réglage audio Edge

@@ -1,3 +1,10 @@
+## v1.29.45 — December 11, 2026
+
+### GitHub validation and macOS build
+
+- The lock logging test passes on Node.js 22, unblocking GitHub Playback validation.
+- The macOS build can be rerun on another Apple Silicon runner when the usual runner is unavailable.
+
 ## v1.29.44 — December 11, 2026
 
 ### Playback startup and Edge audio setting

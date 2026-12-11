@@ -10,7 +10,6 @@ process.env.MOVVIZ_DATA_DIR = config;
 
 const { withKeyLock } = await import("../src/lib/library/locks.ts");
 const { getSearchLog } = await import("../src/lib/diagnostic/searchLog.ts");
-const flush = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
 
 test("the lock still serialises, returns results and survives a failing holder", async () => {
   const order: string[] = [];
@@ -33,12 +32,9 @@ test("a caller kept waiting a full minute writes who holds the lock, once — an
     const waiter = withKeyLock("series:stuck", async () => "got it");
     const quick = withKeyLock("series:free", async () => "ok");
     assert.equal(await quick, "ok");
-    await flush();
-    mock.timers.tick(59_000);
-    await flush();
+    mock.timers.tick(59_999);
     assert.equal(getSearchLog().filter((l) => l.step === "lock.wait").length, 0);
-    mock.timers.tick(2_000);
-    await flush();
+    mock.timers.tick(1);
     const lines = getSearchLog().filter((l) => l.step === "lock.wait");
     assert.equal(lines.length, 1, "one line: the waiter (the holder itself and the released lock say nothing)");
     assert.match(lines[0].message, /series:stuck/);
@@ -47,7 +43,6 @@ test("a caller kept waiting a full minute writes who holds the lock, once — an
     await holder;
     assert.equal(await waiter, "got it");
     mock.timers.tick(120_000);
-    await flush();
     assert.equal(getSearchLog().filter((l) => l.step === "lock.wait").length, 1);
   } finally {
     mock.timers.reset();

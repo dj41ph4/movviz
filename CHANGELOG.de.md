@@ -1,3 +1,10 @@
+## v1.29.45 — 11. Dezember 2026
+
+### GitHub-Validierung und macOS-Build
+
+- Der Test für das Sperrprotokoll läuft unter Node.js 22 und gibt die Playback-Validierung auf GitHub wieder frei.
+- Der macOS-Build kann auf einem zweiten Apple-Silicon-Runner neu gestartet werden, wenn der übliche Runner nicht verfügbar ist.
+
 ## v1.29.44 — 11. Dezember 2026
 
 ### Wiedergabestart und Audioeinstellung für Edge

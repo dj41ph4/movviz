@@ -10,6 +10,8 @@
  * torrent). Anchored on globalThis — Next.js bundles routes/schedulers
  * separately, so a module-level Map wouldn't be shared between them.
  */
+import { recordSearchLog } from "@/lib/diagnostic/searchLog";
+
 const gLocks = globalThis as typeof globalThis & {
   __movvizKeyLock?: Map<string, Promise<unknown>>;
   __movvizKeyLockHolders?: Map<string, { since: number; where: string }>;
@@ -34,11 +36,11 @@ export function withKeyLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
   // on a series lock and nothing said who held it.
   const waiting = setTimeout(() => {
     const holder = holders.get(key);
-    void import("@/lib/diagnostic/searchLog").then(({ recordSearchLog }) => recordSearchLog(
+    recordSearchLog(
       "warn",
       "lock.wait",
       `Verrou « ${key} » attendu depuis 1 min par [${where}] — ${holder ? `tenu depuis ${Math.round((Date.now() - holder.since) / 1000)} s par [${holder.where}]` : "détenteur inconnu"}`,
-    )).catch(() => {});
+    );
   }, LONG_WAIT_MS);
   waiting.unref?.();
   const held = () => {

@@ -8,8 +8,10 @@ on:
       - 'src/app/api/playback-ffmpeg/**'
       - 'src/lib/playback/engine/**'
       - 'src/lib/playback/ffmpeg/**'
+      - 'src/lib/library/locks.ts'
       - 'src/components/player/VideoPlayer.tsx'
       - 'scripts/decide-playback.test.ts'
+      - 'scripts/key-lock-trace.test.ts'
       - 'scripts/playback-session-manager.test.ts'
       - '.github/workflows/playback-stream-validation.yml'
   workflow_dispatch:

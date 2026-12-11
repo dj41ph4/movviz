@@ -1,3 +1,10 @@
+## v1.29.45 — 11 dicembre 2026
+
+### Verifica GitHub e build macOS
+
+- Il test del registro dei blocchi passa su Node.js 22 e sblocca la verifica Playback su GitHub.
+- Se il runner abituale non è disponibile, la build macOS può essere rilanciata su un secondo runner Apple Silicon.
+
 ## v1.29.44 — 11 dicembre 2026
 
 ### Avvio del lettore e impostazione audio per Edge
