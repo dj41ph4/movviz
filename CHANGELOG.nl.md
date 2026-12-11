@@ -1,3 +1,9 @@
+## v1.29.43 — 11 december 2026
+
+### Audiocompatibiliteit in Edge op Windows
+
+- Om korte afspeelonderbrekingen in Edge op Windows te omzeilen, zet de speler Dolby Digital Plus-audiosporen om naar stereo-AAC en behoudt hij de oorspronkelijke video als Edge die kan decoderen.
+
 ## v1.29.42 — 11 december 2026
 
 ### Ondertitels en muisaanwijzer in de webspeler

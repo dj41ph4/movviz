@@ -1,3 +1,9 @@
+## v1.29.43 — 11. Dezember 2026
+
+### Audiokompatibilität in Edge unter Windows
+
+- Um kurze Wiedergabeunterbrechungen in Edge unter Windows zu umgehen, wandelt der Player Dolby-Digital-Plus-Tonspuren in Stereo-AAC um. Kann Edge das Originalvideo decodieren, wird es unverändert wiedergegeben.
+
 ## v1.29.42 — 11. Dezember 2026
 
 ### Untertitel und Mauszeiger im Webplayer

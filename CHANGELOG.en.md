@@ -1,3 +1,9 @@
+## v1.29.43 — December 11, 2026
+
+### Audio compatibility in Edge on Windows
+
+- To work around brief playback interruptions in Edge on Windows, the player converts Dolby Digital Plus tracks to stereo AAC and keeps the original video when Edge can decode it.
+
 ## v1.29.42 — December 11, 2026
 
 ### Web player subtitles and cursor

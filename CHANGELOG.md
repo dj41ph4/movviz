@@ -1,3 +1,9 @@
+## v1.29.43 — 11 décembre 2026
+
+### Audio compatible sur Edge sous Windows
+
+- Pour contourner des microcoupures sur Edge sous Windows, le lecteur convertit les pistes Dolby Digital Plus en AAC stéréo et conserve la vidéo d’origine quand Edge sait la décoder.
+
 ## v1.29.42 — 11 décembre 2026
 
 ### Sous-titres et curseur du lecteur web

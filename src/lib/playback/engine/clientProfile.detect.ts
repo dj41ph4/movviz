@@ -16,6 +16,7 @@
 
 import { detectCodecs } from "@/lib/player/webcodecs";
 import { isAppleMobile } from "@/lib/player/pictureInPicture";
+import { browserFromUserAgent } from "../browserName";
 import { detectCapabilities } from "../capabilities";
 import { deepBufferSupported } from "../ffmpeg/deepBuffer";
 import type { AudioCapability, ClientPlaybackProfile, SubtitleCapability, VideoCapability } from "./clientProfile";
@@ -69,6 +70,8 @@ async function probeAppleHevc() {
 export async function detectDesktopClientProfile(deviceId: string, appVersion: string): Promise<ClientPlaybackProfile> {
   const [codecs, browserCaps] = await Promise.all([detectCodecs(), detectCapabilities()]);
   const appleMobile = typeof navigator !== "undefined" && typeof document !== "undefined" && isAppleMobile(navigator);
+  const userAgent = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  const windowsEdge = /\bWindows NT\b/i.test(userAgent) && browserFromUserAgent(userAgent)?.startsWith("Edge ");
 
   // maxWidth/maxHeight left unset (unbounded) once the codec is confirmed
   // to decode at 3840x2160 — checkVideoCompatibility() (decidePlayback.ts)
@@ -121,21 +124,12 @@ export async function detectDesktopClientProfile(deviceId: string, appVersion: s
   // desktop web client; a platform with a real channel-count API (Android
   // TV/mobile, once their detectors exist) can declare a higher cap.
   if (codecs.aac) audioCapabilities.push({ codec: "aac", decode: true, maxChannels: 2 });
-  // Deliberately codecs.ac3/eac3 ONLY here, never OR'd with mseAc3/mseEac3.
-  // This engine's client delivers the stream via native <video> src
-  // (progressive fMP4 pipe, no MediaSource) — see FfmpegRemuxEngine.ts's own
-  // header comment. mseAc3/mseEac3 answer "can hls.js/MSE play this",
-  // a completely different consumption path; treating it as proof native
-  // playback works reproduces the exact bug remuxSession.ts's
-  // COPY_SAFE_AUDIO whitelist was written to avoid (see its own comment:
-  // "ici le flux est lu par le décodeur NATIF... copier l'AC-3 produirait
-  // un flux muet"). The OLD ffmpeg-remux leg has a live silent-audio
-  // watcher as a safety net for a wrong "yes" here; this engine has no such
-  // live monitoring, so the declared capability itself has to be the
-  // trustworthy signal instead of leaning on a probe answering a different
-  // question.
+  // The remux engine can fall back to a native <video> src, so an MSE-only
+  // Dolby capability cannot be used to approve copying the audio track.
   if (codecs.ac3) audioCapabilities.push({ codec: "ac3", decode: true });
-  if (codecs.eac3) audioCapabilities.push({ codec: "eac3", decode: true });
+  // Windows Edge reported E-AC-3 support but repeatedly stalled on copied audio
+  // with more than a minute buffered. Let the planner transcode only that track.
+  if (codecs.eac3 && !windowsEdge) audioCapabilities.push({ codec: "eac3", decode: true });
   if (codecs.opus) audioCapabilities.push({ codec: "opus", decode: true });
   if (codecs.flac) audioCapabilities.push({ codec: "flac", decode: true });
   if (codecs.mp3 || codecs.mseMp3) audioCapabilities.push({ codec: "mp3", decode: true });

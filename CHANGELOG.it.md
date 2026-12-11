@@ -1,3 +1,9 @@
+## v1.29.43 — 11 dicembre 2026
+
+### Compatibilità audio in Edge su Windows
+
+- Per aggirare le brevi interruzioni in Edge su Windows, il lettore converte le tracce Dolby Digital Plus in AAC stereo e mantiene il video originale quando Edge riesce a decodificarlo.
+
 ## v1.29.42 — 11 dicembre 2026
 
 ### Sottotitoli e cursore del lettore web
