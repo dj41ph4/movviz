@@ -1,3 +1,10 @@
+## v1.29.42 — 11. Dezember 2026
+
+### Untertitel und Mauszeiger im Webplayer
+
+- Textuntertitel bleiben beim Fortsetzen eines Videos und beim Springen in der Wiedergabe synchron, auch in der Edge-Web-App.
+- Im Vollbild verschwindet der Mauszeiger nach wenigen Sekunden Inaktivität zusammen mit den Bedienelementen und erscheint wieder, sobald die Maus bewegt wird.
+
 ## v1.29.41 — 9. Dezember 2026
 
 ### Ein fertiger Download wird immer importiert

@@ -1,3 +1,10 @@
+## v1.29.42 — 11 dicembre 2026
+
+### Sottotitoli e cursore del lettore web
+
+- I sottotitoli di testo restano sincronizzati quando riprendi un video o salti a un altro punto della riproduzione, anche nell’app web di Edge.
+- A schermo intero il cursore scompare insieme ai comandi dopo qualche secondo di inattività e riappare appena muovi il mouse.
+
 ## v1.29.41 — 9 dicembre 2026
 
 ### Un download completato viene sempre importato

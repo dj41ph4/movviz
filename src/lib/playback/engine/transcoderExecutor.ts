@@ -15,6 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import type { MediaDescriptor } from "./mediaDescriptor";
 import type { PlaybackPlan } from "./playbackPlan";
+import { webvttSidecarArgs } from "../ffmpeg/webvttSidecar";
 import { recordStartup, type StartupTrace } from "@/lib/playbackTelemetry";
 import { MAX_CONCURRENT_TRANSCODES, totalActiveTranscodeSessions } from "./sharedTranscodeLimit";
 
@@ -460,7 +461,7 @@ export function startTranscoderSession(
     // -flush_packets 1 : sans lui, ffmpeg garde le WebVTT dans son tampon
     // d'écriture (~32 Ko, soit des dizaines de minutes de dialogues) — le
     // fichier restait vide et le lecteur n'affichait aucun sous-titre.
-    args.push("-map", `0:${subtitleIndex}`, "-c:s", "webvtt", "-flush_packets", "1", "-f", "webvtt", vttPath);
+    args.push(...webvttSidecarArgs(`0:${subtitleIndex}`, seekSec, vttPath));
   }
 
   const bin = resolveFfmpegBinary();

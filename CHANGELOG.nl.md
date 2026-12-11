@@ -1,3 +1,10 @@
+## v1.29.42 — 11 december 2026
+
+### Ondertitels en muisaanwijzer in de webspeler
+
+- Tekstondertitels blijven synchroon als je een video hervat of naar een ander punt springt, ook in de Edge-webapp.
+- In volledig scherm verdwijnt de muisaanwijzer na enkele seconden inactiviteit samen met de bediening. Zodra je de muis beweegt, verschijnt de aanwijzer weer.
+
 ## v1.29.41 — 9 december 2026
 
 ### Een voltooide download wordt altijd geïmporteerd

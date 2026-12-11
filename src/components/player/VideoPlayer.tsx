@@ -3001,7 +3001,7 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
           // instead: true browser fullscreen always gets a solid black,
           // unrounded, unconstrained box regardless of embedded/panel mode.
           fullscreen ? "fixed inset-0 h-[100dvh] w-[100dvw] rounded-none max-w-none bg-black" : embedded ? "h-full w-full rounded-none bg-transparent" : "bg-surface",
-          !controlsVisible && playing && !buffering && !panelOpen ? "cursor-none" : undefined,
+          !controlsShown && "cursor-none",
           // h-[80vh] centered (flex items-center on the outer wrapper) split
           // 10vh of empty space above AND below the panel — the controls bar
           // (anchored to THIS box's bottom-0, not the viewport's) sat well
@@ -3112,8 +3112,7 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
             // confirmed live via computed styles on a 2560×1080 viewport
             // (this box measured 1427px tall vs. 907px available).
             "relative flex min-h-0 flex-1 items-center justify-center",
-            embedded ? "bg-transparent" : "bg-black",
-            controlsVisible || !playing || buffering ? "" : "cursor-none"
+            embedded ? "bg-transparent" : "bg-black"
           )}
           onMouseMove={resetHideTimer}
           onMouseEnter={resetHideTimer}
@@ -3147,7 +3146,10 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
                 // ultrawide monitor this deliberately produces side bars:
                 // filling the width would crop the lower part of a 16:9
                 // movie and hide player controls/content.
-                className="h-full w-full cursor-pointer touch-manipulation object-contain bg-black"
+                className={cn(
+                  "h-full w-full touch-manipulation object-contain bg-black",
+                  controlsShown ? "cursor-pointer" : "cursor-none"
+                )}
                 autoPlay
                 playsInline
                 onLoadedMetadata={refreshPiP}
@@ -3284,7 +3286,7 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
                   aria-hidden={undefined}
                   className={cn(
                     "pointer-events-none absolute inset-x-0 bottom-0 z-40 bg-gradient-to-t from-black/95 via-black/72 to-transparent pt-24 pb-[max(env(safe-area-inset-bottom),0.75rem)] transition-opacity duration-300",
-                    controlsVisible || !playing || buffering || panelOpen || showResume ? "opacity-100" : "opacity-0 [&>*]:pointer-events-none"
+                    controlsShown ? "opacity-100" : "opacity-0 [&>*]:pointer-events-none"
                   )}
                 >
                   <div className="touch-player-controls pointer-events-auto mx-auto max-w-[1600px] px-4 sm:px-6">

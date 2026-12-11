@@ -12,6 +12,7 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { resolveFfmpegBinary } from "../engine/mediaRuntime";
+import { webvttSidecarArgs } from "./webvttSidecar";
 import { Readable } from "node:stream";
 import { existsSync, unlinkSync } from "node:fs";
 import os from "node:os";
@@ -365,7 +366,7 @@ export function startRemux(
     // -flush_packets 1 : sans lui, ffmpeg garde le WebVTT dans son tampon
     // d'écriture (~32 Ko, soit des dizaines de minutes de dialogues) — le
     // fichier restait vide et le lecteur n'affichait aucun sous-titre.
-    args.push("-map", `0:s:${subIdx}`, "-c:s", "webvtt", "-flush_packets", "1", "-f", "webvtt", vttPath);
+    args.push(...webvttSidecarArgs(`0:s:${subIdx}`, seekSec, vttPath));
     console.log(`[remux] ${key} sortie WebVTT piste=0:s:${subIdx} fichier=${vttPath}`);
   } else {
     console.log(`[remux] ${key} pas de piste sous-titres texte — pas de sortie WebVTT`);

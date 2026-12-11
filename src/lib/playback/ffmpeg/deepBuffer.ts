@@ -383,7 +383,7 @@ export class DeepBufferFeed {
     this.reserveBytes = 0;
     this.notify();
     try { this.ctrl.abort(); } catch { /* déjà coupé */ }
-    try { void this.reader?.cancel(); } catch { /* ignore */ }
+    void this.reader?.cancel().catch(() => void 0); // fetch abort may already have rejected the stream.
     if (this.objectUrl) { try { URL.revokeObjectURL(this.objectUrl); } catch { /* ignore */ } this.objectUrl = null; }
     if (this.restoreRemotePlayback) {
       this.video.disableRemotePlayback = false;

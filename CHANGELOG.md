@@ -1,3 +1,10 @@
+## v1.29.42 — 11 décembre 2026
+
+### Sous-titres et curseur du lecteur web
+
+- Les sous-titres texte restent synchronisés quand on reprend une vidéo ou qu’on avance dans la lecture, y compris dans l’application web Edge.
+- En plein écran, le curseur se masque avec les commandes après quelques secondes d’inactivité et réapparaît dès que la souris bouge.
+
 ## v1.29.41 — 9 décembre 2026
 
 ### Un téléchargement terminé s'importe toujours

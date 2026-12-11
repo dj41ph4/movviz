@@ -1,3 +1,10 @@
+## v1.29.42 — December 11, 2026
+
+### Web player subtitles and cursor
+
+- Text subtitles stay in sync when you resume a video or seek, including in the Edge web app.
+- In fullscreen, the cursor hides with the controls after a few seconds of inactivity and reappears when the mouse moves.
+
 ## v1.29.41 — December 9, 2026
 
 ### A finished download always gets imported
