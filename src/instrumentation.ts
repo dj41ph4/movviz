@@ -188,6 +188,10 @@ export async function register() {
     }
     clearAllRateLimits();
 
+    // Movie files a Plex resync re-dated to « now » get their real arrival
+    // back: in the background, the boot never waits for it.
+    setTimeout(() => { void import("@/lib/library/arrivalRepair").then((m) => m.repairRedatedArrivals()).catch(() => 0); }, 120_000);
+
     // Dates of Plex views stored in seconds by the old history parsing
     // (« vu le » in 1970): repaired once, before any sync runs. Idempotent.
     await phase("dates des vues Plex", async () => {

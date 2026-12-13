@@ -291,11 +291,28 @@ export function toLibraryFileReconciled(plex: PlexLibraryItem, existingFile: Lib
   if (existingFile) {
     const sameFile = existingFile.size === file.size &&
       isSamePhysicalFileCached(existingFile.path, file.path, 2, loadPathMappings());
-    file.addedAt = sameFile || (keepAddedAt && existingFile.addedAt > 0)
+    // Plex sometimes re-creates an item for a file that never changed (new
+    // ratingKey, new Plex addedAt — Spirale and Teen Titans GO! on
+    // 2026-12-13, right after another import in the same folder). A file the
+    // disk says was last written before we recorded it is that same file:
+    // only a file written since then is a new arrival.
+    const keep = sameFile || (keepAddedAt && existingFile.addedAt > 0) ||
+      fileUnchangedSince(existingFile.diskPath ?? file.path, existingFile.addedAt);
+    file.addedAt = keep
       ? (existingFile.addedAt > 0 ? existingFile.addedAt : file.addedAt)
       : Date.now();
   }
   return file;
+}
+
+/** True when the file at `p` was last written at or before `since` (ms). */
+export function fileUnchangedSince(p: string | null | undefined, since: number): boolean {
+  if (!p || !(since > 0)) return false;
+  try {
+    return fs.statSync(p).mtimeMs <= since;
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -1,3 +1,10 @@
+## v1.29.49 — 13. Dezember 2026
+
+### Kürzlich hinzugefügt
+
+- Ein bereits vorhandener Film erscheint nicht mehr erneut unter „Kürzlich hinzugefügt“, wenn Plex seinen Eintrag neu anlegt, ohne dass sich die Datei geändert hat: Nur eine echte neue Datei zählt.
+- Filme, die fälschlich wieder erschienen sind, erhalten ihr echtes Hinzufügedatum zurück, einmal beim Start und danach täglich.
+
 ## v1.29.48 — 13. Dezember 2026
 
 ### Torrent-Suche

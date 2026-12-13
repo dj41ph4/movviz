@@ -1,3 +1,10 @@
+## v1.29.49 — 13 décembre 2026
+
+### Ajouts récents
+
+- Un film déjà présent ne remonte plus dans « Ajouts récents » quand Plex recrée sa fiche sans que le fichier ait changé : seule une vraie arrivée de fichier compte.
+- Les films déjà remontés à tort retrouvent leur date d’ajout réelle, une fois au démarrage puis chaque jour.
+
 ## v1.29.48 — 13 décembre 2026
 
 ### Recherche de torrents

@@ -1,3 +1,10 @@
+## v1.29.49 — December 13, 2026
+
+### Recently added
+
+- A movie already in the library no longer shows up again in Recently added when Plex re-creates its item while the file is unchanged: only a real file arrival counts.
+- Movies that wrongly showed up again get their real arrival date back, once at startup and then daily.
+
 ## v1.29.48 — December 13, 2026
 
 ### Torrent search

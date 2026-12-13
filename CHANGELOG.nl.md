@@ -1,3 +1,10 @@
+## v1.29.49 — 13 december 2026
+
+### Recent toegevoegd
+
+- Een film die al in de bibliotheek staat, verschijnt niet meer opnieuw bij Recent toegevoegd wanneer Plex het item opnieuw aanmaakt terwijl het bestand niet veranderd is: alleen een echt nieuw bestand telt.
+- Films die ten onrechte opnieuw verschenen, krijgen hun echte toevoegdatum terug, eenmaal bij het opstarten en daarna dagelijks.
+
 ## v1.29.48 — 13 december 2026
 
 ### Torrents zoeken

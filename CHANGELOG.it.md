@@ -1,3 +1,10 @@
+## v1.29.49 — 13 dicembre 2026
+
+### Aggiunti di recente
+
+- Un film già presente non ricompare più tra gli Aggiunti di recente quando Plex ricrea la sua scheda senza che il file sia cambiato: conta solo il vero arrivo di un file.
+- I film ricomparsi per errore ritrovano la loro vera data di aggiunta, una volta all’avvio e poi ogni giorno.
+
 ## v1.29.48 — 13 dicembre 2026
 
 ### Ricerca torrent

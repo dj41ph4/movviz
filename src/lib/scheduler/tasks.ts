@@ -98,6 +98,7 @@ export const TASKS: ScheduledTask[] = [
     intervalMs: 24 * 60 * 60 * 1000, // daily
     run: async () => {
       const issues = await reconcileLibrary();
+      await import("@/lib/library/arrivalRepair").then((m) => m.repairRedatedArrivals()).catch(() => 0);
       const trashed = applyMissingFileTrash(issues);
       const trashedCount = trashed.movies + trashed.episodes + trashed.series;
       if (trashed.blockedMissing) {
