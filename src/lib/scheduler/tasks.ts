@@ -5,8 +5,8 @@ import { refreshRssCache } from "@/lib/indexers/rssCache";
 import { reconcileDownloadingItems } from "@/lib/library/downloadState";
 import { reconcileLibrary } from "@/lib/library/reconcile";
 import { applyMissingFileTrash } from "@/lib/library/reconcileTrash";
-import { loadIndexers, updateIndexer } from "@/lib/indexers/store";
-import { testIndexer } from "@/lib/indexers/torznab";
+import { loadIndexers } from "@/lib/indexers/store";
+import { refreshIndexerCaps } from "@/lib/indexers/capsFreshness";
 import { purgeExpiredSessions, loadUsers } from "@/lib/auth/store";
 import { emitNotification } from "@/lib/notifications/store";
 import { syncPlexLibrary } from "@/lib/plex/librarySync";
@@ -88,8 +88,7 @@ export const TASKS: ScheduledTask[] = [
       const tick = trackJobProgress(enabled.length);
       for (const ix of enabled) {
         tick();
-        const result = await testIndexer(ix);
-        updateIndexer(ix.id, { lastTest: { ok: result.ok, at: Date.now(), detail: result.detail }, caps: result.caps });
+        await refreshIndexerCaps(ix);
       }
     },
   },

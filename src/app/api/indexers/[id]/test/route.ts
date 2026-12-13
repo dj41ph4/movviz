@@ -11,6 +11,6 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const ix = getIndexer((await params).id);
   if (!ix) return NextResponse.json({ error: "not found" }, { status: 404 });
   const result = await testIndexer(ix);
-  updateIndexer(ix.id, { lastTest: { ok: result.ok, at: Date.now(), detail: result.detail }, caps: result.caps });
+  updateIndexer(ix.id, { lastTest: { ok: result.ok, at: Date.now(), detail: result.detail }, caps: result.caps ?? ix.caps ?? null });
   return NextResponse.json(result);
 }

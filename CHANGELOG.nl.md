@@ -1,3 +1,10 @@
+## v1.29.48 — 13 december 2026
+
+### Torrents zoeken
+
+- Een zoekopdracht laadt de mogelijkheden van indexers (zoeken op seizoen en aflevering, categorieën) opnieuw als de laatste controle meer dan een uur geleden is, in plaats van te wachten op de controle om de 6 uur.
+- Een mislukte indexertest behoudt de laatst bekende mogelijkheden, in plaats van zoeken op seizoen en categorieën kwijt te raken tot de volgende test.
+
 ## v1.29.47 — 13 december 2026
 
 ### Webweergave: pauzes, volume en diagnose

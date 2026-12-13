@@ -1,3 +1,10 @@
+## v1.29.48 — 13 dicembre 2026
+
+### Ricerca torrent
+
+- Una ricerca ricarica le capacità degli indicizzatori (ricerca per stagione ed episodio, categorie) quando l’ultima verifica risale a più di un’ora fa, invece di attendere il controllo ogni 6 ore.
+- Un test dell’indicizzatore fallito mantiene le ultime capacità note, invece di perdere la ricerca per stagione e le categorie fino al test successivo.
+
 ## v1.29.47 — 13 dicembre 2026
 
 ### Riproduzione web: pause, volume e diagnostica

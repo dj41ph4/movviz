@@ -1,3 +1,10 @@
+## v1.29.48 — 13. Dezember 2026
+
+### Torrent-Suche
+
+- Eine Suche lädt die Fähigkeiten der Indexer (Staffel- und Episodensuche, Kategorien) neu, wenn ihre letzte Prüfung über eine Stunde zurückliegt, statt auf die 6-Stunden-Prüfung zu warten.
+- Ein fehlgeschlagener Indexer-Test behält die zuletzt bekannten Fähigkeiten, statt Staffelsuche und Kategorien bis zum nächsten Test zu verlieren.
+
 ## v1.29.47 — 13. Dezember 2026
 
 ### Web-Wiedergabe: Pausen, Lautstärke und Diagnose

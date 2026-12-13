@@ -4,6 +4,7 @@ import { searchFromCache } from "@/lib/indexers/rssCache";
 import { MOVIE_CATEGORY_IDS, TV_CATEGORY_IDS } from "@/lib/indexers/categories";
 import { loadIndexers } from "@/lib/indexers/store";
 import { countNewlyRateLimited } from "@/lib/indexers/rateLimit";
+import { refreshStaleCaps } from "@/lib/indexers/capsFreshness";
 import { searchIndexer, searchMovie, searchTv, sanitizeQuery, rescoreRelease } from "@/lib/indexers/torznab";
 import { recordSearchLog } from "@/lib/diagnostic/searchLog";
 import { loadReleaseRules, matchesBlockedWord } from "@/lib/library/releaseRules";
@@ -193,7 +194,10 @@ export async function GET(req: NextRequest) {
     // doesn't risk actually exceeding it — it only skips the extra
     // precautionary blackout that a real user waiting on a result shouldn't
     // pay for.
-    const indexers = enabled.filter((i) => i.protocol === "torrent");
+    // Caps over an hour old are reloaded first (3 s at most), so the
+    // id/season search below uses what each indexer declares today.
+    await refreshStaleCaps(enabled.filter((i) => i.protocol === "torrent"));
+    const indexers = loadIndexers().filter((i) => i.enabled && i.protocol === "torrent");
     if (indexers.length > 0) {
       // When the movie/series is known (tmdbId from the detail page), use
       // searchMovie (t=movie&tmdbid=XXX with text fallback) — far more

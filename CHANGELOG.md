@@ -1,3 +1,10 @@
+## v1.29.48 — 13 décembre 2026
+
+### Recherche de torrents
+
+- Une recherche recharge les capacités des indexeurs (recherche par saison, par épisode, catégories) quand leur dernière vérification date de plus d’une heure, au lieu d’attendre la vérification toutes les 6 h.
+- Un test d’indexeur raté garde ses dernières capacités connues, au lieu de lui retirer la recherche par saison et ses catégories jusqu’au test suivant.
+
 ## v1.29.47 — 13 décembre 2026
 
 ### Lecture web : pauses, volume et diagnostic

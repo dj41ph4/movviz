@@ -1,3 +1,10 @@
+## v1.29.48 — December 13, 2026
+
+### Torrent search
+
+- A search reloads indexer capabilities (season and episode search, categories) when they were last checked more than an hour ago, instead of waiting for the 6-hour check.
+- A failed indexer test keeps its last known capabilities, instead of losing season search and categories until the next test.
+
 ## v1.29.47 — December 13, 2026
 
 ### Web playback: pauses, volume and diagnostics
