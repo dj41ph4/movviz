@@ -9,6 +9,7 @@ import {
   renderSegment,
   splitPlexIdHint,
   VIDEO_EXT_RE,
+  isAppleDouble,
   stripTechnicalNumbers,
   isEpisodeRangeCompilation,
   looseEpisodeNumbers,
@@ -158,7 +159,8 @@ export async function importedFilesStillPresent(hist) {
 }
 
 export class AbstractBackend {
-  constructor(cfg, { onChange, emitActivity } = {}) {
+  constructor(cfg, { onChange, emitActivity, onFolderRecovered } = {}) {
+    this.onFolderRecovered = onFolderRecovered ?? (() => {});
     this.cfg = cfg;
     this.onChange = onChange ?? (() => {});
     this.emitActivity = emitActivity ?? (() => {});
@@ -209,6 +211,7 @@ export class AbstractBackend {
       console.error(
         `[engine:${this.cfg.id}][${this.cfg.logTag}] folder unavailable (${e.message}) — downloads blocked until the folders are fixed in Settings`
       );
+      this._watchFolderRecovery();
     }
     await this._clientCreate().catch((e) => {
       console.error(`[engine:${this.cfg.id}][${this.cfg.logTag}] client init failed (${e.message}) — instance offline until restart`);
@@ -227,8 +230,37 @@ export class AbstractBackend {
     this._sweepTimer.unref?.();
   }
 
+  /**
+   * An external disk mounts a few seconds AFTER the login session starts the
+   * service (macOS LaunchAgent), and a NAS share can come back after a
+   * reboot: retry until the folders exist instead of staying blocked until
+   * the next engine restart, then hand the torrents held back at startup
+   * to the engine again.
+   */
+  _watchFolderRecovery() {
+    clearInterval(this._folderRetryTimer);
+    this._folderRetryTimer = setInterval(async () => {
+      if (this._shuttingDown) return clearInterval(this._folderRetryTimer);
+      try {
+        await fsp.access(this.cfg.downloadPath);
+        await fsp.access(this.cfg.completedPath);
+      } catch {
+        try {
+          await ensureDir(this.cfg.downloadPath);
+          await ensureDir(this.cfg.completedPath);
+        } catch { return; }
+      }
+      clearInterval(this._folderRetryTimer);
+      this.folderError = null;
+      console.log(`[engine:${this.cfg.id}][${this.cfg.logTag}] download folders available again — resuming`);
+      this.onFolderRecovered(this.cfg.id);
+    }, 15_000);
+    this._folderRetryTimer.unref?.();
+  }
+
   async destroy() {
     this._shuttingDown = true;
+    clearInterval(this._folderRetryTimer);
     clearInterval(this._pollTimer);
     clearTimeout(this._sweepFirst);
     clearInterval(this._sweepTimer);
@@ -422,7 +454,7 @@ export class AbstractBackend {
     const importedPaths = new Set(previousFiles.map((file) => torrentPath(file.originalPath)).filter(Boolean));
     const requested = episodeTargetsOf(opts);
     const titleMap = this._titleAssignment(files, requested);
-    const remaining = files.filter((file) => VIDEO_EXT_RE.test(file.name) && !importedPaths.has(torrentPath(file.path)) && !isForeignFranchiseFile(file.path ?? file.name, opts?.title ?? hist?.title));
+    const remaining = files.filter((file) => (VIDEO_EXT_RE.test(file.name) && !isAppleDouble(file.name)) && !importedPaths.has(torrentPath(file.path)) && !isForeignFranchiseFile(file.path ?? file.name, opts?.title ?? hist?.title));
     const targets = requested.filter((target) => remaining.some((file) => this._matchesEpisode(file, target, requested, titleMap)));
     return targets.length ? { targets, previousFiles } : null;
   }
@@ -809,7 +841,7 @@ export class AbstractBackend {
             const dp = path.join(dlPath, e.name);
             try {
               const contents = await fsp.readdir(dp, { withFileTypes: true, recursive: true });
-              const hasVideo = contents.some((c) => c.isFile() && VIDEO_EXT_RE.test(c.name));
+              const hasVideo = contents.some((c) => c.isFile() && (VIDEO_EXT_RE.test(c.name) && !isAppleDouble(c.name)));
               if (!hasVideo) await fsp.rm(dp, { recursive: true, force: true });
               else try { await fsp.rmdir(dp); } catch {}
             } catch { try { await fsp.rmdir(dp); } catch {} }
@@ -1159,7 +1191,7 @@ export class AbstractBackend {
     const availableFiles = snap.files.filter((f) => {
       if (f.selected === false) return false;
       if (!targetList) return true;
-      if (fanVersion && !VIDEO_EXT_RE.test(f.name)) return false;
+      if (fanVersion && !(VIDEO_EXT_RE.test(f.name) && !isAppleDouble(f.name))) return false;
       if (isForeignFranchiseFile(f.path ?? f.name, m.title)) return false;
       const matches = targetList.filter((t) => this._matchesEpisode(f, t, targetList, titleMap));
       if (matches.length) {
@@ -1195,7 +1227,7 @@ export class AbstractBackend {
       // trip the guard on an import that's actually completely fine.
       const MIN_EPISODE_BYTES = 50 * 1024 * 1024;
       const unmatchedVideo = snap.files.filter(
-        (f) => f.selected !== false && VIDEO_EXT_RE.test(f.name) && !matchedTargetByFile.has(f) && (f.length ?? 0) >= MIN_EPISODE_BYTES
+        (f) => f.selected !== false && (VIDEO_EXT_RE.test(f.name) && !isAppleDouble(f.name)) && !matchedTargetByFile.has(f) && (f.length ?? 0) >= MIN_EPISODE_BYTES
       );
       if (unmatchedVideo.length > 0) {
         m.hasUnmatchedFiles = true;
@@ -1230,7 +1262,7 @@ export class AbstractBackend {
       }
       m.movedTo = firstDest ?? this.cfg.completedPath;
     } else {
-      const videoFiles = availableFiles.filter((f) => VIDEO_EXT_RE.test(f.name));
+      const videoFiles = availableFiles.filter((f) => (VIDEO_EXT_RE.test(f.name) && !isAppleDouble(f.name)));
       // The empty-videoFiles fallback below exists for genuinely unusual
       // rips (e.g. ISO) whose extension VIDEO_EXT_RE doesn't cover — but it
       // must never pick up known junk (nfo/txt/jpg/sfv/...) as "the episode
@@ -1459,10 +1491,16 @@ export class AbstractBackend {
       console.error(`[engine:${this.cfg.id}][${this.cfg.logTag}] skipping cleanup of ${src}: destination copy not verified (size mismatch or unreadable) — leaving both copies in place`);
       return false;
     }
-    await fsp.unlink(src).catch(() => {});
-    const linked = await fsp.symlink(dest, src).then(() => true).catch(() => false);
+    // Link under a temporary name first, then rename it over the source: a
+    // volume with no symlinks at all (exFAT/FAT32 on a Mac, some NAS shares)
+    // fails at symlink() while the source is still whole, instead of after
+    // it was already deleted.
+    const tmp = `${src}.movviz-link`;
+    await fsp.unlink(tmp).catch(() => {});
+    const linked = await fsp.symlink(dest, tmp).then(() => fsp.rename(tmp, src)).then(() => true).catch(() => false);
     if (!linked) {
-      console.error(`[engine:${this.cfg.id}][${this.cfg.logTag}] symlink swap failed after removing ${src} — seeding source for this file is now missing (library copy at ${dest} is unaffected)`);
+      await fsp.unlink(tmp).catch(() => {});
+      console.error(`[engine:${this.cfg.id}][${this.cfg.logTag}] symlink swap unavailable for ${src} (volume without symlinks?) — keeping both copies, seeding unaffected`);
     }
     return linked;
   }
@@ -1559,7 +1597,7 @@ export class AbstractBackend {
     m.adoptInFlight = true;
     try {
       const snap = (() => { try { return this._clientSnapshot(infoHash); } catch { return null; } })();
-      const videos = (snap?.files ?? []).filter((f) => f.selected !== false && VIDEO_EXT_RE.test(f.name));
+      const videos = (snap?.files ?? []).filter((f) => f.selected !== false && (VIDEO_EXT_RE.test(f.name) && !isAppleDouble(f.name)));
       if (videos.length) {
         const intact = await Promise.all(videos.map((f) => fsp.stat(path.isAbsolute(f.path) ? f.path : path.join(this.cfg.downloadPath, f.path))
           .then((st) => st.isFile() && st.size === f.length).catch(() => false)));
@@ -1761,7 +1799,7 @@ export class AbstractBackend {
           const dp = path.join(dlPath, e.name);
           try {
             const contents = await fsp.readdir(dp, { withFileTypes: true, recursive: true });
-            const hasVideo = contents.some((c) => c.isFile() && VIDEO_EXT_RE.test(c.name));
+            const hasVideo = contents.some((c) => c.isFile() && (VIDEO_EXT_RE.test(c.name) && !isAppleDouble(c.name)));
             if (!hasVideo) await fsp.rm(dp, { recursive: true, force: true });
             else try { await fsp.rmdir(dp); } catch {}
           } catch { try { await fsp.rmdir(dp); } catch {} }
@@ -1826,7 +1864,7 @@ export class AbstractBackend {
     const info = parseRelease(f.name);
     // Fichier de pack « à titres » : seul son titre décide (un fichier non apparié reste non apparié,
     // plutôt que rangé sous un autre épisode à cause de sa position dans le pack).
-    if (titleMap && info.season == null && info.episode == null && VIDEO_EXT_RE.test(f.name)) {
+    if (titleMap && info.season == null && info.episode == null && (VIDEO_EXT_RE.test(f.name) && !isAppleDouble(f.name))) {
       const assigned = titleMap.get(f.path ?? f.name);
       return !!assigned && assigned.season === target.season && assigned.episode === target.episode;
     }
@@ -1888,7 +1926,7 @@ export class AbstractBackend {
     // An automatic whole-series pack can safely be rejected only when every
     // video has explicit episode coordinates and none covers a target.
     if (!fanVersion && meta.rejectMissingSeriesPack && !meta.completed && !meta.movedFiles) {
-      const videos = handle.files.filter((f) => VIDEO_EXT_RE.test(f.name));
+      const videos = handle.files.filter((f) => (VIDEO_EXT_RE.test(f.name) && !isAppleDouble(f.name)));
       const parsed = videos.map((f) => parseRelease(f.name));
       if (videos.length && !videos.some((f) => kaamelottLongEpisode(f.name) != null) && parsed.every((p) => p.season != null && p.episode != null) &&
           !parsed.some((p) => targets.some((t) => p.season === t.season && t.episode >= p.episode && t.episode <= (p.episodeEnd ?? p.episode)))) {
@@ -1899,14 +1937,14 @@ export class AbstractBackend {
     const matches = [];
     const titleMap = this._titleAssignment(handle.files, targets);
     handle.files.forEach((f, i) => {
-      if (fanVersion && !VIDEO_EXT_RE.test(f.name)) return;
+      if (fanVersion && !(VIDEO_EXT_RE.test(f.name) && !isAppleDouble(f.name))) return;
       if (isForeignFranchiseFile(f.path ?? f.name, meta.title)) return;
       for (const target of targets) {
         if (this._matchesEpisode(f, target, targets, titleMap)) { matches.push(i); break; }
       }
     });
 
-    const numberedFanPack = fanVersion && handle.files.some((file) => VIDEO_EXT_RE.test(file.name) && fankaiPartNumber(file.name) != null);
+    const numberedFanPack = fanVersion && handle.files.some((file) => (VIDEO_EXT_RE.test(file.name) && !isAppleDouble(file.name)) && fankaiPartNumber(file.name) != null);
     if (matches.length === 0 && targets.length === 1 && !titleMap && !numberedFanPack) {
       const target = targets[0];
       let ctxSeason = parseRelease(handle.name).season;
@@ -1936,7 +1974,7 @@ export class AbstractBackend {
       // Aucun fichier du pack ne correspond aux épisodes voulus. Tout est déjà désélectionné :
       // sans ce rejet le torrent resterait à 0 octet pour toujours en gardant son slot.
       // On l'écarte (les métadonnées suffisent, rien n'a été téléchargé) et le web cherche une autre release.
-      if (meta.rejectMissingSeriesPack && !meta.completed && !meta.movedFiles && handle.files.some((f) => VIDEO_EXT_RE.test(f.name))) {
+      if (meta.rejectMissingSeriesPack && !meta.completed && !meta.movedFiles && handle.files.some((f) => (VIDEO_EXT_RE.test(f.name) && !isAppleDouble(f.name)))) {
         meta.missingSeriesPack = true;
       }
       return;

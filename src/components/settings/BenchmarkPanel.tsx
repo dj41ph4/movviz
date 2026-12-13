@@ -22,6 +22,15 @@ interface BenchmarkResult {
   profiles: BenchmarkProfileResult[];
 }
 
+const HW_LABELS: Record<string, string> = {
+  nvenc: "NVIDIA NVENC",
+  nvdec: "NVIDIA NVDEC",
+  qsv: "Intel Quick Sync",
+  vaapi: "VAAPI",
+  amf: "AMD AMF",
+  videotoolbox: "Apple VideoToolbox",
+};
+
 function factorTone(factor: number | null): string {
   if (factor === null) return "text-down";
   if (factor < 1) return "text-down";
@@ -104,7 +113,11 @@ export function BenchmarkPanel() {
     }
   };
 
-  const hwLabels = result ? Object.entries(result.hardwareAcceleration).filter(([, v]) => v).map(([k]) => k) : [];
+  // Product names, not ffmpeg keys; videotoolboxSurface is a detail of
+  // VideoToolbox (frames kept on the chip), not a separate accelerator.
+  const hwLabels = result ? Object.entries(result.hardwareAcceleration)
+    .filter(([k, v]) => v && k !== "videotoolboxSurface")
+    .map(([k]) => HW_LABELS[k] ?? k) : [];
 
   return (
     <div className="rounded-2xl glass p-5">

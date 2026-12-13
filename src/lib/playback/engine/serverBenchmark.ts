@@ -18,6 +18,7 @@
  * `runServerBenchmark()` — same function, three triggers, one persisted
  * result (readServerBenchmark()).
  */
+import { isVideoToolboxEncoder, videoToolboxRateControlArgs } from "./videotoolbox";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -183,11 +184,12 @@ export async function runServerBenchmark(): Promise<ServerBenchmarkResult> {
   // happened to sort first — av1_nvenc scoring much lower than a real
   // h264_nvenc would is a property of AV1 hardware encoding, not a
   // meaningful signal about this server's real transcode headroom.
-  const HW_SUFFIXES = ["_nvenc", "_qsv", "_vaapi", "_amf"] as const;
+  const HW_SUFFIXES = ["_nvenc", "_qsv", "_vaapi", "_amf", "_videotoolbox"] as const;
   const hwEncoder = HW_SUFFIXES.map((s) => `h264${s}`).find((n) => server.videoEncoders.includes(n))
     ?? server.videoEncoders.find((n) => HW_SUFFIXES.some((s) => n.endsWith(s)));
   if (hwEncoder) {
-    const rc = hwEncoder.endsWith("_nvenc") ? ["-rc", "vbr", "-cq", "23"]
+    const rc = isVideoToolboxEncoder(hwEncoder) ? videoToolboxRateControlArgs(hwEncoder, 3840)
+      : hwEncoder.endsWith("_nvenc") ? ["-rc", "vbr", "-cq", "23"]
       : hwEncoder.endsWith("_qsv") ? ["-global_quality", "23"]
       : hwEncoder.endsWith("_vaapi") ? ["-rc_mode", "CQP", "-qp", "23"]
       : ["-rc", "cqp", "-qp_i", "23", "-qp_p", "23"]; // _amf

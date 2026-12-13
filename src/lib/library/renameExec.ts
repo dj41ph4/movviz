@@ -1,3 +1,4 @@
+import { pathsCaseInsensitive } from "@/lib/library/pathCase";
 import fs from "node:fs";
 import { fanVersionFolderSuffix } from "@/lib/library/seriesFolderTitle";
 import { BLEACH_TMDB_ID } from "@/lib/metadata/bleachEpisodeOrder";
@@ -117,6 +118,16 @@ async function safeMove(src: string, dst: string, log: LogFn): Promise<void> {
   const ns = p.resolve(src);
   const nd = p.resolve(dst);
   if (ns === nd) { log(`[SKIP] ${ns} === ${nd}`); return; }
+  // Case-only rename ("film (2020)" → "Film (2020)") on a case-insensitive
+  // disk (macOS APFS/HFS+, Windows NTFS): the target "exists" because it IS
+  // the source. Go through a temporary name so the new case really sticks.
+  if (pathsCaseInsensitive() && ns.toLowerCase() === nd.toLowerCase()) {
+    const tmp = `${ns}.movviz-case`;
+    await fs.promises.rename(ns, tmp);
+    await fs.promises.rename(tmp, nd);
+    log(`[RENAME] ${ns} → ${nd} (case only)`);
+    return;
+  }
   if (fs.existsSync(nd)) throw new Error(`Target exists: ${nd}`);
 
   // SAFETY: refuse to move a filesystem root or a directory that looks like

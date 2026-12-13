@@ -2130,7 +2130,7 @@ export const en: Dictionary = {
     restartEngine: "Restart engine",
     folderError: "Folders unavailable — downloads blocked. Fix the paths below.",
     libraryFolder: "Library folder",
-    libraryHint: "Match this to your Plex library (Movies / TV). It's a subfolder of /data, so it stays movable.",
+    libraryHint: "Match this to your Plex library (Movies / TV).",
     downloadFolder: "Download folder",
     dlLimit: "Download limit",
     ulLimit: "Upload limit",
@@ -2156,7 +2156,9 @@ export const en: Dictionary = {
     parentFolder: "Parent folder",
     drives: "Drives",
     emptyFolder: "No subfolders",
-    typePathHint: "Type the absolute path (e.g. /data/media/movies)",
+    folderNoAccess: "macOS denies access to this folder. Allow Node in System Settings › Privacy & Security › Full Disk Access, then restart Movviz.",
+    browseError: "This folder can't be read.",
+    typePathHint: "Type the absolute path (e.g. /data/media/movies or /Volumes/Media/Movies)",
   },
 
   indexerMgr: {

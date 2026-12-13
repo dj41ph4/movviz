@@ -1,3 +1,4 @@
+import { pathsCaseInsensitive } from "@/lib/library/pathCase";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { getSeries, getMovie } from "@/lib/library/store";
@@ -33,7 +34,7 @@ export interface LibraryFileFromTorrent { path: string; size: number; season: nu
 
 const sameDiskPath = (a: string, b: string) => {
   const x = path.resolve(a), y = path.resolve(b);
-  return process.platform === "win32" ? x.toLowerCase() === y.toLowerCase() : x === y;
+  return pathsCaseInsensitive() ? x.toLowerCase() === y.toLowerCase() : x === y;
 };
 
 /** Fichiers que la bibliothèque tient de ce torrent (même infoHash, entrée disponible,

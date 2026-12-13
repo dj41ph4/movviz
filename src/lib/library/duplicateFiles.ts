@@ -1,3 +1,4 @@
+import { pathsCaseInsensitive, isAppleDouble } from "@/lib/library/pathCase";
 import fs from "node:fs";
 import path from "node:path";
 import { readJsonCached, writeJsonCached } from "@/lib/fsJsonCache";
@@ -70,7 +71,7 @@ function saveDuplicateReport(report: DuplicateReport): void {
   writeJsonCached(FILE, report);
 }
 
-const norm = (p: string) => (process.platform === "win32" ? path.resolve(p).toLowerCase() : path.resolve(p));
+const norm = (p: string) => (pathsCaseInsensitive() ? path.resolve(p).toLowerCase() : path.resolve(p));
 
 /** Tous les chemins que la bibliothèque utilise comme fichier d'un film ou d'un épisode. */
 export function libraryReferencedPaths(): Set<string> {
@@ -91,7 +92,7 @@ export function libraryReferencedPaths(): Set<string> {
 
 /** Nom du fichier d'origine : « Série - S01E01 (2).mkv » → « Série - S01E01.mkv ». */
 function originalNameOf(fileName: string): string | null {
-  if (!VIDEO_EXT_RE.test(fileName)) return null;
+  if (!(VIDEO_EXT_RE.test(fileName) && !isAppleDouble(fileName))) return null;
   const stripped = stripCollisionSuffix(fileName, path.posix);
   return stripped === fileName ? null : stripped;
 }
@@ -159,7 +160,7 @@ export async function scanDuplicateFiles(
         if (depth < MAX_DEPTH && !skipDir(entry.name)) stack.push({ dir: full, depth: depth + 1 });
         continue;
       }
-      if (!entry.isFile() || !VIDEO_EXT_RE.test(entry.name)) continue;
+      if (!entry.isFile() || !(VIDEO_EXT_RE.test(entry.name) && !isAppleDouble(entry.name))) continue;
       checked++;
       if (!originalNameOf(entry.name)) continue;
       const st = await fs.promises.lstat(full).catch(() => null);

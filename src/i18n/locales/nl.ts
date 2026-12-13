@@ -2130,7 +2130,7 @@ export const nl: Dictionary = {
     restartEngine: "Engine herstarten",
     folderError: "Mappen niet beschikbaar — downloads geblokkeerd. Corrigeer de paden hieronder.",
     libraryFolder: "Bibliotheekmap",
-    libraryHint: "Laat dit overeenkomen met je Plex-bibliotheek (Films / Series). Het is een submap van /data, dus blijft verplaatsbaar.",
+    libraryHint: "Laat dit overeenkomen met je Plex-bibliotheek (Films / Series).",
     downloadFolder: "Downloadmap",
     dlLimit: "Downloadlimiet",
     ulLimit: "Uploadlimiet",
@@ -2156,7 +2156,9 @@ export const nl: Dictionary = {
     parentFolder: "Bovenliggende map",
     drives: "Stations",
     emptyFolder: "Geen submappen",
-    typePathHint: "Typ het absolute pad (bijv. /data/media/movies)",
+    folderNoAccess: "macOS weigert toegang tot deze map. Sta Node toe via Systeeminstellingen › Privacy en beveiliging › Volledige schijftoegang en start Movviz opnieuw.",
+    browseError: "Deze map kan niet worden gelezen.",
+    typePathHint: "Typ het absolute pad (bijv. /data/media/movies of /Volumes/Media/Films)",
   },
 
   indexerMgr: {

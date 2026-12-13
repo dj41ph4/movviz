@@ -12,6 +12,10 @@ interface Listing {
   isRoot: boolean;
   drives: string[];
   dirs: { name: string; path: string }[];
+  /** macOS refused to list this folder (privacy permission missing). */
+  denied?: boolean;
+  /** The browse request itself failed (session expired, server error). */
+  failed?: boolean;
 }
 
 /**
@@ -87,7 +91,8 @@ function BrowseModal({
     setLoading(true);
     try {
       const res = await fetch(`/api/system/browse?path=${encodeURIComponent(p)}`, { cache: "no-store" });
-      setListing(await res.json());
+      const data = res.ok ? await res.json().catch(() => null) : null;
+      setListing(data && Array.isArray(data.dirs) ? data : { path: p, parent: null, isRoot: false, drives: [], dirs: [], failed: true });
     } finally {
       setLoading(false);
     }
@@ -157,7 +162,9 @@ function BrowseModal({
               </button>
             ))
           ) : (
-            <div className="flex h-40 items-center justify-center text-sm text-ink-dim">{t("settings.emptyFolder")}</div>
+            <div className="flex h-40 items-center justify-center px-6 text-center text-sm text-ink-dim">
+              {listing?.denied ? t("settings.folderNoAccess") : listing?.failed ? t("settings.browseError") : t("settings.emptyFolder")}
+            </div>
           )}
         </div>
 

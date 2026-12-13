@@ -139,6 +139,9 @@ export function listDirs(target: string) {
 
   const resolved = path.resolve(dir);
   let entries: string[] = [];
+  // macOS answers EPERM for a disk the service has no privacy permission for
+  // (Removable Volumes / Full Disk Access): say so instead of an empty folder.
+  let denied = false;
   try {
     entries = fs
       .readdirSync(resolved, { withFileTypes: true })
@@ -146,8 +149,10 @@ export function listDirs(target: string) {
       .map((d) => d.name)
       .filter((n) => !n.startsWith("$"))
       .sort((a, b) => a.localeCompare(b));
-  } catch {
+  } catch (e) {
     entries = [];
+    const code = (e as NodeJS.ErrnoException).code;
+    denied = code === "EPERM" || code === "EACCES";
   }
 
   const parent = path.dirname(resolved);
@@ -160,5 +165,6 @@ export function listDirs(target: string) {
     isRoot: false,
     drives: process.platform === "win32" ? listDrives() : [],
     dirs: entries.map((name) => ({ name, path: path.join(resolved, name) })),
+    ...(denied ? { denied: true } : {}),
   };
 }

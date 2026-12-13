@@ -1,3 +1,4 @@
+import { pathKey, isAppleDouble } from "@/lib/library/pathCase";
 import fs from "node:fs";
 import path from "node:path";
 import { loadMovies, loadSeries, updateMovies, updateSeriesList } from "./store";
@@ -98,7 +99,7 @@ async function walkVideoFiles(root: string): Promise<VideoFile[]> {
     const p = pathFor(root);
     const entries = (await fs.promises.readdir(root, { recursive: true })) as string[];
     const videos = entries
-      .filter((rel) => VIDEO_EXT.test(String(rel)) && !isInIncomingDir(String(rel)))
+      .filter((rel) => (VIDEO_EXT.test(String(rel)) && !isAppleDouble(String(rel))) && !isInIncomingDir(String(rel)))
       .map((rel) => p.normalize(p.join(root, String(rel))));
     // Un seul stat par fichier : sert à la fois à vérifier que c'est un
     // fichier et à lire sa date de modification.
@@ -138,8 +139,8 @@ async function runScan(sinceMs?: number): Promise<DiskScanResult> {
   // rapprochement ne fait que remplir un diskPath manquant), inutile de les
   // comparer à toute la bibliothèque.
   const knownPaths = new Set<string>();
-  for (const m of movies) if (m.file?.diskPath) knownPaths.add(m.file.diskPath);
-  for (const s of seriesList) for (const se of s.seasons) for (const ep of se.episodes) if (ep.file?.diskPath) knownPaths.add(ep.file.diskPath);
+  for (const m of movies) if (m.file?.diskPath) knownPaths.add(pathKey(m.file.diskPath));
+  for (const s of seriesList) for (const se of s.seasons) for (const ep of se.episodes) if (ep.file?.diskPath) knownPaths.add(pathKey(ep.file.diskPath));
 
   let compared = 0;
   for (const root of allRoots) {
@@ -149,7 +150,7 @@ async function runScan(sinceMs?: number): Promise<DiskScanResult> {
       tick();
       scanned++;
       if (sinceMs != null && mtimeMs <= sinceMs) continue;
-      if (knownPaths.has(filePath)) continue;
+      if (knownPaths.has(pathKey(filePath))) continue;
       if (++compared % MATCH_YIELD_EVERY === 0) await yieldToEventLoop();
 
       const pp = pathFor(filePath);

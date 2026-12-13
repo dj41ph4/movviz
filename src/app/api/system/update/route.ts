@@ -1,3 +1,4 @@
+import { stopEngineIfOutdated } from "@/lib/engine/bootstrap";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "node:fs";
 import path from "node:path";
@@ -167,8 +168,30 @@ async function updateTarball(assetName: string, latestVersion: string, latest: N
   // process still holding the old server.js open never sees a moved-away
   // parent directory mid-request.
   const standaloneDir = process.cwd();
-  fs.rmSync(standaloneDir, { recursive: true, force: true, maxRetries: 3 });
-  fs.renameSync(extractedDir, standaloneDir);
+  if (!fs.existsSync(path.join(extractedDir, "server.js"))) throw new Error("archive without server.js");
+  // Stage next to the live folder (same volume: the temp dir can sit on
+  // another one, where rename fails with EXDEV) and swap by renames, so a
+  // failure at any step leaves a working install instead of none.
+  const staged = `${standaloneDir}.new`;
+  const previous = `${standaloneDir}.old`;
+  fs.rmSync(staged, { recursive: true, force: true });
+  fs.rmSync(previous, { recursive: true, force: true });
+  try {
+    fs.renameSync(extractedDir, staged);
+  } catch {
+    fs.cpSync(extractedDir, staged, { recursive: true, verbatimSymlinks: true });
+  }
+  fs.renameSync(standaloneDir, previous);
+  try {
+    fs.renameSync(staged, standaloneDir);
+  } catch (e) {
+    fs.renameSync(previous, standaloneDir);
+    throw e;
+  }
+  fs.rmSync(previous, { recursive: true, force: true, maxRetries: 3 });
+  // The detached engine would keep running the old code: stop it now
+  // (it saves its queue on SIGTERM); the restarted server starts the new one.
+  await stopEngineIfOutdated(true).catch(() => false);
   // standaloneDir = /opt/movviz/.next/standalone → version file lives at
   // /opt/movviz/.movviz-version, two levels up (see install.sh's VERSION_FILE).
   const versionFilePath = path.join(standaloneDir, "..", "..", ".movviz-version");

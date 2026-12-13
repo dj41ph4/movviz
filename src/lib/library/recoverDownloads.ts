@@ -1,3 +1,4 @@
+import { isAppleDouble } from "@/lib/library/pathCase";
 import path from "node:path";
 import fsp from "node:fs/promises";
 import fs from "node:fs";
@@ -222,7 +223,7 @@ async function scanVideoFiles(dir: string, background: boolean): Promise<string[
       const e = entries[i];
       const full = path.join(d, e.name);
       if (e.isDirectory()) { await walk(full); }
-      else if (VIDEO_EXT_RE.test(e.name)) { results.push(full); }
+      else if ((VIDEO_EXT_RE.test(e.name) && !isAppleDouble(e.name))) { results.push(full); }
     }
   }
   await walk(dir);

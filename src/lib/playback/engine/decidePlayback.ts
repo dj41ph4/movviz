@@ -193,7 +193,9 @@ const SOFTWARE_ENCODER: Record<string, string> = { h264: "libx264", hevc: "libx2
 // real-time playback on a weak server (e.g. an underpowered Synology with no
 // hardware encoder) without collapsing quality as hard as ultrafast/superfast.
 const SOFTWARE_ENCODER_PRESET = "veryfast";
-const HARDWARE_SUFFIXES = ["_nvenc", "_qsv", "_vaapi", "_amf"];
+// _videotoolbox last: on an Apple Silicon Mac it is the only family present,
+// elsewhere it never is — the order only matters for a machine with several.
+const HARDWARE_SUFFIXES = ["_nvenc", "_qsv", "_vaapi", "_amf", "_videotoolbox"];
 
 function hasHardwareEncoderForCodec(codec: string, server: ServerPlaybackCapabilities): boolean {
   return HARDWARE_SUFFIXES.some((suffix) => server.videoEncoders.includes(`${codec}${suffix}`));
@@ -316,9 +318,13 @@ const SOFTWARE_TONEMAP_MAX_WIDTH = 720;
  * cap when both would apply, since it's the more specific, better-known
  * constraint.
  */
-function pickTargetVideoWidth(sourceWidth: number | undefined, clientMaxWidth: number | undefined, isHardwareEncoder: boolean, needsToneMap: boolean): number | undefined {
+function pickTargetVideoWidth(sourceWidth: number | undefined, clientMaxWidth: number | undefined, isHardwareEncoder: boolean, needsToneMap: boolean, encoderImpl?: string): number | undefined {
   if (!sourceWidth) return undefined;
   if (clientMaxWidth && sourceWidth > clientMaxWidth) return clientMaxWidth;
+  // VideoToolbox encodes and decodes on the chip, but HDR→SDR tone mapping
+  // (zscale) still runs on the CPU there — kept at 1080p so a 4K HDR source
+  // stays ahead of real time without loading every core.
+  if (isHardwareEncoder && needsToneMap && encoderImpl?.endsWith("_videotoolbox") && sourceWidth > SOFTWARE_TRANSCODE_MAX_WIDTH) return SOFTWARE_TRANSCODE_MAX_WIDTH;
   if (isHardwareEncoder) return undefined;
   const cap = needsToneMap ? SOFTWARE_TONEMAP_MAX_WIDTH : SOFTWARE_TRANSCODE_MAX_WIDTH;
   if (sourceWidth > cap) return cap;
@@ -346,6 +352,18 @@ function pickTranscodeAudioCodec(client: ClientPlaybackProfile, sourceChannels: 
   const maxChannels = cap?.maxChannels;
   const channels = maxChannels && sourceChannels && sourceChannels > maxChannels ? maxChannels : undefined;
   return { codec, channels };
+}
+
+/**
+ * Full GPU path (frames never leave the Apple chip) only when nothing in the
+ * chain needs a CPU filter — tone mapping (zscale) and subtitle burn-in
+ * (libass) do — and the source is 8-bit: upstream scale_vt keeps the source
+ * pixel format, and h264_videotoolbox cannot take a 10-bit frame.
+ */
+function pickVideoToolboxDecode(server: ServerPlaybackCapabilities, video: VideoStreamDescriptor, toneMap: boolean, subtitleAction: string): "videotoolbox" | "videotoolbox_surface" {
+  const surface = server.hardwareAcceleration.videotoolboxSurface === true && !toneMap && subtitleAction !== "BURN" &&
+    (video.bitDepth ?? 8) <= 8 && !!video.width && !!video.height;
+  return surface ? "videotoolbox_surface" : "videotoolbox";
 }
 
 export function decidePlayback(input: DecidePlaybackInput): PlaybackPlan {
@@ -424,7 +442,7 @@ export function decidePlayback(input: DecidePlaybackInput): PlaybackPlan {
     }
     const targetCap = client.videoCapabilities.find((c) => normalizeCodecName(c.codec) === targetVideoCodec);
     const clientMaxWidth = targetCap?.maxWidth ?? client.maxWidth;
-    let targetVideoWidth = pickTargetVideoWidth(media.video.width, clientMaxWidth, encoder.isHardware, videoCheck.toneMapNeeded === true);
+    let targetVideoWidth = pickTargetVideoWidth(media.video.width, clientMaxWidth, encoder.isHardware, videoCheck.toneMapNeeded === true, encoder.impl);
     if (!encoder.isHardware && softwareFactor !== null && softwareFactor < 1.5 && media.video.width && media.video.width > 1280) {
       targetVideoWidth = Math.min(targetVideoWidth ?? media.video.width, 1280);
     }
@@ -442,6 +460,7 @@ export function decidePlayback(input: DecidePlaybackInput): PlaybackPlan {
       ...(targetVideoCodec === "hevc" && client.hevcSampleEntry === "hvc1" ? { hevcSampleEntry: "hvc1" as const } : {}),
       videoEncoderImpl: encoder.impl,
       encoderPreset: encoder.preset,
+      ...(encoder.impl.endsWith("_videotoolbox") ? { hwDecode: pickVideoToolboxDecode(server, media.video, videoCheck.toneMapNeeded === true, subtitleAction) } : {}),
       targetVideoWidth,
       toneMap: videoCheck.toneMapNeeded || undefined,
       audioAction: needsAudioTranscode ? "TRANSCODE" : "COPY",

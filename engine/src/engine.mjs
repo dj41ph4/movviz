@@ -72,6 +72,7 @@ export class MovvizEngine {
     const deps = {
       onChange: () => this.persist(),
       emitActivity: (type, data) => this._emitActivity(type, data),
+      onFolderRecovered: (id) => { this.resumeDeferred(id).catch((e) => console.error(`[engine] reprise après retour du dossier ${id} : ${e.message}`)); },
     };
     for (const cfg of this.configs()) {
       try {
@@ -113,8 +114,20 @@ export class MovvizEngine {
     );
   }
 
-  async resumeTorrents(strict = false) {
-    const saved = this.state.torrents ?? [];
+  /** Torrents of an instance whose folders were unavailable at startup: kept in the saved queue, resumed once the folders come back. */
+  async resumeDeferred(instanceId) {
+    const recs = this._deferredResume?.get(instanceId) ?? [];
+    this._deferredResume?.delete(instanceId);
+    if (!recs.length) return;
+    await this.resumeTorrents(false, recs);
+    this.persist();
+  }
+
+  async resumeTorrents(strict = false, records = null) {
+    const saved = records ?? this.state.torrents ?? [];
+    // A full resume starts from the saved queue, which already holds every
+    // deferred record — start the held-back list over so none is kept twice.
+    if (!records || !this._deferredResume) this._deferredResume = new Map();
     let resumed = 0;
     let restored = 0;
     const failuresByReason = new Map();
@@ -127,6 +140,14 @@ export class MovvizEngine {
       if (rec.movedTo) {
         inst.restoreImported(rec);
         restored++;
+        continue;
+      }
+      // Folder missing (external disk not mounted yet): adding would fail and
+      // the next save would silently drop this torrent from the queue.
+      if (inst.folderError && !strict) {
+        const list = this._deferredResume.get(rec.instanceId) ?? [];
+        list.push(rec);
+        this._deferredResume.set(rec.instanceId, list);
         continue;
       }
       let torrentId = null;
@@ -378,6 +399,7 @@ export class MovvizEngine {
     const deps = {
       onChange: () => this.persist(),
       emitActivity: (type, data) => this._emitActivity(type, data),
+      onFolderRecovered: (id) => { this.resumeDeferred(id).catch((e) => console.error(`[engine] reprise après retour du dossier ${id} : ${e.message}`)); },
     };
     for (const cfg of this.configs()) {
       try {
@@ -480,6 +502,7 @@ export class MovvizEngine {
       for (const rec of inst.persistable()) {
         torrents.push({ ...rec, instanceId: inst.cfg.id });
       }
+      for (const rec of this._deferredResume?.get(inst.cfg.id) ?? []) torrents.push(rec);
     }
     this.state = { ...this.state, instances, torrents, statsHistory: this._statsHistory, savedAt: Date.now() };
     scheduleSave(this.state);

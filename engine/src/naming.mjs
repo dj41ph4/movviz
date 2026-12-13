@@ -29,6 +29,15 @@ export function loadNamingTemplates() {
   }
 }
 
+/**
+ * macOS writes an AppleDouble companion ("._Film.mkv", a few KB of Finder
+ * metadata) next to every file it copies onto exFAT/FAT/SMB volumes: same
+ * extension as the video, never a video. Every file selection skips them.
+ */
+export function isAppleDouble(p) {
+  return /(?:^|[\\/])\._[^\\/]*$/.test(p);
+}
+
 export const VIDEO_EXT_RE = /\.(mkv|mp4|avi|ts|m2ts|wmv|mov|webm|flv)$/i;
 
 const RESOLUTION_RE = /\b(4320p|2160p|1080p|720p|480p)\b/i;
@@ -267,7 +276,7 @@ const WINDOWS_ILLEGAL = /[<>:"/\\|?*\x00-\x1f]/g;
 const POSIX_ILLEGAL = /[/\x00]/g;
 
 export function sanitizeSegment(segment, useDots = false) {
-  let s = segment.replace(process.platform === "win32" ? WINDOWS_ILLEGAL : POSIX_ILLEGAL, "");
+  let s = segment.replace(process.platform === "win32" || process.platform === "darwin" ? WINDOWS_ILLEGAL : POSIX_ILLEGAL, "");
   if (useDots) s = s.replace(/[()[\]{}]/g, "");
   s = s.replace(/\s+/g, " ").trim();
   s = s.replace(/[. ]+$/, "");

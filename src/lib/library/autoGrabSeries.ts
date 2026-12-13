@@ -1,3 +1,4 @@
+import { isAppleDouble } from "@/lib/library/pathCase";
 import fs from "node:fs";
 import { engineSeriesTitle } from "@/lib/library/seriesFolderTitle";
 import { trackJobProgress } from "@/lib/jobs/cancelScope";
@@ -158,7 +159,7 @@ function scanSeriesDiskFiles(baseDir: string): DiskFile[] {
       continue;
     }
     for (const file of seasonFiles) {
-      if (!file.isFile() || !VIDEO_EXTS.test(file.name)) continue;
+      if (!file.isFile() || !(VIDEO_EXTS.test(file.name) && !isAppleDouble(file.name))) continue;
       const parsed = parseRelease(file.name);
       if (parsed.episode == null) continue;
       out.push({ path: path.join(baseDir, entry.name, file.name), title: parsed.title ?? "", seasonNumber: parsed.season ?? folderSeason, episodeNumber: parsed.episode });

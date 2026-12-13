@@ -1,3 +1,4 @@
+import { isAppleDouble } from "@/lib/library/pathCase";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth/guard";
 import fs from "node:fs";
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
   try {
     files = fs
       .readdirSync(base.path, { withFileTypes: true })
-      .filter((d) => d.isFile() && VIDEO_EXT.test(d.name))
+      .filter((d) => d.isFile() && (VIDEO_EXT.test(d.name) && !isAppleDouble(d.name)))
       .map((d) => ({ name: d.name, path: path.join(base.path, d.name) }))
       .sort((a, b) => a.name.localeCompare(b.name));
   } catch {

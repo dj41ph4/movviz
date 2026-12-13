@@ -2129,7 +2129,7 @@ export const it: Dictionary = {
     restartEngine: "Riavvia motore",
     folderError: "Cartelle non disponibili — download bloccati. Correggi i percorsi qui sotto.",
     libraryFolder: "Cartella libreria",
-    libraryHint: "Fai corrispondere questa cartella con la tua libreria Plex (Film / Serie TV). È una sottocartella di /data, quindi resta spostabile.",
+    libraryHint: "Fai corrispondere questa cartella con la tua libreria Plex (Film / Serie TV).",
     downloadFolder: "Cartella di download",
     dlLimit: "Limite di download",
     ulLimit: "Limite di upload",
@@ -2155,7 +2155,9 @@ export const it: Dictionary = {
     parentFolder: "Cartella superiore",
     drives: "Unità",
     emptyFolder: "Nessuna sottocartella",
-    typePathHint: "Digita il percorso assoluto (es. /data/media/movies)",
+    folderNoAccess: "macOS nega l'accesso a questa cartella. Autorizza Node in Impostazioni di Sistema › Privacy e sicurezza › Accesso completo al disco, poi riavvia Movviz.",
+    browseError: "Impossibile leggere questa cartella.",
+    typePathHint: "Digita il percorso assoluto (es. /data/media/movies o /Volumes/Media/Film)",
   },
 
   indexerMgr: {

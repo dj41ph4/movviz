@@ -2128,7 +2128,7 @@ export const fr = {
     restartEngine: "Relancer le moteur",
     folderError: "Dossiers inaccessibles — téléchargements bloqués. Corrige les chemins ci-dessous.",
     libraryFolder: "Dossier bibliothèque",
-    libraryHint: "Fais correspondre ce dossier à ta bibliothèque Plex (Films / Séries). C'est un sous-dossier de /data, donc déplaçable.",
+    libraryHint: "Fais correspondre ce dossier à ta bibliothèque Plex (Films / Séries).",
     downloadFolder: "Dossier de téléchargement",
     dlLimit: "Limite descendante",
     ulLimit: "Limite montante",
@@ -2154,7 +2154,9 @@ export const fr = {
     parentFolder: "Dossier parent",
     drives: "Lecteurs",
     emptyFolder: "Aucun sous-dossier",
-    typePathHint: "Saisis le chemin absolu (ex : /data/media/movies)",
+    folderNoAccess: "macOS refuse l'accès à ce dossier. Autorise Node dans Réglages Système › Confidentialité et sécurité › Accès complet au disque, puis relance Movviz.",
+    browseError: "Impossible de lire ce dossier.",
+    typePathHint: "Saisis le chemin absolu (ex : /data/media/movies ou /Volumes/Médias/Films)",
   },
 
   indexerMgr: {

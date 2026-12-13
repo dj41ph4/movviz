@@ -35,7 +35,10 @@ export function RepairFileBrowserModal({
     setLoading(true);
     try {
       const res = await fetch(`/api/library/repair-paths/browse?path=${encodeURIComponent(p)}`, { cache: "no-store" });
-      setListing(await res.json());
+      const data = res.ok ? await res.json().catch(() => null) : null;
+      // A failed request (expired session, server error) must not crash the
+      // modal on .dirs/.files of an error body.
+      setListing(data && Array.isArray(data.dirs) ? data : { path: p, parent: null, isRoot: false, drives: [], dirs: [], files: [] });
     } finally {
       setLoading(false);
     }

@@ -1,3 +1,4 @@
+import { isAppleDouble } from "@/lib/library/pathCase";
 import fs from "node:fs";
 import { pathFor } from "@/lib/library/renamePath";
 import {
@@ -22,7 +23,7 @@ function walkVideoFiles(dir: string): string[] {
     const entries = fs.readdirSync(dir, { recursive: true, withFileTypes: false }) as unknown as string[];
     return entries
       .map((rel) => p.normalize(p.join(dir, String(rel))))
-      .filter((full) => VIDEO_EXT.test(full) && fs.existsSync(full) && fs.statSync(full).isFile());
+      .filter((full) => (VIDEO_EXT.test(full) && !isAppleDouble(full)) && fs.existsSync(full) && fs.statSync(full).isFile());
   } catch {
     return [];
   }
@@ -58,7 +59,7 @@ export async function importMovieCandidate(
   const stat = fs.existsSync(folderPath) ? fs.statSync(folderPath) : null;
   if (!stat) return { ok: false, error: "folder_not_found" };
 
-  const videos = stat.isDirectory() ? walkVideoFiles(folderPath) : VIDEO_EXT.test(folderPath) ? [folderPath] : [];
+  const videos = stat.isDirectory() ? walkVideoFiles(folderPath) : (VIDEO_EXT.test(folderPath) && !isAppleDouble(folderPath)) ? [folderPath] : [];
   if (videos.length === 0) return { ok: false, error: "no_video_file" };
   const primary = [...videos].sort((a, b) => fs.statSync(b).size - fs.statSync(a).size)[0];
   const file = buildFile(primary);

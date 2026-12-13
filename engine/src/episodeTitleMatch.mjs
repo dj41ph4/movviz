@@ -12,6 +12,8 @@ const STOPWORDS = new Set([
   "le", "la", "les", "l", "un", "une", "de", "du", "des", "d", "the", "a", "an", "of", "et", "and", "und", "en", "au", "aux", "a",
 ]);
 const VIDEO_EXT_RE = /\.(mkv|mp4|avi|m4v|mov|wmv|ts|m2ts|webm)$/i;
+// macOS AppleDouble companion ("._Film.mkv") — same rule as naming.mjs isAppleDouble (kept local: no imports here).
+const isAppleDouble = (p) => /(?:^|[\\/])\._[^\\/]*$/.test(p);
 // Mots trop courants pour départager deux titres proches (étape 4 seulement).
 const TIE_STOPWORDS = new Set(["pour", "avec", "dans", "plus", "sont", "nous", "vous", "tout", "tous", "toute", "cette", "from", "with", "your", "this", "that", "über", "sein", "deux", "trois"]);
 
@@ -97,7 +99,7 @@ function fileNumber(name) {
 export function assignFilesByTitle(files, targets, isCandidate) {
   const titled = (targets ?? []).filter((t) => typeof t?.title === "string" && t.title.trim());
   if (titled.length === 0) return null;
-  const candidates = files.filter((f) => VIDEO_EXT_RE.test(f.name) && isCandidate(f));
+  const candidates = files.filter((f) => (VIDEO_EXT_RE.test(f.name) && !isAppleDouble(f.name)) && isCandidate(f));
   if (candidates.length === 0) return null;
 
   const fileInfo = new Map(candidates.map((f) => [f, normalizeEpisodeTitle(fileEpisodeTitleSource(f.name))]));

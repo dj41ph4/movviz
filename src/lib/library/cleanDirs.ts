@@ -2,10 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { engineRoots } from "./indexScan";
 
-const SYSTEM_FILES = new Set([".ds_store", "thumbs.db", "@eadir", "desktop.ini"]);
+// Clutter the OS writes by itself — a folder holding only these is empty.
+// macOS adds its own on exFAT/FAT/HFS+ volumes, plus an AppleDouble "._x"
+// companion next to every file it copies there.
+const SYSTEM_FILES = new Set([".ds_store", "thumbs.db", "@eadir", "desktop.ini", ".spotlight-v100", ".fseventsd", ".trashes", ".temporaryitems", ".apdisk", ".localized", ".documentrevisions-v100"]);
 
 function isSystemFile(name: string): boolean {
-  return SYSTEM_FILES.has(name.toLowerCase());
+  return SYSTEM_FILES.has(name.toLowerCase()) || name.startsWith("._");
 }
 
 function realEntries(dir: string): string[] {

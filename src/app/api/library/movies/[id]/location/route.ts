@@ -1,3 +1,4 @@
+import { isAppleDouble } from "@/lib/library/pathCase";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "node:fs";
 import path from "node:path";
@@ -24,7 +25,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
   const { path: newPath } = await req.json() as { path?: string };
   if (!newPath) return NextResponse.json({ error: "path required" }, { status: 400 });
-  if (!VIDEO_EXT.test(newPath)) return NextResponse.json({ error: "not_a_video_file" }, { status: 400 });
+  if (!(VIDEO_EXT.test(newPath) && !isAppleDouble(newPath))) return NextResponse.json({ error: "not_a_video_file" }, { status: 400 });
 
   let stat: fs.Stats;
   try {

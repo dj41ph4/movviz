@@ -22,6 +22,9 @@
  * site honest without touching them individually.
  */
 
+import path from "node:path";
+import os from "node:os";
+import fs from "node:fs";
 import { spawn, type ChildProcess } from "node:child_process";
 import { resolveFfmpegBinary } from "./mediaRuntime";
 import type { ServerPlaybackCapabilities } from "./serverCapabilities";
@@ -130,6 +133,52 @@ function verifyEncoder(name: string): Promise<boolean> {
   });
 }
 
+function runFfmpeg(args: string[], timeoutMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    let p: ChildProcess;
+    try {
+      p = spawn(resolveFfmpegBinary(), args, { stdio: ["ignore", "ignore", "ignore"] });
+    } catch {
+      resolve(false);
+      return;
+    }
+    const t = setTimeout(() => {
+      try { p.kill(); } catch { /* already dead */ }
+      resolve(false);
+    }, timeoutMs);
+    p.on("error", () => { clearTimeout(t); resolve(false); });
+    p.on("exit", (code) => { clearTimeout(t); resolve(code === 0); });
+  });
+}
+
+/**
+ * Whether frames can stay on the Apple chip end to end: a real HEVC clip,
+ * hardware-decoded into GPU frames, resized by scale_vt and re-encoded by
+ * h264_videotoolbox — the exact chain transcoderExecutor uses for its
+ * "videotoolbox_surface" path (Jellyfin probes the same way before using
+ * it). Any missing piece (filter, hwaccel, encoder) fails the run, and the
+ * transcode then keeps hardware decode + encode with CPU-side filters.
+ */
+async function verifyVideoToolboxSurface(): Promise<boolean> {
+  const clip = path.join(os.tmpdir(), `movviz-vt-probe-${process.pid}.mp4`);
+  try {
+    const made = await runFfmpeg([
+      "-hide_banner", "-loglevel", "error", "-y",
+      "-f", "lavfi", "-i", "testsrc2=s=640x360:r=24:d=1",
+      "-c:v", "hevc_videotoolbox", "-b:v", "2M", "-tag:v", "hvc1", "-pix_fmt", "yuv420p", clip,
+    ], 8000);
+    if (!made) return false;
+    return await runFfmpeg([
+      "-hide_banner", "-loglevel", "error",
+      "-hwaccel", "videotoolbox", "-hwaccel_output_format", "videotoolbox_vld",
+      "-i", clip, "-vf", "scale_vt=w=320:h=180",
+      "-c:v", "h264_videotoolbox", "-b:v", "1M", "-f", "null", "-",
+    ], 8000);
+  } finally {
+    try { fs.unlinkSync(clip); } catch { /* never created */ }
+  }
+}
+
 const HW_SUFFIXES = ["_nvenc", "_qsv", "_vaapi", "_amf", "_videotoolbox"] as const;
 
 // One representative encoder per hardware family — a missing/unusable
@@ -190,6 +239,7 @@ export async function detectServerCapabilities(): Promise<ServerPlaybackCapabili
       vaapi: verifiedSuffixes.has("_vaapi"),
       amf: verifiedSuffixes.has("_amf"),
       videotoolbox: verifiedSuffixes.has("_videotoolbox"),
+      videotoolboxSurface: verifiedSuffixes.has("_videotoolbox") && videoEncoders.includes("hevc_videotoolbox") && await verifyVideoToolboxSurface(),
     },
   };
   if (!ffmpegAvailable) console.error(`[server-capabilities] ffmpeg indisponible ou n'a rien retourné (bin="${resolveFfmpegBinary()}")`);

@@ -28,12 +28,15 @@ export function renderTemplate(template: string, ctx: NamingContext): string {
 }
 
 // Windows forbids these in path segments; POSIX only forbids "/" and NUL.
+// macOS uses the Windows set too: its media disks are often exFAT (which
+// refuses them), and on APFS/HFS+ Finder shows ":" as "/" and SMB clients
+// mangle the rest.
 const WINDOWS_ILLEGAL = /[<>:"/\\|?*\x00-\x1f]/g;
 const POSIX_ILLEGAL = /[/\x00]/g;
 
 /** Sanitize ONE path segment (folder or file name) — never a full path. */
 export function sanitizeSegment(segment: string, useDots = false): string {
-  let s = segment.replace(process.platform === "win32" ? WINDOWS_ILLEGAL : POSIX_ILLEGAL, "");
+  let s = segment.replace(process.platform === "win32" || process.platform === "darwin" ? WINDOWS_ILLEGAL : POSIX_ILLEGAL, "");
   // In dots mode (scene-style naming), strip parens/brackets — they serve no
   // purpose when separators are dots and create ugly output like "Title.(2024)".
   if (useDots) s = s.replace(/[()[\]{}]/g, "");

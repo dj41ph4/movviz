@@ -114,15 +114,42 @@ jobs:
       - name: Smoke test on macOS
         run: |
           set -euo pipefail
-          brew install ffmpeg >/dev/null
-          ffmpeg -hide_banner -encoders | grep -q videotoolbox
+          brew install ffmpeg-full >/dev/null
+          FF="$(brew --prefix)/opt/ffmpeg-full/bin"
+          # Whole list first: grep -q exits early and pipefail would fail on ffmpeg's SIGPIPE.
+          "$FF/ffmpeg" -hide_banner -encoders > /tmp/encoders.txt
+          "$FF/ffmpeg" -hide_banner -filters > /tmp/filters.txt
+          grep -q h264_videotoolbox /tmp/encoders.txt
+          grep -q hevc_videotoolbox /tmp/encoders.txt
+          grep -q " zscale " /tmp/filters.txt
+          grep -q " subtitles " /tmp/filters.txt
+          grep -q " tonemap " /tmp/filters.txt
+          grep -q " scale_vt " /tmp/filters.txt
+          # The exact hardware chain Movviz runs on a Mac (hw decode → scale_vt →
+          # hw encode). Hosted runners are VMs that may lack the media engine:
+          # a failure there is reported, not fatal — the server probes it at
+          # startup and keeps software paths when it is missing.
+          if "$FF/ffmpeg" -hide_banner -loglevel error -y -f lavfi -i testsrc2=s=640x360:r=24:d=1 \
+               -c:v hevc_videotoolbox -b:v 2M -tag:v hvc1 -pix_fmt yuv420p /tmp/vt.mp4 \
+             && "$FF/ffmpeg" -hide_banner -loglevel error -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld \
+               -i /tmp/vt.mp4 -vf scale_vt=w=320:h=180 -c:v h264_videotoolbox -b:v 1M -qmin -1 -qmax -1 \
+               -prio_speed 1 -profile:v high -f null -; then
+            echo "VideoToolbox (chaîne GPU complète) : OK"
+          else
+            echo "::warning::VideoToolbox indisponible sur ce runner (VM) — chaîne matérielle non testée ici"
+          fi
+          # Software HDR→SDR chain used when the client cannot show HDR.
+          "$FF/ffmpeg" -hide_banner -loglevel error -f lavfi \
+            -i "testsrc2=s=640x360:d=1,format=yuv420p10le,setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc" \
+            -vf "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p" \
+            -c:v libx264 -f null -
           WORK="$(mktemp -d)"
           tar -xzf movviz-macos.tar.gz -C "$WORK"
           mkdir -p "$WORK/data/media"
           cd "$WORK/movviz"
           NODE_ENV=production PORT=9810 HOSTNAME=127.0.0.1 MOVVIZ_WEB_PORT=9810 MOVVIZ_ENGINE_PORT=9820 \
             MOVVIZ_CONFIG_DIR="$WORK/data" MOVVIZ_DATA_DIR="$WORK/data/media" \
-            MOVVIZ_FFMPEG_PATH="$(brew --prefix)/bin/ffmpeg" MOVVIZ_FFPROBE_PATH="$(brew --prefix)/bin/ffprobe" \
+            MOVVIZ_FFMPEG_PATH="$FF/ffmpeg" MOVVIZ_FFPROBE_PATH="$FF/ffprobe" \
             "$NODE_OFFICIAL" server.js > "$WORK/server.log" 2>&1 &
           PID=$!
           expected="$(node -p "require('./package.json').version")"

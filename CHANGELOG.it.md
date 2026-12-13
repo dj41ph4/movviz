@@ -1,3 +1,29 @@
+## v1.29.50 — 14 dicembre 2026
+
+### Mac Apple Silicon: transcodifica sul chip
+
+- La transcodifica video usa ora l’encoder del chip Apple (VideoToolbox) invece del processore: decodifica, ridimensionamento e codifica restano sul chip quando nulla richiede il processore, e il 4K non viene più ridotto.
+- La conversione HDR → SDR e i sottotitoli impressi funzionano su Mac: il programma di installazione installa ora la versione completa di FFmpeg (`ffmpeg-full`) e verifica che contenga tutto il necessario.
+- All’avvio, Movviz verifica davvero ogni passaggio hardware prima di usarlo e mantiene il percorso software per ciò che manca.
+
+### Mac: dischi e file
+
+- Un disco esterno montato qualche secondo dopo l’accesso non blocca più i download e la coda non va più persa: i download riprendono da soli appena il disco è disponibile.
+- I nomi con accenti («Amélie», «Léon») non vengono più presi per file sconosciuti o duplicati da importare, e i confronti dei percorsi ignorano maiuscole e minuscole come il disco del Mac.
+- I file nascosti `._…` che macOS crea sui dischi exFAT non vengono più presi per video.
+- I nomi dei file evitano i caratteri rifiutati dai dischi exFAT (`:`, `?`, `*`…), una rinomina che cambia solo le maiuscole va a buon fine, e su un disco senza collegamenti simbolici il file in condivisione non viene più eliminato.
+- Il selettore di cartelle spiega quando macOS nega l’accesso a un disco, invece di mostrare una cartella vuota.
+
+### Aggiornamento e installazione
+
+- L’aggiornamento con un clic sostituisce i file senza mai lasciare un’installazione incompleta in caso di errore, e riavvia anche il motore di download con la nuova versione.
+- Il programma di installazione per Mac sceglie l’ultima versione con l’archivio Mac, segnala chiaramente un servizio che non si avvia, e la disinstallazione rimuove anche la regola del firewall.
+
+### Tutti i server
+
+- I sottotitoli impressi funzionano per i titoli il cui percorso contiene un apostrofo («L’Odyssée»).
+- Il pannello Benchmark mostra il nome dell’accelerazione hardware rilevata.
+
 ## v1.29.49 — 13 dicembre 2026
 
 ### Aggiunti di recente

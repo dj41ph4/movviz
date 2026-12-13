@@ -89,7 +89,7 @@ RUN_USER="${SUDO_USER:-}"
 [[ -n "$RUN_USER" && "$RUN_USER" != "root" ]] || die "Lance l'installateur avec sudo depuis ton compte utilisateur (pas depuis root)."
 RUN_UID="$(id -u "$RUN_USER")"
 RUN_GROUP="$(id -gn "$RUN_USER")"
-RUN_HOME="$(dscl . -read "/Users/$RUN_USER" NFSHomeDirectory | awk '{print $2}')"
+RUN_HOME="$(dscl . -read "/Users/$RUN_USER" NFSHomeDirectory | sed -E '1s/^NFSHomeDirectory:[[:space:]]*//' | tr -d '\n' | sed -E 's/^[[:space:]]+//')"
 [[ -d "$RUN_HOME" ]] || die "Dossier personnel introuvable pour ${RUN_USER}."
 LOG_DIR="$RUN_HOME/Library/Logs/Movviz"
 PLIST="$RUN_HOME/Library/LaunchAgents/$LABEL.plist"
@@ -106,8 +106,19 @@ if [[ -n "$SRC_DIR" && -f "$SRC_DIR/server.js" && -d "$SRC_DIR/.next" && -f "$SR
   FROM_BUNDLE=true
   TARGET_VERSION="$(sed -nE 's/^[[:space:]]*"version":[[:space:]]*"([^"]+)".*/\1/p' "$SRC_DIR/package.json" | head -n 1)"
 else
-  TARGET_VERSION="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | grep -m1 '"tag_name"' | sed -E 's/.*"v?([0-9.]+)".*/\1/')"
-  [[ -n "$TARGET_VERSION" ]] || die "Impossible de déterminer la dernière version (réseau ?)."
+  # The newest release whose macOS archive is already published: the Mac
+  # build finishes last, so for a few minutes after a release the newest tag
+  # has no archive yet — installing the previous one beats failing on a 404.
+  TARGET_VERSION=""
+  TAGS="$(curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=10" | grep '"tag_name"' | sed -E 's/.*"v?([0-9.]+)".*/\1/')" \
+    || die "Impossible de joindre GitHub (réseau ?)."
+  for tag in $TAGS; do
+    if curl -fsIL -o /dev/null "https://github.com/$REPO/releases/download/v${tag}/${ASSET}"; then
+      TARGET_VERSION="$tag"
+      break
+    fi
+  done
+  [[ -n "$TARGET_VERSION" ]] || die "Aucune version macOS publiée trouvée (réseau ?)."
 fi
 
 banner "${TARGET_VERSION:-?}"
@@ -155,7 +166,13 @@ stop_service() {
 
 start_service() {
   if gui_session; then
-    launchctl bootstrap "gui/$RUN_UID" "$PLIST" 2>/dev/null || launchctl kickstart -k "gui/$RUN_UID/$LABEL"
+    local err
+    if ! err="$(launchctl bootstrap "gui/$RUN_UID" "$PLIST" 2>&1)" \
+        && ! launchctl kickstart -k "gui/$RUN_UID/$LABEL" >/dev/null 2>&1; then
+      warn "Le service n'a pas pu démarrer : ${err:-erreur inconnue}"
+      info "Relance l'installateur, ou ouvre une session puis : launchctl kickstart -k gui/$RUN_UID/$LABEL"
+      return 0
+    fi
     launchctl enable "gui/$RUN_UID/$LABEL" || true
     ok "Movviz démarré dans la session de ${RUN_USER}"
   else
@@ -167,6 +184,7 @@ start_service() {
 uninstall() {
   local wipe_data="$1"
   stop_service
+  /usr/libexec/ApplicationFirewall/socketfilterfw --remove "$NODE" >/dev/null 2>&1 || true
   rm -f "$PLIST" "$SUDOERS"
   rm -rf -- "$HELPER_DIR"
   step "Suppression de ${APP_DIR}"
@@ -214,11 +232,15 @@ fi
 # --- Node.js officiel -------------------------------------------------------
 install_node() {
   local arch sums line file expected tmp
-  case "$(uname -m)" in
-    arm64) arch="arm64" ;;
-    x86_64) arch="x64" ;;
-    *) die "Processeur non pris en charge : $(uname -m)." ;;
-  esac
+  # The Mac's real processor: a Terminal running under Rosetta reports
+  # x86_64 on Apple Silicon, which would install a slower Intel Node.
+  if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" == "1" ]]; then
+    arch="arm64"
+  elif [[ "$(uname -m)" == "x86_64" ]]; then
+    arch="x64"
+  else
+    die "Processeur non pris en charge : $(uname -m)."
+  fi
   sums="$(curl -fsSL "https://nodejs.org/dist/latest-v${NODE_MAJOR}.x/SHASUMS256.txt")" || die "Impossible de joindre nodejs.org."
   line="$(printf '%s\n' "$sums" | grep -E "  node-v${NODE_MAJOR}\.[0-9]+\.[0-9]+-darwin-${arch}\.tar\.gz$" | head -n 1)"
   [[ -n "$line" ]] || die "Aucune version Node.js ${NODE_MAJOR} pour macOS ${arch} sur nodejs.org."
@@ -250,23 +272,38 @@ BREW=""
 for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
   [[ -x "$candidate" ]] && { BREW="$candidate"; break; }
 done
-BREW_PREFIX="/opt/homebrew"
-[[ -n "$BREW" ]] && BREW_PREFIX="$("$BREW" --prefix)"
-FFMPEG="$BREW_PREFIX/bin/ffmpeg"
-FFPROBE="$BREW_PREFIX/bin/ffprobe"
+# Homebrew's default prefix for this processor, used until Homebrew is installed.
+if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" == "1" ]]; then BREW_PREFIX="/opt/homebrew"; else BREW_PREFIX="/usr/local"; fi
+if [[ -n "$BREW" ]]; then
+  prefix="$("$BREW" --prefix 2>/dev/null || true)"
+  [[ -n "$prefix" ]] && BREW_PREFIX="$prefix"
+fi
+# ffmpeg-full, not ffmpeg: the plain formula has no zimg (zscale, HDR→SDR tone
+# mapping) and no libass (subtitle burn-in). ffmpeg-full is keg-only, so it
+# lives under opt/ and never clashes with an ffmpeg the user already has.
+FFMPEG="$BREW_PREFIX/opt/ffmpeg-full/bin/ffmpeg"
+FFPROBE="$BREW_PREFIX/opt/ffmpeg-full/bin/ffprobe"
 
 install_ffmpeg() {
   if [[ ! -x "$FFMPEG" || ! -x "$FFPROBE" ]]; then
     if [[ -n "$BREW" ]]; then
-      step "Installation de FFmpeg (Homebrew)"
-      sudo -u "$RUN_USER" -H "$BREW" install ffmpeg >/dev/null || true
+      step "Installation de FFmpeg (Homebrew) — peut prendre 5 à 10 minutes"
+      sudo -u "$RUN_USER" -H "$BREW" install ffmpeg-full || warn "Homebrew n'a pas pu installer FFmpeg (voir ci-dessus)."
     else
       warn "Homebrew absent : FFmpeg ne peut pas être installé automatiquement."
       info "Installe Homebrew (https://brew.sh) puis relance l'installateur pour activer le transcodage."
       return 0
     fi
   fi
-  if [[ -x "$FFMPEG" ]] && "$FFMPEG" -hide_banner -encoders 2>/dev/null | grep -q videotoolbox; then
+  # Read the whole list first: grep -q stops early, and under pipefail the
+  # SIGPIPE it sends ffmpeg would turn a match into a failure.
+  local encoders=""
+  [[ -x "$FFMPEG" ]] && encoders="$("$FFMPEG" -hide_banner -encoders 2>/dev/null || true)"
+  local filters=""
+  [[ -x "$FFMPEG" ]] && filters="$("$FFMPEG" -hide_banner -filters 2>/dev/null || true)"
+  [[ -x "$FFMPEG" && "$filters" != *zscale* ]] && warn "FFmpeg sans zscale : la conversion HDR → SDR sera indisponible."
+  [[ -x "$FFMPEG" && "$filters" != *" subtitles "* ]] && warn "FFmpeg sans libass : l'incrustation des sous-titres sera indisponible."
+  if [[ "$encoders" == *videotoolbox* ]]; then
     ok "FFmpeg avec VideoToolbox (transcodage sur la puce du Mac)"
   elif [[ -x "$FFMPEG" ]]; then
     ok "FFmpeg installé"
@@ -460,6 +497,12 @@ sed -e "s|@APP_DIR@|$(esc "$APP_DIR")|g" \
     -e "s|@FFMPEG@|$(esc "$FFMPEG")|g" \
     -e "s|@FFPROBE@|$(esc "$FFPROBE")|g" \
     "$TEMPLATE" > "$PLIST"
+# Older Intel Macs cap open files per process below 65536: launchd would
+# fail to apply the limit, so ask for no more than the system allows.
+MAX_FILES="$(sysctl -n kern.maxfilesperproc 2>/dev/null || echo 65536)"
+if [[ "$MAX_FILES" =~ ^[0-9]+$ ]] && (( MAX_FILES < 65536 )); then
+  sed -i '' -e "s|<integer>65536</integer>|<integer>${MAX_FILES}</integer>|" "$PLIST"
+fi
 chown "$RUN_USER:$RUN_GROUP" "$PLIST"
 chmod 644 "$PLIST"
 plutil -lint "$PLIST" >/dev/null || die "Fichier de service invalide (${PLIST})."

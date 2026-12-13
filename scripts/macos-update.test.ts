@@ -28,6 +28,8 @@ function loadRoute(platform: string, installedMarker: boolean): Route {
       if (name === "node:fs") return { readFileSync: () => '{"version":"1.29.27"}', existsSync: (p: string) => installedMarker && p === marker };
       if (name === "@/lib/auth/guard") return { requireAdmin: () => ({ id: "admin", role: "admin" }) };
       if (name === "@/lib/settings/autoUpdate") return { isAutoUpdateEnabled: () => true };
+
+      if (name === "@/lib/engine/bootstrap") return { stopEngineIfOutdated: async () => false };
       if (name === "@/lib/updates/windowsUpdateService") return { queueWindowsUpdate: () => {}, readWindowsUpdateProgress: () => ({ status: "idle" }) };
       return realRequire(name);
     },

@@ -1,3 +1,4 @@
+import { pathKey, isAppleDouble } from "@/lib/library/pathCase";
 import fs from "node:fs";
 import { ENGINE_BASE, engineHeaders, ENGINE_TIMEOUT_MS } from "@/lib/engine/server";
 import { loadMovies, loadSeries, getMovieByTmdbId, getSeriesByTmdbId } from "@/lib/library/store";
@@ -43,7 +44,7 @@ export function walkVideoFiles(dir: string): string[] {
     const entries = fs.readdirSync(dir, { recursive: true, withFileTypes: false }) as unknown as string[];
     return entries
       .map((rel) => p.normalize(p.join(dir, String(rel))))
-      .filter((full) => VIDEO_EXT.test(full) && fs.existsSync(full) && fs.statSync(full).isFile());
+      .filter((full) => (VIDEO_EXT.test(full) && !isAppleDouble(full)) && fs.existsSync(full) && fs.statSync(full).isFile());
   } catch {
     return [];
   }
@@ -51,12 +52,12 @@ export function walkVideoFiles(dir: string): string[] {
 
 function trackedMoviePaths(): Set<string> {
   const set = new Set<string>();
-  for (const m of loadMovies()) if (m.file) set.add(pathFor(m.file.path).normalize(m.file.path));
+  for (const m of loadMovies()) if (m.file) set.add(pathKey(pathFor(m.file.path).normalize(m.file.path)));
   return set;
 }
 function trackedSeriesPaths(): Set<string> {
   const set = new Set<string>();
-  for (const s of loadSeries()) for (const season of s.seasons) for (const ep of season.episodes) if (ep.file) set.add(pathFor(ep.file.path).normalize(ep.file.path));
+  for (const s of loadSeries()) for (const season of s.seasons) for (const ep of season.episodes) if (ep.file) set.add(pathKey(pathFor(ep.file.path).normalize(ep.file.path)));
   return set;
 }
 
@@ -106,10 +107,10 @@ async function findMovieCandidates(): Promise<{ folderPath: string; folderName: 
         const videos = walkVideoFiles(full);
         if (videos.length === 0) continue;
         const primary = [...videos].sort((a, b) => fs.statSync(b).size - fs.statSync(a).size)[0];
-        if (tracked.has(primary)) continue;
+        if (tracked.has(pathKey(primary))) continue;
         out.push({ folderPath: full, folderName: entry.name, fileCount: videos.length });
-      } else if (VIDEO_EXT.test(entry.name)) {
-        if (tracked.has(full)) continue;
+      } else if ((VIDEO_EXT.test(entry.name) && !isAppleDouble(entry.name))) {
+        if (tracked.has(pathKey(full))) continue;
         out.push({ folderPath: full, folderName: entry.name.replace(VIDEO_EXT, ""), fileCount: 1 });
       }
     }
@@ -135,7 +136,7 @@ async function findSeriesCandidates(): Promise<{ folderPath: string; folderName:
       const full = pathFor(root).join(root, entry.name);
       if (isInTrash(full) || entry.name === INCOMING_DIR_NAME) continue;
       const videos = walkVideoFiles(full);
-      const untracked = videos.filter((v) => !tracked.has(v));
+      const untracked = videos.filter((v) => !tracked.has(pathKey(v)));
       if (untracked.length === 0) continue;
       out.push({ folderPath: full, folderName: entry.name, fileCount: untracked.length });
     }

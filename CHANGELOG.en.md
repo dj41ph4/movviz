@@ -1,3 +1,29 @@
+## v1.29.50 — December 14, 2026
+
+### Apple Silicon Mac: transcoding on the chip
+
+- Video transcoding now uses the Apple chip’s encoder (VideoToolbox) instead of the CPU: decoding, scaling and encoding stay on the chip when nothing needs the CPU, and 4K is no longer scaled down.
+- HDR → SDR conversion and burned-in subtitles work on Mac: the installer now installs the full FFmpeg build (`ffmpeg-full`) and checks it has everything required.
+- At startup, Movviz actually tests each hardware step before using it and keeps the software path for anything missing.
+
+### Mac: disks and files
+
+- An external disk mounted a few seconds after login no longer blocks downloads, and the queue is no longer lost: downloads resume on their own as soon as the disk is there.
+- Accented names (“Amélie”, “Léon”) are no longer taken for unknown files or duplicates to import, and path comparisons ignore case like the Mac’s disk does.
+- The hidden `._…` files macOS writes on exFAT disks are no longer taken for videos.
+- File names avoid characters exFAT disks refuse (`:`, `?`, `*`…), a rename that only changes capital letters goes through, and on a disk without symbolic links the seeding file is no longer deleted.
+- The folder picker explains when macOS denies access to a disk instead of showing an empty folder.
+
+### Update and installation
+
+- One-click update swaps the files without ever leaving an incomplete install if something fails, and also restarts the download engine on the new version.
+- The Mac installer picks the latest version that ships the Mac archive, clearly reports a service that fails to start, and uninstalling also removes the firewall rule.
+
+### All servers
+
+- Burned-in subtitles work for titles whose path contains an apostrophe (“L’Odyssée”).
+- The Benchmark panel shows the name of the detected hardware acceleration.
+
 ## v1.29.49 — December 13, 2026
 
 ### Recently added

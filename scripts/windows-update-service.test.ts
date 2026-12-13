@@ -49,6 +49,7 @@ test("server refuses disabled automatic updates but accepts an explicit manual c
       if (name === "node:fs") return { readFileSync: () => '{"version":"1.27.06"}' };
       if (name === "@/lib/auth/guard") return { requireAdmin: () => admin ? { id: "admin", role: "admin" } : null };
       if (name === "@/lib/settings/autoUpdate") return { isAutoUpdateEnabled: () => false };
+      if (name === "@/lib/engine/bootstrap") return { stopEngineIfOutdated: async () => false };
       if (name === "@/lib/updates/windowsUpdateService") return { queueWindowsUpdate: () => { queued++; }, readWindowsUpdateProgress: () => ({ status: "idle" }) };
       return realRequire(name);
     },

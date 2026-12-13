@@ -1,3 +1,29 @@
+## v1.29.50 — 14 décembre 2026
+
+### Mac Apple Silicon : transcodage sur la puce
+
+- Le transcodage vidéo utilise enfin l’encodeur de la puce Apple (VideoToolbox) au lieu du processeur : décodage, mise à l’échelle et encodage restent sur la puce quand rien n’exige le processeur, et la 4K n’est plus réduite.
+- La conversion HDR → SDR et l’incrustation des sous-titres fonctionnent sur Mac : l’installateur installe désormais la version complète de FFmpeg (`ffmpeg-full`), et vérifie qu’elle contient tout le nécessaire.
+- Au démarrage, Movviz vérifie réellement chaque étape matérielle avant de s’en servir et garde le chemin logiciel pour ce qui manque.
+
+### Mac : disques et fichiers
+
+- Un disque externe monté quelques secondes après l’ouverture de session ne bloque plus les téléchargements, et la file d’attente n’est plus perdue : ils reprennent tout seuls dès que le disque est là.
+- Les noms accentués (« Amélie », « Léon ») ne sont plus pris pour des fichiers inconnus ou des doublons à importer, et les comparaisons de chemins ignorent la casse comme le disque du Mac.
+- Les fichiers cachés `._…` que macOS crée sur les disques exFAT ne sont plus pris pour des vidéos.
+- Les noms de fichiers évitent les caractères refusés par les disques exFAT (`:`, `?`, `*`…), un renommage qui ne change que les majuscules aboutit, et sur un disque sans liens symboliques le fichier de partage n’est plus supprimé.
+- Le sélecteur de dossiers explique quand macOS refuse l’accès à un disque, au lieu d’afficher un dossier vide.
+
+### Mise à jour et installation
+
+- La mise à jour en un clic remplace les fichiers sans jamais laisser une installation incomplète en cas d’échec, et redémarre aussi le moteur de téléchargement sur la nouvelle version.
+- L’installateur Mac choisit la dernière version qui propose l’archive Mac, signale clairement un service qui ne démarre pas, et la désinstallation retire aussi la règle du pare-feu.
+
+### Tous les serveurs
+
+- Les sous-titres incrustés fonctionnent pour les titres dont le chemin contient une apostrophe (« L’Odyssée »).
+- Le panneau Benchmark affiche le nom de l’accélération matérielle détectée.
+
 ## v1.29.49 — 13 décembre 2026
 
 ### Ajouts récents

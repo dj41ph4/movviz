@@ -26,7 +26,7 @@ Puis ouvrez `http://localhost:9810` et suivez l'assistant de premier démarrage.
 - ports `9810`, `9820`, `55000` et `55001` libres.
 
 L'installateur télécharge lui-même **Node.js officiel** depuis nodejs.org (empreinte
-SHA-256 et signature Apple vérifiées) et installe **FFmpeg** via Homebrew. Le
+SHA-256 et signature Apple vérifiées) et installe **FFmpeg** (formule complète `ffmpeg-full`) via Homebrew. Le
 FFmpeg de Homebrew inclut VideoToolbox : le transcodage se fait sur la puce du
 Mac, sans charger le processeur.
 

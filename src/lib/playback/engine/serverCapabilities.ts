@@ -21,5 +21,7 @@ export interface ServerPlaybackCapabilities {
     vaapi?: boolean;
     amf?: boolean;
     videotoolbox?: boolean;
+    /** VideoToolbox can keep frames on the GPU end to end (hw decode → scale_vt → hw encode), verified by a real run. */
+    videotoolboxSurface?: boolean;
   };
 }

@@ -1,6 +1,13 @@
+import { readFileSync } from "node:fs";
+import { join as joinPath } from "node:path";
 import http from "node:http";
 import { ENGINE_PORT, ENGINE_HOST, ENGINE_TOKEN, HOSTNAME } from "./config.mjs";
 import { getLogs } from "./logger.mjs";
+
+/** Version of the build this engine process was started from (read once: an in-place update replaces package.json underneath it). */
+const APP_VERSION = (() => {
+  try { return JSON.parse(readFileSync(joinPath(process.cwd(), "package.json"), "utf8")).version ?? null; } catch { return null; }
+})();
 
 /**
  * Minimal JSON REST API over Node's built-in http — no framework, all original.
@@ -75,6 +82,10 @@ export function createApiServer(engine) {
           uptimeMs: Date.now() - started,
           started: engine.started,
           capabilities: { episodePlacementV1: true, episodePresentationV1: true },
+          // Lets the web server spot an engine left running from an older
+          // version after an in-place update (see src/lib/engine/bootstrap.ts).
+          pid: process.pid,
+          appVersion: APP_VERSION,
           // Resource footprint, so the Diagnostics panel can show which
           // process (web vs engine) is actually eating the machine.
           rssBytes: process.memoryUsage().rss,

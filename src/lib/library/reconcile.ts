@@ -1,3 +1,4 @@
+import { pathKey, isAppleDouble } from "@/lib/library/pathCase";
 import fs from "node:fs";
 import { trackJobProgress } from "@/lib/jobs/cancelScope";
 import { loadMovies, loadSeries, pruneMovies, pruneSeries } from "@/lib/library/store";
@@ -241,18 +242,20 @@ export async function reconcileLibrary(): Promise<RescanIssue[]> {
     const candidates = (await walk(base))
       .map((rel) => pathFor(base).join(base, String(rel)))
       // a trashed file isn't "untracked" — it's deliberately awaiting purge, not a stray
-      .filter((full) => VIDEO_EXT.test(full) && !isInTrash(full) && !isInIncomingDir(full));
+      .filter((full) => (VIDEO_EXT.test(full) && !isAppleDouble(full)) && !isInTrash(full) && !isInIncomingDir(full));
     const tickFiles = trackJobProgress(candidates.length);
     const files = await mapWithConcurrency(candidates, DISK_CONCURRENCY, async (full) => { const found = await isFile(full); tickFiles(); return found; });
     candidates.forEach((full, i) => { if (files[i]) onDisk.add(full); });
   }
+  const trackedKeys = new Set([...trackedPaths].map((t) => pathKey(t)));
+  const trackedSuffixKeys = new Set([...trackedSuffixes].map((t) => pathKey(t)));
   for (const p of onDisk) {
     // Égalité exacte d'abord (cas normal), puis clé insensible aux mounts
     // (même fichier vu via Plex et via Movviz). Faux négatif théorique : deux
     // vrais fichiers différents partageant parent+nom sous deux racines
     // distinctes — rare et bénin (une notif "untracked" manquée, rien de
     // supprimé ni modifié).
-    if (!trackedPaths.has(p) && !trackedSuffixes.has(mountAgnosticKey(p))) issues.push({ kind: "untracked", path: p });
+    if (!trackedKeys.has(pathKey(p)) && !trackedSuffixKeys.has(pathKey(mountAgnosticKey(p)))) issues.push({ kind: "untracked", path: p });
   }
 
   return [...duplicateIssues, ...issues];

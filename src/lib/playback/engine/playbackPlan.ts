@@ -68,6 +68,12 @@ export interface PlaybackPlan {
    *  preset so encoding doesn't fall behind real-time playback; hardware
    *  encoders don't take this kind of preset, so it stays unset for those. */
   encoderPreset?: string;
+  /** Hardware decode for this transcode: "videotoolbox" decodes on the Apple
+   *  chip into system memory (CPU filters still apply, and VideoToolbox falls
+   *  back to software decode by itself for a stream it cannot handle);
+   *  "videotoolbox_surface" keeps every frame on the GPU (scale_vt, no CPU
+   *  filter at all) — only chosen when nothing in the chain needs the CPU. */
+  hwDecode?: "videotoolbox" | "videotoolbox_surface";
   /**
    * §29 — set when the source is HDR (any type) and the client declared no
    * matching HDR capability at all (not even a Dolby-Vision-to-HDR10

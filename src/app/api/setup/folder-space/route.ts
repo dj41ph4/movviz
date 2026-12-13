@@ -22,7 +22,9 @@ export async function GET(req: NextRequest) {
       const parent = path.dirname(existing);
       // Do not claim the system disk is the future volume when the requested
       // mount itself is missing. On Windows a drive root is a real volume.
-      if (parent === existing || (parent === path.parse(parent).root && process.platform !== "win32")) return NextResponse.json({ error: "unavailable" }, { status: 400 });
+      // macOS mounts every external disk under /Volumes: an unmounted one must
+      // not report the startup disk free space either.
+      if (parent === existing || (parent === path.parse(parent).root && process.platform !== "win32") || (process.platform === "darwin" && parent === "/Volumes")) return NextResponse.json({ error: "unavailable" }, { status: 400 });
       existing = parent;
     }
   }

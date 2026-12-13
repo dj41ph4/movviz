@@ -27,10 +27,51 @@ async function ping(): Promise<boolean> {
   }
 }
 
+function webVersion(): string | null {
+  try { return (JSON.parse(fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8")) as { version?: string }).version ?? null; } catch { return null; }
+}
+
+async function engineHealth(): Promise<{ pid?: number; appVersion?: string | null } | null> {
+  try {
+    const res = await fetch(`${BASE}/health`, { cache: "no-store" });
+    return res.ok ? ((await res.json()) as { pid?: number; appVersion?: string | null }) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The engine runs detached, in its own session, so it outlives the web
+ * server — on purpose (web restarts must not drop downloads). After an
+ * in-place update that also means an engine still running the OLD code:
+ * launchd (macOS) only stops the job's own process group. Stop it cleanly
+ * (SIGTERM saves its queue) so the caller starts the new one. Only a local
+ * engine this server could have spawned, and never inside the container,
+ * where the supervisor manages the engine itself.
+ */
+export async function stopEngineIfOutdated(force = false): Promise<boolean> {
+  if (process.env.MOVVIZ_CONTAINER === "1" || (HOST !== "127.0.0.1" && HOST !== "localhost")) return false;
+  const health = await engineHealth();
+  if (!health?.pid || health.pid === process.pid) return false;
+  const mine = webVersion();
+  if (!force && (!health.appVersion || !mine || health.appVersion === mine)) return false;
+  try { process.kill(health.pid, "SIGTERM"); } catch { return false; }
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    if (!(await ping())) return true;
+  }
+  try { process.kill(health.pid, "SIGKILL"); } catch { /* already gone */ }
+  return !(await ping());
+}
+
 export async function bootstrapEngine() {
   if (await ping()) {
-    console.info(`[movviz] download engine already running at ${BASE}`);
-    return;
+    if (await stopEngineIfOutdated()) {
+      console.info(`[movviz] download engine from an older version stopped — starting the current one`);
+    } else {
+      console.info(`[movviz] download engine already running at ${BASE}`);
+      return;
+    }
   }
 
   const entry =

@@ -1,3 +1,29 @@
+## v1.29.50 — 14 december 2026
+
+### Mac met Apple Silicon: transcoderen op de chip
+
+- Videotranscodering gebruikt nu de encoder van de Apple-chip (VideoToolbox) in plaats van de processor: decoderen, schalen en coderen blijven op de chip als niets de processor nodig heeft, en 4K wordt niet meer verkleind.
+- HDR → SDR-omzetting en ingebrande ondertitels werken op de Mac: het installatieprogramma installeert nu de volledige FFmpeg-versie (`ffmpeg-full`) en controleert dat alles aanwezig is.
+- Bij het opstarten test Movviz elke hardwarestap echt voordat die wordt gebruikt en houdt het de softwareroute aan voor wat ontbreekt.
+
+### Mac: schijven en bestanden
+
+- Een externe schijf die enkele seconden na het inloggen wordt gekoppeld, blokkeert downloads niet meer en de wachtrij gaat niet meer verloren: downloads gaan vanzelf verder zodra de schijf er is.
+- Namen met accenten („Amélie”, „Léon”) worden niet meer aangezien voor onbekende bestanden of te importeren duplicaten, en padvergelijkingen negeren hoofdletters zoals de schijf van de Mac.
+- De verborgen `._…`-bestanden die macOS op exFAT-schijven aanmaakt, worden niet meer voor video’s aangezien.
+- Bestandsnamen vermijden tekens die exFAT-schijven weigeren (`:`, `?`, `*`…), een hernoeming die alleen hoofdletters wijzigt lukt, en op een schijf zonder symbolische koppelingen wordt het seedbestand niet meer verwijderd.
+- De mapkiezer legt uit wanneer macOS de toegang tot een schijf weigert, in plaats van een lege map te tonen.
+
+### Update en installatie
+
+- De update met één klik vervangt de bestanden zonder ooit een onvolledige installatie achter te laten bij een fout, en herstart ook de download-engine met de nieuwe versie.
+- Het Mac-installatieprogramma kiest de nieuwste versie met het Mac-archief, meldt duidelijk een dienst die niet start, en de verwijdering haalt ook de firewallregel weg.
+
+### Alle servers
+
+- Ingebrande ondertitels werken voor titels waarvan het pad een apostrof bevat („L’Odyssée”).
+- Het Benchmark-paneel toont de naam van de gedetecteerde hardwareversnelling.
+
 ## v1.29.49 — 13 december 2026
 
 ### Recent toegevoegd

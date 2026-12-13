@@ -2148,7 +2148,7 @@ export const de: Dictionary = {
     restartEngine: "Engine neu starten",
     folderError: "Ordner nicht verfügbar — Downloads blockiert. Korrigiere die Pfade unten.",
     libraryFolder: "Bibliotheksordner",
-    libraryHint: "Stimme diesen mit deiner Plex-Bibliothek ab (Filme / Serien). Es ist ein Unterordner von /data und bleibt daher verschiebbar.",
+    libraryHint: "Stimme diesen mit deiner Plex-Bibliothek ab (Filme / Serien).",
     downloadFolder: "Download-Ordner",
     dlLimit: "Download-Limit",
     ulLimit: "Upload-Limit",
@@ -2174,7 +2174,9 @@ export const de: Dictionary = {
     parentFolder: "Übergeordneter Ordner",
     drives: "Laufwerke",
     emptyFolder: "Keine Unterordner",
-    typePathHint: "Gib den absoluten Pfad ein (z. B. /data/media/movies)",
+    folderNoAccess: "macOS verweigert den Zugriff auf diesen Ordner. Erlaube Node unter Systemeinstellungen › Datenschutz & Sicherheit › Festplattenvollzugriff und starte Movviz neu.",
+    browseError: "Dieser Ordner kann nicht gelesen werden.",
+    typePathHint: "Gib den absoluten Pfad ein (z. B. /data/media/movies oder /Volumes/Medien/Filme)",
   },
 
   indexerMgr: {

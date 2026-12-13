@@ -1,3 +1,4 @@
+import { resolveFfmpegBinary } from "@/lib/playback/engine/mediaRuntime";
 import { NextRequest, NextResponse } from "next/server";
 import { spawn } from "node:child_process";
 import { Readable } from "node:stream";
@@ -84,7 +85,7 @@ export async function GET(req: NextRequest, context: Ctx) {
     "pipe:1",
   ];
 
-  const proc = spawn(process.env.MOVVIZ_FFMPEG_PATH?.trim() || "ffmpeg", args, {
+  const proc = spawn(resolveFfmpegBinary(), args, {
     stdio: ["ignore", "pipe", "pipe"],
   });
 

@@ -1,3 +1,29 @@
+## v1.29.50 — 14. Dezember 2026
+
+### Mac mit Apple Silicon: Transkodierung auf dem Chip
+
+- Die Videotranskodierung nutzt jetzt den Encoder des Apple-Chips (VideoToolbox) statt des Prozessors: Dekodieren, Skalieren und Kodieren bleiben auf dem Chip, wenn nichts den Prozessor braucht, und 4K wird nicht mehr verkleinert.
+- HDR → SDR-Umwandlung und eingebrannte Untertitel funktionieren auf dem Mac: Das Installationsprogramm installiert jetzt die vollständige FFmpeg-Version (`ffmpeg-full`) und prüft, dass alles Nötige enthalten ist.
+- Beim Start testet Movviz jeden Hardware-Schritt wirklich, bevor er genutzt wird, und behält für Fehlendes den Software-Weg bei.
+
+### Mac: Laufwerke und Dateien
+
+- Eine externe Festplatte, die einige Sekunden nach der Anmeldung eingebunden wird, blockiert keine Downloads mehr, und die Warteschlange geht nicht mehr verloren: Die Downloads laufen von selbst weiter, sobald die Festplatte da ist.
+- Namen mit Akzenten („Amélie“, „Léon“) gelten nicht mehr als unbekannte Dateien oder zu importierende Duplikate, und Pfadvergleiche ignorieren die Groß-/Kleinschreibung wie die Mac-Festplatte.
+- Die versteckten `._…`-Dateien, die macOS auf exFAT-Laufwerken anlegt, gelten nicht mehr als Videos.
+- Dateinamen vermeiden Zeichen, die exFAT-Laufwerke ablehnen (`:`, `?`, `*`…), eine Umbenennung, die nur die Großschreibung ändert, gelingt, und auf einem Laufwerk ohne symbolische Links wird die Seeding-Datei nicht mehr gelöscht.
+- Die Ordnerauswahl erklärt, wenn macOS den Zugriff auf ein Laufwerk verweigert, statt einen leeren Ordner anzuzeigen.
+
+### Update und Installation
+
+- Das Ein-Klick-Update tauscht die Dateien aus, ohne bei einem Fehler je eine unvollständige Installation zu hinterlassen, und startet auch die Download-Engine mit der neuen Version neu.
+- Das Mac-Installationsprogramm wählt die neueste Version mit Mac-Archiv, meldet einen nicht startenden Dienst klar, und die Deinstallation entfernt auch die Firewall-Regel.
+
+### Alle Server
+
+- Eingebrannte Untertitel funktionieren bei Titeln, deren Pfad einen Apostroph enthält („L’Odyssée“).
+- Das Benchmark-Panel zeigt den Namen der erkannten Hardwarebeschleunigung.
+
 ## v1.29.49 — 13. Dezember 2026
 
 ### Kürzlich hinzugefügt

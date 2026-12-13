@@ -1,3 +1,4 @@
+import { pathsCaseInsensitive } from "@/lib/library/pathCase";
 import { runReplacementAttempt, isReplacementError, hasReplacementRecord } from "@/lib/library/replacementRetry";
 import { getMovie, updateMovie, getSeries, updateSeries, loadMovies, loadSeries } from "@/lib/library/store";
 import { encodeLibraryRef, type LibraryFile } from "@/lib/library/types";
@@ -276,7 +277,7 @@ export async function deleteLibraryFile(filePath: string, roots: string[]): Prom
   });
   if (!stat) return;
   if (!stat.isFile()) throw new Error(`Remplacement refusé : ancien chemin non régulier (${resolved})`);
-  if (!isUnderLibraryRoot(resolved, p.sep, roots, process.platform !== "win32")) {
+  if (!isUnderLibraryRoot(resolved, p.sep, roots, !pathsCaseInsensitive())) {
     throw new Error(`Remplacement refusé : ancien fichier hors bibliothèque du moteur (${resolved})`);
   }
   const depth = resolved.split(p.sep).filter(Boolean).length;
@@ -305,16 +306,16 @@ function diskPathOf(file: { path: string; diskPath?: string } | null | undefined
   return file ? (file.diskPath || file.path || null) : null;
 }
 
-/** Comparaison de chemins — insensible à la casse sur Windows, comme isUnderLibraryRoot. */
+/** Comparaison de chemins — insensible à la casse sur Windows et macOS, comme isUnderLibraryRoot. */
 function samePath(a: string, b: string): boolean {
-  return process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
+  return pathsCaseInsensitive() ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
 
 /** Installe et valide les nouveaux fichiers avant de retirer les anciens.
  * Une sauvegarde permet de restaurer l'ancien si le renommage échoue. */
 export async function finalizeReplacedFiles(oldPaths: string[], newPaths: string[], roots: string[], expectedSizes = new Map<string, number>(), preserveIncomingPath = false, stagedDestinations = new Map<string, string>()): Promise<Map<string, string>> {
   const validate = (file: string) => {
-    if (!isUnderLibraryRoot(file, pathFor(file).sep, roots, process.platform !== "win32")) throw new Error(`Remplacement refusé : hors bibliothèque du moteur (${file})`);
+    if (!isUnderLibraryRoot(file, pathFor(file).sep, roots, !pathsCaseInsensitive())) throw new Error(`Remplacement refusé : hors bibliothèque du moteur (${file})`);
   };
   const incoming = await Promise.all(newPaths.filter(Boolean).map(async original => {
     const p = pathFor(original), source = p.resolve(original);
@@ -405,7 +406,7 @@ export async function settleStagedAsExtraVersion(staged: string, stagedFor: stri
   const p = pathFor(staged);
   const source = p.resolve(staged), canonical = p.resolve(stagedFor);
   for (const file of [source, canonical]) {
-    if (!isUnderLibraryRoot(file, p.sep, roots, process.platform !== "win32")) throw new Error(`Import refusé : hors bibliothèque du moteur (${file})`);
+    if (!isUnderLibraryRoot(file, p.sep, roots, !pathsCaseInsensitive())) throw new Error(`Import refusé : hors bibliothèque du moteur (${file})`);
   }
   const ext = p.extname(canonical), base = canonical.slice(0, canonical.length - ext.length);
   let candidate = canonical;
@@ -453,7 +454,7 @@ async function finalizeEpisodeReplacements(oldPaths: string[], files: ImportedFi
 async function replaceOneEpisodeFile(oldPath: string, newPath: string, expectedSize: number, roots: string[], stagedFor?: string): Promise<string> {
   const incomingPath = pathFor(newPath);
   const incoming = incomingPath.resolve(newPath);
-  const valid = (candidate: string) => isUnderLibraryRoot(candidate, pathFor(candidate).sep, roots, process.platform !== "win32");
+  const valid = (candidate: string) => isUnderLibraryRoot(candidate, pathFor(candidate).sep, roots, !pathsCaseInsensitive());
   if (!valid(incoming)) throw new Error(`Remplacement refusé : nouveau fichier hors bibliothèque du moteur (${incoming})`);
   const incomingStat = await fsp.lstat(incoming);
   if (!incomingStat.isFile() || incomingStat.size === 0) throw new Error(`Remplacement refusé : nouveau fichier invalide (${incoming})`);

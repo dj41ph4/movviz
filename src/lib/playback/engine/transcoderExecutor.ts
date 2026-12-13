@@ -7,6 +7,7 @@
  * and subtitle indexes are already fixed by /api/playback/prepare before
  * this executor starts.
  */
+import { isVideoToolboxEncoder, videoToolboxRateControlArgs, videoToolboxScaleHeight } from "./videotoolbox";
 import { spawn, type ChildProcess } from "node:child_process";
 import { resolveFfmpegBinary } from "./mediaRuntime";
 import { Readable } from "node:stream";
@@ -229,7 +230,9 @@ function subtitleRelativeIndex(media: MediaDescriptor, absoluteIndex: number): n
  * parser does not accept a bare backslash the same way).
  */
 function escapeForSubtitlesFilter(p: string): string {
-  return p.replace(/\\/g, "/").replace(/:/g, "\\:");
+  // Inside the single-quoted filter argument a quote cannot be escaped, only
+  // closed, escaped and reopened — "L'Odyssée" would otherwise end the path.
+  return p.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "'\\\\\\''");
 }
 
 /**
@@ -245,7 +248,8 @@ function escapeForSubtitlesFilter(p: string): string {
  * but NOT verified against real hardware output the way nvenc was — no QSV/
  * VAAPI/AMD hardware was available on this dev machine to test against.
  */
-function rateControlArgs(impl: string): string[] {
+function rateControlArgs(impl: string, outputWidth?: number): string[] {
+  if (isVideoToolboxEncoder(impl)) return videoToolboxRateControlArgs(impl, outputWidth);
   if (impl.endsWith("_nvenc")) return ["-rc", "vbr", "-cq", "23"];
   if (impl.endsWith("_qsv")) return ["-global_quality", "23"];
   if (impl.endsWith("_vaapi")) return ["-rc_mode", "CQP", "-qp", "23"];
@@ -358,6 +362,11 @@ export function startTranscoderSession(
   // almost nothing and should fill the client buffer immediately.
   if (needsVideoTranscode) args.push("-readrate", "1.5");
   appendInputHeaders(args, input.headers);
+  const gpuSurface = plan.hwDecode === "videotoolbox_surface" && !burning && !toneMapping;
+  if (plan.hwDecode && (needsVideoTranscode || needsVideoFilters)) {
+    args.push("-hwaccel", "videotoolbox");
+    if (gpuSurface) args.push("-hwaccel_output_format", "videotoolbox_vld");
+  }
   args.push("-i", input.uri);
   if (seekSec > 0 && outputSeek) args.push("-ss", String(seekSec));
 
@@ -379,7 +388,12 @@ export function startTranscoderSession(
     // upscaling — decidePlayback() already only sets this when the source
     // is wider, but this is what makes that a real guarantee, not just a
     // caller convention.
-    videoFilters.push(`scale=min(${plan.targetVideoWidth}\\,iw):-2`);
+    if (gpuSurface && media.video.width && media.video.height) {
+      const w = Math.min(plan.targetVideoWidth, media.video.width);
+      videoFilters.push(`scale_vt=w=${w}:h=${videoToolboxScaleHeight(w, media.video.width, media.video.height)}`);
+    } else {
+      videoFilters.push(`scale=min(${plan.targetVideoWidth}\\,iw):-2`);
+    }
   }
   if (toneMapping) {
     // Standard zscale+tonemap HDR→SDR chain (Hable operator, the same one
@@ -409,7 +423,10 @@ export function startTranscoderSession(
     args.push("-c:v", impl);
     if (plan.encoderPreset) args.push("-preset", plan.encoderPreset);
     if (videoFilters.length) args.push("-vf", videoFilters.join(","));
-    args.push(...rateControlArgs(impl), ...GOP_ARGS, "-pix_fmt", "yuv420p");
+    const outW = plan.targetVideoWidth ? Math.min(plan.targetVideoWidth, media.video.width ?? plan.targetVideoWidth) : media.video.width;
+    // GPU frames stay in their hardware format end to end — forcing
+    // -pix_fmt yuv420p would demand a download the chain never set up.
+    args.push(...rateControlArgs(impl, outW), ...GOP_ARGS, ...(gpuSurface ? [] : ["-pix_fmt", "yuv420p"]));
   } else if (videoFilters.length) {
     // Burn-in with no OTHER reason to transcode still needs SOME video
     // encoder — reuse the same server-aware pick decidePlayback already
@@ -418,7 +435,7 @@ export function startTranscoderSession(
     // to the universal-baseline software encoder, same default as Phase 4's
     // own pickTranscodeVideoCodec() fallback.
     const impl = plan.videoEncoderImpl || "libx264";
-    args.push("-c:v", impl, "-vf", videoFilters.join(","), ...rateControlArgs(impl), ...GOP_ARGS, "-pix_fmt", "yuv420p");
+    args.push("-c:v", impl, "-vf", videoFilters.join(","), ...rateControlArgs(impl, media.video.width), ...GOP_ARGS, "-pix_fmt", "yuv420p");
     if (plan.encoderPreset) args.push("-preset", plan.encoderPreset);
   } else {
     args.push("-c:v", "copy");
