@@ -1,3 +1,11 @@
+## v1.29.47 — 13 december 2026
+
+### Webweergave: pauzes, volume en diagnose
+
+- Na een pauze van meer dan een minuut laadt de weergave niet meer een paar seconden later midden in een scène opnieuw: de server sloot de inactieve verbinding. Zonder diepe buffer start de speler meteen opnieuw op de pauzepositie; met diepe buffer blijft de verbinding tijdens de pauze open en gaat de weergave direct verder.
+- Volume en dempen blijven op het apparaat bewaard van de ene aflevering naar de volgende, in plaats van terug te springen naar 100%.
+- Elke onderbreking meldt nu de browser en de bufferstatus in Diagnose, om de oorzaak van de resterende micro-onderbrekingen te vinden.
+
 ## v1.29.46 — 11 december 2026
 
 ### Diepe buffer in de webspeler

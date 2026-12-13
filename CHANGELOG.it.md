@@ -1,3 +1,11 @@
+## v1.29.47 — 13 dicembre 2026
+
+### Riproduzione web: pause, volume e diagnostica
+
+- Dopo una pausa di oltre un minuto la riproduzione non ricarica più pochi secondi dopo, a metà scena: il server chiudeva la connessione inattiva. Senza buffer profondo il lettore riparte subito dalla posizione della pausa; con il buffer profondo la connessione resta aperta durante la pausa e la ripresa è immediata.
+- Volume e audio disattivato restano invariati da un episodio all’altro sul dispositivo, invece di tornare al 100%.
+- Ogni interruzione della riproduzione ora riporta in Diagnostica il browser e lo stato del buffer, per trovare la causa delle micro-interruzioni rimaste.
+
 ## v1.29.46 — 11 dicembre 2026
 
 ### Buffer profondo nel lettore web

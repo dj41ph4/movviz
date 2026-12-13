@@ -25,6 +25,8 @@ const START_BUFFER_SEC = 12;
 const IOS_GAP_FIX = typeof navigator !== "undefined" && isAppleMobile(navigator);
 /** Attente maximale de ce tampon de départ. */
 const START_BUFFER_MAX_WAIT_MS = 20_000;
+/** Au-delà de cette pause, la réponse native a été coupée par le proxy (60 s sans lecture). */
+const NATIVE_PAUSE_STREAM_LIFE_MS = 50_000;
 
 export interface FfmpegEngineOptions {
   audioStreamId?: number | null;
@@ -74,6 +76,8 @@ export class FfmpegRemuxEngine {
    *  allowed. Re-armed once playback has really moved on from it, so a
    *  stream that fails again right away is reported instead of looping. */
   private recoveryFrom: number | null = null;
+  /** Début de la pause en cours (lecture native seulement), pour savoir si le flux a survécu. */
+  private pausedAt: number | null = null;
   /** Real length of the movie, seconds (0 = unknown). */
   private expectedDurationSec = 0;
   /** Route prefix this engine streams from — defaults to the CURRENT
@@ -110,6 +114,11 @@ export class FfmpegRemuxEngine {
   /** Vrai quand le flux est lu avec le tampon profond (MSE) plutôt qu'en natif. */
   get deepBuffered(): boolean {
     return this.deep !== null;
+  }
+
+  /** État du tampon profond pour la télémétrie des coupures, null en lecture native. */
+  deepDiag(): string | null {
+    return this.deep?.diag() ?? null;
   }
 
   /** Secondes d'avance gardées en réserve, en plus de ce que `video.buffered` indique. */
@@ -349,6 +358,28 @@ export class FfmpegRemuxEngine {
     this.recoverOrFail(`FFmpeg remux playback error (code ${code}): ${message}`);
   };
 
+  private onPause = (): void => {
+    this.pausedAt = this.deep || this.video?.ended ? null : Date.now();
+  };
+
+  /**
+   * Lecture native : le navigateur ne lit le flux que ~2,5 s devant la tête de lecture, donc plus
+   * rien pendant une pause, et le proxy coupe la réponse après 60 s sans lecture (mesuré en prod).
+   * À la reprise, l'élément jouait encore les quelques secondes reçues puis tombait sur la fin du
+   * flux et rechargeait en pleine scène. On relance donc le flux tout de suite à la position de la
+   * pause. Le tampon profond n'est pas concerné : il garde sa connexion vivante (deepBuffer.ts).
+   */
+  private onPlay = (): void => {
+    const pausedAt = this.pausedAt;
+    this.pausedAt = null;
+    if (this.destroyed || this.deep || !this.hasPlayed || pausedAt === null || this._seekPending > 0) return;
+    if (Date.now() - pausedAt < NATIVE_PAUSE_STREAM_LIFE_MS) return;
+    const video = this.video;
+    if (!video) return;
+    this.cb.onBuffering(true);
+    void this.seek(this._seekBase + video.currentTime);
+  };
+
   private onEnded = (): void => {
     if (this.destroyed || !this.isPrematureEnd()) return;
     // Deferred so every other `ended` listener (the player's own) still sees
@@ -388,6 +419,8 @@ export class FfmpegRemuxEngine {
     video.addEventListener("error", this.onError);
     video.addEventListener("timeupdate", this.onTimeUpdate);
     video.addEventListener("ended", this.onEnded);
+    video.addEventListener("pause", this.onPause);
+    video.addEventListener("play", this.onPlay);
   }
 
   private detachVideoListeners(): void {
@@ -400,6 +433,8 @@ export class FfmpegRemuxEngine {
     video.removeEventListener("error", this.onError);
     video.removeEventListener("timeupdate", this.onTimeUpdate);
     video.removeEventListener("ended", this.onEnded);
+    video.removeEventListener("pause", this.onPause);
+    video.removeEventListener("play", this.onPlay);
   }
 
   private stats(): FfmpegDebugStats {

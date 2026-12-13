@@ -1,3 +1,11 @@
+## v1.29.47 — 13 décembre 2026
+
+### Lecture web : pauses, volume et diagnostic
+
+- Après une pause de plus d’une minute, la lecture ne recharge plus au bout de quelques secondes en pleine scène : le serveur coupait la connexion restée inactive. Sans tampon profond, le lecteur repart tout de suite à la position de la pause ; avec le tampon profond, la connexion reste ouverte pendant la pause et la reprise est immédiate.
+- Le volume et la coupure du son sont gardés d’un épisode à l’autre sur l’appareil, au lieu de revenir à 100 %.
+- Chaque coupure de lecture remonte désormais le navigateur et l’état du tampon dans Diagnostic, pour trouver la cause des micro-coupures restantes.
+
 ## v1.29.46 — 11 décembre 2026
 
 ### Tampon profond du lecteur web

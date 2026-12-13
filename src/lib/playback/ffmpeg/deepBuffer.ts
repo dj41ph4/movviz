@@ -25,6 +25,14 @@ const MIB = 1024 * 1024;
 const BACK_KEEP_SEC = 60;
 const BACK_TRIM_AFTER_SEC = 90;
 const OPEN_TIMEOUT_MS = 6000;
+/**
+ * Réserve pleine (pause, film déjà loin devant) : le proxy devant Movviz (nginx, 60 s) coupe une
+ * réponse que le client ne lit plus depuis une minute — mesuré en prod le 2026-12-13 : coupure
+ * entre 55 et 75 s sans lecture. On lit donc un petit morceau à cet intervalle, ce qui rouvre la
+ * fenêtre TCP et garde la connexion vivante, dans la limite de KEEPALIVE_QUEUE_MAX octets en attente.
+ */
+const KEEPALIVE_READ_MS = 20_000;
+const KEEPALIVE_QUEUE_MAX = 64 * 1024 * 1024;
 
 export type DeepBufferFailure = "network" | "append" | "codec";
 
@@ -240,6 +248,11 @@ export class DeepBufferFeed {
   /** Saut demandé vers une partie déjà reçue mais pas encore confiée au SourceBuffer, traité par feed(). */
   private jump: { target: number; resolve: (ok: boolean) => void } | null = null;
   private feedEnded = false;
+  /** Diagnostic des coupures : dernier ajout au SourceBuffer (début, durée, taille) et nombre d’ajouts. */
+  private appendCount = 0;
+  private lastAppendAt = 0;
+  private lastAppendMs = 0;
+  private lastAppendBytes = 0;
 
   constructor(private video: HTMLVideoElement, private url: string, private allowManaged = false) {}
 
@@ -376,6 +389,12 @@ export class DeepBufferFeed {
     return rate ? this.reserveBytes / rate : 0;
   }
 
+  /** État du tampon au moment d’une coupure, pour la télémétrie (aucun effet sur la lecture). */
+  diag(): string {
+    const ago = this.lastAppendAt ? Math.round(performance.now() - this.lastAppendAt) : -1;
+    return `sb=${this.sb?.updating ? 1 : 0} cut=${this.readerError ? 1 : 0} n=${this.appendCount} last=${ago}ms/${Math.round(this.lastAppendMs)}ms/${Math.round(this.lastAppendBytes / 1024)}k res=${Math.round(this.reserveSeconds)}s lim=${Math.round(this.forwardLimit())}s`;
+  }
+
   stop(): void {
     if (this.stopped) return;
     this.stopped = true;
@@ -398,7 +417,10 @@ export class DeepBufferFeed {
     this.onFailure(reason, kind);
   }
 
+  private lastReadAt = 0;
+
   private async fill(): Promise<boolean> {
+    this.lastReadAt = performance.now();
     const r = await this.reader!.read();
     if (r.done) return false;
     this.queue.push(r.value);
@@ -497,7 +519,12 @@ export class DeepBufferFeed {
     const sb = this.sb!;
     for (;;) {
       try {
+        const startedAt = performance.now();
+        this.lastAppendAt = startedAt;
+        this.lastAppendBytes = data.byteLength;
         await this.op(() => sb.appendBuffer(data as BufferSource));
+        this.lastAppendMs = performance.now() - startedAt;
+        this.appendCount++;
         break;
       } catch (e) {
         if (!(e instanceof DOMException && e.name === "QuotaExceededError")) throw e;
@@ -538,6 +565,12 @@ export class DeepBufferFeed {
     try {
       while (!this.stopped) {
         if (this.reserveBytes >= this.reserveLimit || this.reserveSeconds >= RESERVE_MAX_SEC) {
+          if (performance.now() - this.lastReadAt >= KEEPALIVE_READ_MS && this.queue.length < KEEPALIVE_QUEUE_MAX) {
+            // Le morceau lu reste dans la file : il servira au prochain fragment.
+            if (!(await this.fill())) break;
+            if (this.stopped) return;
+            continue;
+          }
           await this.waitChange(500);
           continue;
         }

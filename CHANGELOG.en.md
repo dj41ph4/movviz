@@ -1,3 +1,11 @@
+## v1.29.47 — December 13, 2026
+
+### Web playback: pauses, volume and diagnostics
+
+- After a pause of more than a minute, playback no longer reloads a few seconds later in the middle of a scene: the server was closing the idle connection. Without deep buffering, the player restarts right away at the paused position; with deep buffering, the connection stays open during the pause and playback resumes instantly.
+- Volume and mute are kept from one episode to the next on the device, instead of going back to 100%.
+- Each playback stall now reports the browser and the buffer state in Diagnostics, to find the cause of the remaining micro-stalls.
+
 ## v1.29.46 — December 11, 2026
 
 ### Deep buffer in the web player

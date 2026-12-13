@@ -2,6 +2,7 @@
 
 import { useEffect, type RefObject } from "react";
 import { iosTrace } from "./iosTrace";
+import { browserFromUserAgent } from "./browserName";
 
 type Ev = {
   type: "stall" | "sample";
@@ -16,7 +17,7 @@ type Ev = {
   ms?: number | null;
   readyState?: number;
   networkState?: number;
-  /** iPhone/iPad seulement : plages de tampon, erreur, état du lecteur au moment de la coupure. */
+  /** État du lecteur au moment de la coupure (détaillé sur iPhone/iPad, navigateur + tampon ailleurs). */
   diag?: string;
 };
 
@@ -47,6 +48,20 @@ function iosDiag(el: HTMLVideoElement): string | undefined {
   return `buf=[${r.join(",")}] t=${el.currentTime.toFixed(1)} err=${el.error?.code ?? 0} seeking=${el.seeking ? 1 : 0} paused=${el.paused ? 1 : 0} dur=${Number.isFinite(el.duration) ? Math.round(el.duration) : "inf"} ${ms} | ${iosTrace()}`;
 }
 
+/**
+ * Ordinateur, TV, Android : navigateur exact, page masquée, images décodées/perdues, mémoire et
+ * cœurs déclarés, plages du tampon et, en tampon profond, l’état du dernier ajout au SourceBuffer —
+ * de quoi distinguer un manque de données d’un décodeur ou d’une page qui cale.
+ */
+function stallDiag(el: HTMLVideoElement, deep: string | null): string {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const q = el.getVideoPlaybackQuality?.();
+  const r: string[] = [];
+  for (let i = 0; i < el.buffered.length && i < 4; i++) r.push(`${el.buffered.start(i).toFixed(1)}-${el.buffered.end(i).toFixed(1)}`);
+  const browser = browserFromUserAgent(navigator.userAgent) ?? "?";
+  return `${browser} hid=${document.hidden ? 1 : 0} img=${q?.totalVideoFrames ?? "?"}/${q?.droppedVideoFrames ?? "?"} mem=${nav.deviceMemory ?? "?"} cpu=${navigator.hardwareConcurrency ?? "?"} t=${el.currentTime.toFixed(1)} buf=[${r.join(",")}]${deep ? ` | ${deep}` : ""}`;
+}
+
 /** Secondes de tampon devant la tête de lecture (0 si elle est hors de toute plage). */
 function bufferAhead(el: HTMLVideoElement): number {
   const t = el.currentTime;
@@ -67,6 +82,7 @@ export function usePlaybackTelemetry(
   getMode: () => string,
   getSessionId: () => string | null,
   getReserveSeconds: () => number = () => 0,
+  getDeepDiag: () => string | null = () => null,
 ) {
   useEffect(() => {
     const el = videoRef.current;
@@ -123,7 +139,7 @@ export function usePlaybackTelemetry(
         pos: el.currentTime,
         readyState: el.readyState,
         networkState: el.networkState,
-        diag: iosDiag(el),
+        diag: iosDiag(el) ?? stallDiag(el, getDeepDiag()),
       };
     };
     const onResume = () => {

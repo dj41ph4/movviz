@@ -1,3 +1,11 @@
+## v1.29.47 — 13. Dezember 2026
+
+### Web-Wiedergabe: Pausen, Lautstärke und Diagnose
+
+- Nach einer Pause von mehr als einer Minute lädt die Wiedergabe nicht mehr wenige Sekunden später mitten in einer Szene neu: Der Server hat die untätige Verbindung geschlossen. Ohne tiefen Puffer startet der Player sofort an der Pausenposition neu; mit tiefem Puffer bleibt die Verbindung während der Pause offen und die Wiedergabe geht sofort weiter.
+- Lautstärke und Stummschaltung bleiben auf dem Gerät von einer Folge zur nächsten erhalten, statt auf 100 % zurückzuspringen.
+- Jede Unterbrechung meldet jetzt Browser und Pufferzustand in der Diagnose, um die Ursache der verbleibenden Mikro-Unterbrechungen zu finden.
+
 ## v1.29.46 — 11. Dezember 2026
 
 ### Tiefer Puffer im Webplayer

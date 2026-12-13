@@ -30,6 +30,7 @@ import type { FfmpegQuality } from "@/lib/playback/ffmpeg/remuxSession";
 import type { MediaInfo } from "@/lib/playback/types";
 import { useBetaPlayer } from "@/lib/settings/useBetaPlayer";
 import { PROGRESS_STORAGE_KEY } from "@/lib/player/watchProgress";
+import { readVolumeMemory, writeVolumeMemory } from "@/lib/player/volumeMemory";
 import { detectDesktopClientProfile } from "@/lib/playback/engine/clientProfile.detect";
 import { getOrCreateDeviceId } from "@/lib/playback/engine/deviceId";
 import { usePlaybackTelemetry } from "@/lib/playback/usePlaybackTelemetry";
@@ -351,7 +352,7 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
   // Suffixe « +tampon » : flux lu avec le tampon profond (MSE) plutôt qu'en natif.
   telemetryModeRef.current = (localEnginePlanInfo?.mode ?? (hlsRef.current ? "HLS" : ffmpegActiveRef.current ? "FFMPEG" : mseEngineRef.current ? "MSE" : "DIRECT")) + (ffmpegEngineRef.current?.deepBuffered ? "+tampon" : "");
   usePlaybackKeepAlive();
-  usePlaybackTelemetry(videoRef,() => telemetryModeRef.current, () => playbackSessionRef.current, () => ffmpegEngineRef.current?.reserveSeconds ?? 0);
+  usePlaybackTelemetry(videoRef,() => telemetryModeRef.current, () => playbackSessionRef.current, () => ffmpegEngineRef.current?.reserveSeconds ?? 0, () => ffmpegEngineRef.current?.deepDiag?.() ?? null);
   /** Size of the picture really decoded — the quality shown on the progress bar. */
   const [frameSize, setFrameSize] = useState<{ width: number; height: number } | null>(null);
   /** Dynamic range of the source, known from the local engine's probe. */
@@ -2156,6 +2157,16 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
     const el = videoRef.current;
     if (!el) return;
 
+    // Chaque épisode remonte un <video> neuf (volume navigateur = 100 %) :
+    // on lui rend le volume et la coupure choisis avant, sur cet appareil.
+    const savedVolume = readVolumeMemory();
+    if (savedVolume) {
+      el.volume = savedVolume.volume;
+      el.muted = savedVolume.muted;
+      setVolume(savedVolume.volume);
+      setMuted(savedVolume.muted);
+    }
+
     const onTimeUpdate = () => {
       if (seekingRef.current) return;
       if (pendingSeekRef.current.target !== null) return; // saut en cours : le curseur reste sur la cible
@@ -2212,6 +2223,7 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
     const onVolumeChange = () => {
       setVolume(el.volume);
       setMuted(el.muted);
+      writeVolumeMemory({ volume: el.volume, muted: el.muted });
     };
     const onRateChange = () => setPlaybackRate(el.playbackRate);
     const onEnded = () => {
