@@ -1,3 +1,9 @@
+## v1.29.51 — 14. Dezember 2026
+
+### Wiedergabe auf iPhone und iPad
+
+- Behebt, dass das Video auf iPhone und iPad seit v1.29.46 zum Anfang zurücksprang (Vorspann in Schleife): Bei ausgeschaltetem tiefen Puffer wurde der Stream ohne MediaSource abgespielt, ein Weg, dem Safari nicht folgen kann. Auf iPhone und iPad wird dieser Weg jetzt immer genutzt; am Computer ändert sich nichts. Der Hilfetext der Einstellung unter Einstellungen → Player weist darauf hin.
+
 ## v1.29.50 — 14. Dezember 2026
 
 ### Mac mit Apple Silicon: Transkodierung auf dem Chip

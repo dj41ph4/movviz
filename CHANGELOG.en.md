@@ -1,3 +1,9 @@
+## v1.29.51 — December 14, 2026
+
+### Playback on iPhone and iPad
+
+- Fixes video jumping back to the start (opening credits looping) on iPhone and iPad since v1.29.46: with the deep buffer setting off, the stream was played without MediaSource, a path Safari cannot follow. On iPhone and iPad this path is now always used; nothing changes on computers. The setting’s help text in Settings → Player says so.
+
 ## v1.29.50 — December 14, 2026
 
 ### Apple Silicon Mac: transcoding on the chip

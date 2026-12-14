@@ -1,3 +1,9 @@
+## v1.29.51 — 14 décembre 2026
+
+### Lecture sur iPhone et iPad
+
+- Corrige la vidéo qui revenait au début (générique en boucle) sur iPhone et iPad depuis la v1.29.46 : le réglage du tampon profond désactivé faisait lire le flux sans MediaSource, chemin que Safari ne sait pas suivre. Sur iPhone et iPad, ce chemin reste désormais toujours actif ; rien ne change sur ordinateur. L’aide du réglage dans Réglages → Lecteur le précise.
+
 ## v1.29.50 — 14 décembre 2026
 
 ### Mac Apple Silicon : transcodage sur la puce

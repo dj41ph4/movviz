@@ -236,7 +236,11 @@ export class FfmpegRemuxEngine {
     const seq = ++this._loadSeq;
     this.stopDeep();
     this.active = true;
-    if (options.deepBufferEnabled === true && !this.deepDisabled && deepBufferSupported(options.allowManagedMediaSource)) {
+    // iPhone/iPad (seuls à passer allowManagedMediaSource) : MSE obligatoire, quel que soit le réglage
+    // global. En lecture native, Safari relit le flux par requêtes Range que le serveur ne sait pas
+    // servir (flux ffmpeg en direct) : chaque reprise renvoie le début du flux, le générique boucle.
+    const useDeep = options.deepBufferEnabled === true || options.allowManagedMediaSource === true;
+    if (useDeep && !this.deepDisabled && deepBufferSupported(options.allowManagedMediaSource)) {
       const deep = new DeepBufferFeed(video, this.src, options.allowManagedMediaSource);
       this.deep = deep;
       const started = await deep.start((reason, kind) => this.onDeepFailure(deep, reason, kind));

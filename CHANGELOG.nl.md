@@ -1,3 +1,9 @@
+## v1.29.51 — 14 december 2026
+
+### Afspelen op iPhone en iPad
+
+- Verhelpt dat de video op iPhone en iPad sinds v1.29.46 terugsprong naar het begin (intro in een lus): met de diepe buffer uitgeschakeld werd de stream zonder MediaSource afgespeeld, een route die Safari niet kan volgen. Op iPhone en iPad wordt deze route nu altijd gebruikt; op computers verandert er niets. De helptekst van de instelling in Instellingen → Speler vermeldt dit.
+
 ## v1.29.50 — 14 december 2026
 
 ### Mac met Apple Silicon: transcoderen op de chip

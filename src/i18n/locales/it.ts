@@ -3157,7 +3157,7 @@ export const it: Dictionary = {
     bufferTtlHint: "Durata di conservazione usata dai meccanismi di riproduzione e ripresa.",
     hdrDvToSdr: "Conversione HDR / Dolby Vision → SDR",
     deepBuffer: "Buffer profondo",
-    deepBufferHint: "Conserva una riserva video aggiuntiva nel lettore web. Se disattivato, il lettore usa il buffer del browser. Si applica a tutti i profili dalla prossima riproduzione.",
+    deepBufferHint: "Conserva una riserva video aggiuntiva nel lettore web. Se disattivato, il lettore usa il buffer del browser. Si applica a tutti i profili dalla prossima riproduzione. Sempre attivo su iPhone e iPad, dove è necessario per la riproduzione.",
     hdrDvToSdrHint: "Include HDR10, HDR10+, HLG e Dolby Vision. Attivo: il tone mapping resta consentito solo se il benchmark reale raggiunge almeno 3×. Disattivo: nessuna conversione in SDR, anche con un benchmark superiore a 3×.",
     personalChoiceHint: "La scelta «Movviz player» è personale: si imposta nel tuo profilo.",
     personalChoiceLink: "Profilo > Preferenze",

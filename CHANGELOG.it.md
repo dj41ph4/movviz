@@ -1,3 +1,9 @@
+## v1.29.51 — 14 dicembre 2026
+
+### Riproduzione su iPhone e iPad
+
+- Corregge il video che tornava all’inizio (sigla in loop) su iPhone e iPad dalla v1.29.46: con il buffer profondo disattivato, il flusso veniva riprodotto senza MediaSource, un percorso che Safari non sa seguire. Su iPhone e iPad questo percorso è ora sempre attivo; nulla cambia sui computer. Il testo di aiuto dell’impostazione in Impostazioni → Lettore lo indica.
+
 ## v1.29.50 — 14 dicembre 2026
 
 ### Mac Apple Silicon: transcodifica sul chip
