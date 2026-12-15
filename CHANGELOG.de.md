@@ -1,10 +1,9 @@
-## v1.29.54 — 15. Dezember 2026
+## v1.29.55 — 15. Dezember 2026
 
-- Optimierung der Wiedergabeeinstellungen.
-
-## v1.29.52 — 15. Dezember 2026
+### Einstellungen
 
 - Optimierung der Einstellungen.
+- Optimierung der Wiedergabeeinstellungen.
 
 ## v1.29.51 — 14. Dezember 2026
 

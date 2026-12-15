@@ -1,10 +1,9 @@
-## v1.29.54 — 15 dicembre 2026
+## v1.29.55 — 15 dicembre 2026
 
-- Ottimizzazione delle impostazioni di riproduzione.
-
-## v1.29.52 — 15 dicembre 2026
+### Impostazioni
 
 - Ottimizzazione delle impostazioni.
+- Ottimizzazione delle impostazioni di riproduzione.
 
 ## v1.29.51 — 14 dicembre 2026
 
