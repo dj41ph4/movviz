@@ -1,3 +1,7 @@
+## v1.29.52 — 15 décembre 2026
+
+- Optimisation des réglages.
+
 ## v1.29.51 — 14 décembre 2026
 
 ### Lecture sur iPhone et iPad

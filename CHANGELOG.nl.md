@@ -1,3 +1,7 @@
+## v1.29.52 — 15 december 2026
+
+- Optimalisatie van de instellingen.
+
 ## v1.29.51 — 14 december 2026
 
 ### Afspelen op iPhone en iPad

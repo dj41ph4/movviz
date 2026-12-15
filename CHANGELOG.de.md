@@ -1,3 +1,7 @@
+## v1.29.52 — 15. Dezember 2026
+
+- Optimierung der Einstellungen.
+
 ## v1.29.51 — 14. Dezember 2026
 
 ### Wiedergabe auf iPhone und iPad

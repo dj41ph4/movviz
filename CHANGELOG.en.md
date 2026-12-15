@@ -1,3 +1,7 @@
+## v1.29.52 — December 15, 2026
+
+- Settings optimization.
+
 ## v1.29.51 — December 14, 2026
 
 ### Playback on iPhone and iPad

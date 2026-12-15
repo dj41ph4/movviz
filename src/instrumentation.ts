@@ -207,6 +207,13 @@ export async function register() {
       if (repaired > 0) logBootPhase("info", "library.longCut", `${repaired} série(s) ramenée(s) à leur version longue`);
     }).catch(() => {});
 
+    // Alignement unique sur les réglages de référence (marqueur : une seule fois),
+    // avant le planificateur pour qu'il démarre déjà avec les bonnes tâches.
+    await phase("réglages de référence", async () => {
+      const { applyReferenceSettingsOnce } = await import("@/lib/setup/referenceSettingsSync");
+      if (applyReferenceSettingsOnce()) logBootPhase("info", "settings.reference", "Réglages alignés sur la référence (une seule fois)");
+    }).catch(() => {});
+
     const { startScheduler } = await import("@/lib/scheduler/engine");
     await phase("planificateur", () => startScheduler());
 
