@@ -3,6 +3,10 @@
 ### Impostazioni
 
 - Una nuova installazione parte con impostazioni ottimizzate.
+- Gli aggiornamenti automatici di qualità sono disattivati per impostazione predefinita. Ripetono regolarmente le ricerche su tutta la libreria e possono riscaricare file di grandi dimensioni: impegnano molto processore, disco, rete e indexer e possono rallentare il server e la riproduzione. In base alla potenza della tua configurazione, puoi provarli e poi tenerli o disattivarli:
+  - Impostazioni → Download → Qualità: «Aggiornamento automatico» e «Suggerimenti di aggiornamento sulla dashboard»;
+  - Impostazioni → Automazione: «Cerca versioni di qualità migliore dei titoli già presenti», «Individua possibili sostituzioni con versioni migliori (non scarica nulla)» e «Sostituisce automaticamente i file con versioni migliori».
+- Riattivare l’attività di ricerca di versioni migliori ora basta per farla ripartire.
 - I sottotitoli automatici sono attivi per ogni nuovo profilo.
 - L’episodio successivo automatico viene proposto nella configurazione guidata.
 

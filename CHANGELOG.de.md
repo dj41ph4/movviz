@@ -3,6 +3,10 @@
 ### Einstellungen
 
 - Eine neue Installation startet mit optimierten Einstellungen.
+- Automatische Qualitäts-Upgrades sind standardmäßig deaktiviert. Sie durchsuchen regelmäßig die gesamte Bibliothek erneut und können große Dateien neu herunterladen: Das belastet Prozessor, Festplatte, Netzwerk und Indexer stark und kann Server und Wiedergabe verlangsamen. Je nach Leistung Ihres Systems können Sie sie ausprobieren und dann behalten oder abschalten:
+  - Einstellungen → Downloads → Qualität: „Automatisches Upgrade“ und „Upgrade-Vorschläge im Dashboard“;
+  - Einstellungen → Automatisierung: „Nach besseren Qualitätsversionen bereits vorhandener Titel suchen“, „Mögliche Ersetzungen durch bessere Versionen finden (lädt nichts herunter)“ und „Dateien automatisch durch bessere Versionen ersetzen“.
+- Das erneute Aktivieren der Suche nach besseren Versionen genügt jetzt, um sie wieder zu starten.
 - Automatische Untertitel sind für jedes neue Profil aktiviert.
 - Die nächste Folge automatisch wird im Einrichtungsassistenten angeboten.
 

@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/auth/guard";
 import { listTaskStatus } from "@/lib/scheduler/engine";
 import { updateTaskConfig, type TaskConfig } from "@/lib/scheduler/state";
 import { TASKS } from "@/lib/scheduler/tasks";
+import { setQualityUpgradesEnabled } from "@/lib/settings/qualityUpgrades";
 import { acquisitionInterval } from "@/lib/scheduler/interval";
 import { parseTaskWindow, serverTimeZone } from "@/lib/scheduler/window";
 
@@ -33,6 +34,9 @@ export async function PUT(req: NextRequest) {
     if ("enabled" in u) {
       if (typeof u.enabled !== "boolean") continue;
       patch.enabled = u.enabled;
+      // Ce réglage global n’a pas de bouton à lui : réactiver la tâche dans
+      // Tâches automatiques doit suffire à relancer la recherche de meilleures versions.
+      if (u.id === "quality-upgrade-check" && u.enabled) setQualityUpgradesEnabled(true);
     }
     if ("window" in u) {
       const w = parseTaskWindow(u.window);

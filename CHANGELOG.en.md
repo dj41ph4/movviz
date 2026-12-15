@@ -3,6 +3,10 @@
 ### Settings
 
 - A new installation starts with optimized settings.
+- Automatic quality upgrades are off by default. They regularly re-run searches across the whole library and can download large files again: they put heavy load on the CPU, disk, network and indexers, and may slow down the server and playback. Depending on how powerful your setup is, you can try them and then keep or disable them:
+  - Settings → Downloads → Quality: “Automatic upgrade” and “Dashboard upgrade suggestions”;
+  - Settings → Automation: “Look for better-quality versions of titles already in the library”, “Spot possible better-version replacements (downloads nothing)” and “Automatically replace files with better versions”.
+- Re-enabling the better-version search task is now enough to start it again.
 - Automatic subtitles are on for every new profile.
 - Autoplay next episode is offered in the setup wizard.
 

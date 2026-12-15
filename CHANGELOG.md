@@ -3,6 +3,10 @@
 ### Réglages
 
 - Une nouvelle installation démarre avec des réglages optimisés.
+- Les mises à niveau automatiques de qualité sont désactivées par défaut. Elles relancent régulièrement des recherches sur toute la bibliothèque et peuvent télécharger de nouveau des fichiers volumineux : elles sollicitent fortement le processeur, le disque, le réseau et les indexeurs, au risque de ralentir le serveur et la lecture. Selon la puissance de votre configuration, vous pouvez les essayer puis les garder ou les couper :
+  - Réglages → Téléchargements → Qualité : « Mise à niveau automatique » et « Suggestions de mise à niveau sur le tableau de bord » ;
+  - Réglages → Tâches automatiques : « Recherche de versions de meilleure qualité des titres déjà présents », « Repérage des remplacements possibles par une meilleure version (ne télécharge rien) » et « Remplacement automatique des fichiers par de meilleures versions ».
+- Réactiver la tâche de recherche de meilleures versions suffit désormais à la relancer.
 - Les sous-titres automatiques sont activés pour chaque nouveau profil.
 - L’épisode suivant automatique est proposé dans l’assistant de configuration.
 

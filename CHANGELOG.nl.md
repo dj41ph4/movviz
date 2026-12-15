@@ -3,6 +3,10 @@
 ### Instellingen
 
 - Een nieuwe installatie start met geoptimaliseerde instellingen.
+- Automatische kwaliteitsupgrades staan standaard uit. Ze doorzoeken regelmatig de hele bibliotheek opnieuw en kunnen grote bestanden opnieuw downloaden: dat belast processor, schijf, netwerk en indexers zwaar en kan de server en het afspelen vertragen. Afhankelijk van hoe krachtig je systeem is, kun je ze uitproberen en daarna aanhouden of uitzetten:
+  - Instellingen → Downloads → Kwaliteit: „Automatische upgrade” en „Upgradesuggesties op het dashboard”;
+  - Instellingen → Automatisering: „Zoeken naar versies van betere kwaliteit van titels die je al hebt”, „Mogelijke vervangingen door betere versies opsporen (downloadt niets)” en „Bestanden automatisch vervangen door betere versies”.
+- De zoektaak naar betere versies opnieuw inschakelen is nu genoeg om ze weer te starten.
 - Automatische ondertitels staan aan voor elk nieuw profiel.
 - Volgende aflevering automatisch wordt aangeboden in de installatiewizard.
 
