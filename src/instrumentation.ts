@@ -210,8 +210,9 @@ export async function register() {
     // Alignement unique sur les réglages de référence (marqueur : une seule fois),
     // avant le planificateur pour qu'il démarre déjà avec les bonnes tâches.
     await phase("réglages de référence", async () => {
-      const { applyReferenceSettingsOnce } = await import("@/lib/setup/referenceSettingsSync");
+      const { applyReferenceSettingsOnce, applyReferencePlaybackOnce } = await import("@/lib/setup/referenceSettingsSync");
       if (applyReferenceSettingsOnce()) logBootPhase("info", "settings.reference", "Réglages alignés sur la référence (une seule fois)");
+      if (applyReferencePlaybackOnce()) logBootPhase("info", "settings.reference", "Réglages de lecture alignés sur la référence (une seule fois)");
     }).catch(() => {});
 
     const { startScheduler } = await import("@/lib/scheduler/engine");

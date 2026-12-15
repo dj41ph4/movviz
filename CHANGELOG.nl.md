@@ -1,3 +1,7 @@
+## v1.29.53 — 15 december 2026
+
+- Optimalisatie van de afspeelinstellingen.
+
 ## v1.29.52 — 15 december 2026
 
 - Optimalisatie van de instellingen.

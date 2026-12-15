@@ -9,6 +9,9 @@ import { setMarkerSourceMode } from "@/lib/settings/markerSources";
 import { setScrubSpritesEnabled } from "@/lib/settings/scrubSprites";
 import { setBackgroundSlowedDuringDownload } from "@/lib/jobs/priorities";
 import { setAutoSearchMissingEnabled } from "@/lib/settings/automation";
+import { setBetaPlayerEnabled, setStreamCacheTtl, setDeepBufferEnabled, setHdrDvToSdrEnabled, setPlaybackDebugEnabled } from "@/lib/settings/betaPlayer";
+import { loadUsers } from "@/lib/auth/store";
+import { saveUserPrefs } from "@/lib/userPrefs/store";
 
 /**
  * Alignement UNIQUE de toutes les installations sur les réglages de
@@ -75,6 +78,43 @@ export function applyReferenceSettingsOnce(): boolean {
   setScrubSpritesEnabled(true);
   setBackgroundSlowedDuringDownload(true);
   setAutoSearchMissingEnabled(true);
+
+  fs.writeFileSync(marker, new Date().toISOString());
+  return true;
+}
+
+export const REFERENCE_PLAYBACK_MARKER = "reference-playback-2026-12-15.done";
+
+/**
+ * Second alignement UNIQUE, sur les réglages de lecture de la référence
+ * (v1.29.53) : marqueur séparé, car le premier est déjà posé sur les
+ * installations passées par la v1.29.52. Le serveur (Réglages → Lecteur) et
+ * les réglages de lecture de chaque profil ; ni la langue, ni la région, ni
+ * l'affichage ne bougent.
+ */
+export function applyReferencePlaybackOnce(): boolean {
+  const dir = configDir();
+  const marker = path.join(dir, REFERENCE_PLAYBACK_MARKER);
+  if (fs.existsSync(marker)) return false;
+  fs.mkdirSync(dir, { recursive: true });
+
+  setBetaPlayerEnabled(true);
+  setStreamCacheTtl(300);
+  setDeepBufferEnabled(false);
+  setHdrDvToSdrEnabled(false);
+  setPlaybackDebugEnabled(false);
+
+  for (const user of loadUsers()) {
+    saveUserPrefs(user.id, {
+      betaPlayerEnabled: true,
+      forceAacOnEdge: false,
+      preferredAudioLanguage: "auto",
+      autoSubtitles: true,
+      autoSkipIntro: true,
+      autoSkipCredits: true,
+      autoNextEpisode: true,
+    });
+  }
 
   fs.writeFileSync(marker, new Date().toISOString());
   return true;

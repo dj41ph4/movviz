@@ -1,3 +1,7 @@
+## v1.29.53 — December 15, 2026
+
+- Playback settings optimization.
+
 ## v1.29.52 — December 15, 2026
 
 - Settings optimization.
