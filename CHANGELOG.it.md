@@ -1,3 +1,11 @@
+## v1.29.56 — 15 dicembre 2026
+
+### Impostazioni
+
+- Una nuova installazione parte con impostazioni ottimizzate.
+- I sottotitoli automatici sono attivi per ogni nuovo profilo.
+- L’episodio successivo automatico viene proposto nella configurazione guidata.
+
 ## v1.29.55 — 15 dicembre 2026
 
 ### Impostazioni

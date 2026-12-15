@@ -997,6 +997,7 @@ function LanguageStep() {
         {WATCH_REGION_OPTIONS.map((code) => <option key={code} value={code}>{countryNames.of(code) ?? code}</option>)}
       </select>
       <OriginalLanguageOption locale={locale} />
+      <AutoNextEpisodeOption />
     </StepShell>
   );
 }
@@ -1024,6 +1025,30 @@ function OriginalLanguageOption({ locale }: { locale: string }) {
   return <div className="mt-5 flex items-start justify-between gap-4 rounded-2xl glass p-4">
     <div><p className="text-sm font-bold text-ink">{t("setup.originalAudioTitle")}</p><p className="mt-1 text-xs text-ink-dim">{t("setup.originalAudioHint", { tag: word })}</p></div>
     <Toggle label={t("setup.originalAudioTitle")} on={!!blocked && !blocked.some((item) => words.includes(item.toUpperCase()))} disabled={!blocked || saving} onChange={toggle} />
+  </div>;
+}
+
+/** Proposé dans l'assistant, désactivé par défaut : réglage du compte, donc
+ *  identique sur toutes les plateformes. */
+function AutoNextEpisodeOption() {
+  const t = useT();
+  const [on, setOn] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    fetch("/api/settings/preferences", { cache: "no-store" }).then((r) => r.ok ? r.json() : null)
+      .then((data) => setOn(data?.prefs?.autoNextEpisode === true)).catch(() => setOn(false));
+  }, []);
+  const toggle = async () => {
+    if (on === null || saving) return;
+    setSaving(true);
+    try {
+      const response = await fetch("/api/settings/preferences", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ autoNextEpisode: !on }) });
+      if (response.ok) setOn(!on);
+    } finally { setSaving(false); }
+  };
+  return <div className="mt-3 flex items-start justify-between gap-4 rounded-2xl glass p-4">
+    <div><p className="text-sm font-bold text-ink">{t("setup.autoNextTitle")}</p><p className="mt-1 text-xs text-ink-dim">{t("setup.autoNextHint")}</p></div>
+    <Toggle label={t("setup.autoNextTitle")} on={on === true} disabled={on === null || saving} onChange={toggle} />
   </div>;
 }
 

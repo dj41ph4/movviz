@@ -6,6 +6,7 @@ import { DEFAULT_TEMPLATES } from "@/lib/naming/defaults";
 import { DEFAULT_DASHBOARD_LAYOUT } from "@/lib/dashboard/types";
 import { saveUserPrefs } from "@/lib/userPrefs/store";
 import { saveDashboardLayout } from "@/lib/dashboard/store";
+import { saveReleaseRules } from "@/lib/library/releaseRules";
 
 /** Called only when creating the first administrator. Existing files win. */
 export function initializeFreshDefaults(userId: string) {
@@ -30,6 +31,9 @@ export function initializeFreshDefaults(userId: string) {
     "cdn-images.json": { enabled: true, localNetworkPriorityEnabled: true },
     "trailer-sources.json": { enabled: true },
     "beta-player.json": { hdrDvToSdrEnabled: false },
+    "ffprobe.json": { enabled: true },
+    "marker-sources.json": { mode: "all" },
+    "quality-upgrades.json": { enabled: false },
   };
   for (const [file, value] of Object.entries(newFiles)) {
     try { fs.writeFileSync(path.join(dir, file), JSON.stringify(value), { flag: "wx" }); }
@@ -41,11 +45,15 @@ export function initializeFreshDefaults(userId: string) {
     "plex-full-reconcile": { window: { startHour: 3, endHour: 6 } },
     "retry-missing-movies": { window: { startHour: 3, endHour: 6 } },
     "plex-watch-sync": { intervalMs: 30 * 60 * 1000 },
+    "quality-upgrade-check": { enabled: false },
+    "search-and-replace-check": { enabled: false },
+    "auto-upgrade-all": { enabled: false },
   };
   for (const [id, config] of Object.entries(scheduleDefaults)) {
     if (!Object.hasOwn(scheduler.configs ?? {}, id)) updateTaskConfig(id, config);
   }
   saveUserPrefs(userId, { autoSubtitles: true });
+  if (!fs.existsSync(path.join(dir, "releaseRules.json"))) saveReleaseRules({ autoUpgradeEnabled: false, dashboardUpgradeScanEnabled: false });
   saveDashboardLayout(userId, { ...DEFAULT_DASHBOARD_LAYOUT,
     showStats: true, showDownloads: true, showTasks: true,
     hero: { ...DEFAULT_DASHBOARD_LAYOUT.hero, slideshowSpeedSec: 60, minYear: 2015 },

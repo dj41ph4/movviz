@@ -538,6 +538,8 @@ export const it: Dictionary = {
     accountHint: "Crea l'account che gestirà Movviz — obbligatorio, è ciò che ti collega all'app. Gli account creati in seguito (registrazione o Plex) dovranno essere approvati da te.",
     originalAudioTitle: "Scarica anche le versioni originali sottotitolate",
     originalAudioHint: "Consenti le versioni originali con sottotitoli in questa lingua (ad esempio {tag}).",
+    autoNextTitle: "Episodio successivo automatico",
+    autoNextHint: "Alla fine di un episodio avvia il successivo senza clic. Modificabile in seguito nel profilo.",
     movieFolder: "Cartella film",
     seriesFolder: "Cartella serie",
     saveFoldersFirst: "Salva le cartelle modificate prima di continuare.",

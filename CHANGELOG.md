@@ -1,3 +1,11 @@
+## v1.29.56 — 15 décembre 2026
+
+### Réglages
+
+- Une nouvelle installation démarre avec des réglages optimisés.
+- Les sous-titres automatiques sont activés pour chaque nouveau profil.
+- L’épisode suivant automatique est proposé dans l’assistant de configuration.
+
 ## v1.29.55 — 15 décembre 2026
 
 ### Réglages

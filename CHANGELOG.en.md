@@ -1,3 +1,11 @@
+## v1.29.56 — December 15, 2026
+
+### Settings
+
+- A new installation starts with optimized settings.
+- Automatic subtitles are on for every new profile.
+- Autoplay next episode is offered in the setup wizard.
+
 ## v1.29.55 — December 15, 2026
 
 ### Settings

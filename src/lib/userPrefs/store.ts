@@ -75,7 +75,8 @@ export interface UserPrefs {
 const VALID_VIEW_MODES: LibraryViewMode[] = ["large", "small", "list"];
 const VALID_LOCALES = ["fr", "en", "it", "nl", "de"] as const;
 const ISO_3166_1_ALPHA_2 = /^[A-Z]{2}$/;
-const DEFAULT_PREFS = { betaPlayerEnabled: true, specialEpisodesEnabled: false, forceAacOnEdge: false } satisfies UserPrefs;
+/** autoSubtitles : sous-titres dans la langue du profil quand l’audio lu est dans une autre langue — actif pour tout nouveau profil. */
+const DEFAULT_PREFS = { betaPlayerEnabled: true, specialEpisodesEnabled: false, forceAacOnEdge: false, autoSubtitles: true } satisfies UserPrefs;
 
 type Store = Record<string, UserPrefs & { specialsVisibilityVersion?: 1; edgeAudioDefaultVersion?: 1 }>;
 

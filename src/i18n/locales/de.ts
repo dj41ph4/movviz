@@ -538,6 +538,8 @@ export const de: Dictionary = {
     accountHint: "Erstelle das Konto, das Movviz verwaltet — erforderlich, damit du dich bei der App anmelden kannst. Später erstellte Konten (Registrierung oder Plex) müssen von dir genehmigt werden.",
     originalAudioTitle: "Originalfassungen mit Untertiteln herunterladen",
     originalAudioHint: "Erlaube Originalfassungen mit Untertiteln in dieser Sprache (zum Beispiel {tag}).",
+    autoNextTitle: "Nächste Folge automatisch",
+    autoNextHint: "Startet am Ende einer Folge die nächste ohne Klick. Später im Profil änderbar.",
     movieFolder: "Filmordner",
     seriesFolder: "Serienordner",
     saveFoldersFirst: "Speichere die geänderten Ordner, bevor du fortfährst.",

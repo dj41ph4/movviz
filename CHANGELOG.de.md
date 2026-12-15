@@ -1,3 +1,11 @@
+## v1.29.56 — 15. Dezember 2026
+
+### Einstellungen
+
+- Eine neue Installation startet mit optimierten Einstellungen.
+- Automatische Untertitel sind für jedes neue Profil aktiviert.
+- Die nächste Folge automatisch wird im Einrichtungsassistenten angeboten.
+
 ## v1.29.55 — 15. Dezember 2026
 
 ### Einstellungen

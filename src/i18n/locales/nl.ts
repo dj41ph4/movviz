@@ -538,6 +538,8 @@ export const nl: Dictionary = {
     accountHint: "Maak het account aan dat Movviz zal beheren — verplicht, hiermee log je in op de app. Later aangemaakte accounts (registratie of Plex) moeten door jou worden goedgekeurd.",
     originalAudioTitle: "Ook ondertitelde originele versies downloaden",
     originalAudioHint: "Sta originele versies met ondertitels in deze taal toe (bijvoorbeeld {tag}).",
+    autoNextTitle: "Volgende aflevering automatisch",
+    autoNextHint: "Start aan het einde van een aflevering de volgende zonder klik. Later aan te passen in je profiel.",
     movieFolder: "Filmmap",
     seriesFolder: "Seriemap",
     saveFoldersFirst: "Sla de gewijzigde mappen op voordat je doorgaat.",

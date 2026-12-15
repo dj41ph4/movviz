@@ -536,6 +536,8 @@ export const fr = {
     accountHint: "Crée le compte qui gérera Movviz — obligatoire, c'est ce qui te connecte à l'application. Les comptes créés ensuite (inscription ou Plex) devront être approuvés par toi.",
     originalAudioTitle: "Télécharger aussi les versions originales sous-titrées",
     originalAudioHint: "Autorise les versions originales sous-titrées dans cette langue (par exemple {tag}).",
+    autoNextTitle: "Épisode suivant automatique",
+    autoNextHint: "À la fin d’un épisode, lance le suivant sans clic. Modifiable ensuite dans votre profil.",
     movieFolder: "Dossier des films",
     seriesFolder: "Dossier des séries",
     saveFoldersFirst: "Enregistre les dossiers modifiés avant de continuer.",

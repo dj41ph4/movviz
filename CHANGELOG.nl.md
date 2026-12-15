@@ -1,3 +1,11 @@
+## v1.29.56 — 15 december 2026
+
+### Instellingen
+
+- Een nieuwe installatie start met geoptimaliseerde instellingen.
+- Automatische ondertitels staan aan voor elk nieuw profiel.
+- Volgende aflevering automatisch wordt aangeboden in de installatiewizard.
+
 ## v1.29.55 — 15 december 2026
 
 ### Instellingen
