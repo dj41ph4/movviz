@@ -71,7 +71,7 @@ Plex is an optional integration, not a mandatory runtime dependency. New core fe
 
 Documentation fixes and translations are valuable contributions. Movviz currently ships French, English, German, Italian and Dutch user-facing documentation/localization coverage.
 
-The main French README is `README.md`; the international overview is `README.en.md`.
+The English README is `README.md`; translations are `README.fr.md`, `README.de.md`, `README.it.md` and `README.nl.md`. Step-by-step installation guides live in `docs/install/<language>/`.
 
 ## Feature requests
 

@@ -773,6 +773,8 @@ flowchart TB
 
 Alles wird aus dem [neuesten Release](https://github.com/dj41ph4/movviz/releases/latest) heruntergeladen.
 
+**Zum ersten Mal? Folgen Sie der Schritt-für-Schritt-Anleitung für Ihr Gerät: [Installationsanleitungen](docs/install/de/README.md)** — Windows, Mac, Linux, Synology, UGREEN, Docker, Android TV, Android, Samsung.
+
 <table>
 <tr>
 <td width="33%" valign="top">
@@ -796,7 +798,7 @@ cd movviz
 sudo ./packaging/macos/install.sh
 ```
 
-Der Installer führt durch alle macOS-Berechtigungen. Updates mit einem Klick, wie unter Windows. [macOS-Anleitung](packaging/macos/README-MACOS.md)
+Der Installer führt durch alle macOS-Berechtigungen. Updates mit einem Klick, wie unter Windows. [macOS-Anleitung](docs/install/de/macos.md)
 
 </td>
 <td width="33%" valign="top">
@@ -844,7 +846,7 @@ amd64 und arm64.
 
 **Android TV**: `Movviz-NX-Android-TV-client.apk`  
 **Android**: `Movviz-NX-Mobile-client.apk`  
-**Samsung TV**: `Movviz-Samsung-Tizen-client-unsigned.wgt` (Beta, [Anleitung](tizen-tv/))  
+**Samsung TV**: `Movviz-Samsung-Tizen-client-unsigned.wgt` (Beta, [Anleitung](docs/install/de/samsung.md))  
 **Companion**: `Movviz-Companion-extension.zip` oder `.xpi` ([Anleitung](browser-extension/README.md))
 
 </td>
@@ -871,10 +873,11 @@ Anleitungen: [English](docs/guide-en.md) · [Français](docs/guide-fr.md) · [Ne
 
 - [Changelog](CHANGELOG.de.md)
 - [Dokumentation](docs/)
-- [macOS-Anleitung](packaging/macos/README-MACOS.md)
+- [Installationsanleitungen](docs/install/de/README.md)
+- [macOS-Anleitung](docs/install/de/macos.md)
 - [Android TV](android-tv-nx/)
 - [Android mobil](android-mobile-nx/)
-- [Samsung Tizen](tizen-tv/)
+- [Samsung Tizen](docs/install/de/samsung.md)
 - [Movviz Companion](browser-extension/)
 - [Docker Hub](https://hub.docker.com/r/dj41ph4/movviz)
 - [Neuestes Release](https://github.com/dj41ph4/movviz/releases/latest)

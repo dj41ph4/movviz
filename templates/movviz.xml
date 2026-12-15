@@ -12,7 +12,7 @@
   <Support>https://github.com/dj41ph4/movviz/issues</Support>
   <Project>https://github.com/dj41ph4/movviz</Project>
   <TemplateURL>https://raw.githubusercontent.com/dj41ph4/movviz/main/templates/movviz.xml</TemplateURL>
-  <ReadMe>https://raw.githubusercontent.com/dj41ph4/movviz/main/README.en.md</ReadMe>
+  <ReadMe>https://raw.githubusercontent.com/dj41ph4/movviz/main/docs/install/en/docker.md</ReadMe>
   <Category>MediaApp:Video MediaServer:Video</Category>
   <ExtraSearchTerms>movviz plex seerr overseerr radarr sonarr prowlarr torznab newznab bittorrent torrent media automation media server</ExtraSearchTerms>
   <Requires>Internet access is required for metadata/indexer access. Configure media and appdata paths before first use. Forward BitTorrent peer ports on your router/firewall if inbound peer connectivity is desired.</Requires>

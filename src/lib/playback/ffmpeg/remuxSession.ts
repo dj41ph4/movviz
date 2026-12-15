@@ -6,7 +6,7 @@
  * remuxe lui-même (`-c:v copy` toujours, `-c:a copy|aac` selon whitelist) —
  * vidéo bit-exacte à coût CPU nul, audio garanti décodable par le navigateur.
  *
- * Registre de sessions sur `globalThis` (cross-route, voir CLAUDE.md) —
+ * Registre de sessions sur `globalThis` (cross-route) —
  * miroir du pattern `__movvizMseManifests` (mse/source.ts) et
  * `__movvizTranscodeSessions` (transcodeSessions.ts).
  */

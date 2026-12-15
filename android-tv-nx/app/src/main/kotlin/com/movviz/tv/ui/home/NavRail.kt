@@ -85,7 +85,7 @@ import androidx.compose.ui.unit.IntOffset
 // Largeurs du design ("Movviz Android TV" / TvSidebar.dc.html) : repliée en
 // rail d'icônes, déployée au focus D-pad (pas de survol souris sur TV — le
 // hover web devient "un descendant quelconque de la colonne a le focus").
-// Valeurs exactes du mockup Claude Design (TvSidebar.dc.html) — source de
+// Valeurs exactes de la maquette (TvSidebar.dc.html) — source de
 // vérité : width 84/260, padding vertical 32, padding horizontal 14/20,
 // gap inter-items 6, gap icône-libellé 14, icônes 20px, logo margin-bottom 48.
 private val NAV_RAIL_COLLAPSED_WIDTH = 63.dp

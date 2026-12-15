@@ -51,7 +51,7 @@ export interface ProbeLibraryResult {
  * this movie's displayed quality badges (resolution/videoCodec/audioCodec/
  * hdr) with the more trustworthy ffprobe truth, going through
  * setPrimaryFile() so versions[] stays in sync (never hand-patch `file`
- * directly — see CLAUDE.md's multi-version gotcha). A no-op, on-disk-write
+ * directly — multi-version invariant). A no-op, on-disk-write
  * wise, when nothing actually changed.
  */
 function enrichMovieFromDescriptor(movieId: string, descriptor: MediaDescriptor): void {

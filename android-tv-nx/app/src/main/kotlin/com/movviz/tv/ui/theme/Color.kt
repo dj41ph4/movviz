@@ -3,7 +3,7 @@ package com.movviz.tv.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // ────────────────────────────────────────────────────────────────
-// Palette bleu-nuit — refonte design (Claude Design, "Movviz Android TV"),
+// Palette bleu-nuit — refonte design (maquette "Movviz Android TV"),
 // remplace l'ancien noir pur inspiré Netflix. Les accents sémantiques (4K,
 // HDR, VF) restent quasi identiques à l'ancienne palette : seuls fond,
 // surfaces, bordures et hiérarchie de texte changent de teinte.

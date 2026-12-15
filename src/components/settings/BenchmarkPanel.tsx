@@ -38,9 +38,8 @@ function factorTone(factor: number | null): string {
   return "text-ok";
 }
 
-/** Pill matching the project's standard status-indicator shape — see
- *  CLAUDE.md's visual-language cheat sheet (rounded-full border, semantic
- *  color trio). */
+/** Pill matching the project's standard status-indicator shape
+ *  (rounded-full border, semantic color trio). */
 function FactorPill({ factor }: { factor: number | null }) {
   const t = useT();
   const tone = factorTone(factor);

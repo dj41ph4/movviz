@@ -773,6 +773,8 @@ flowchart TB
 
 Tout se télécharge depuis la [dernière release](https://github.com/dj41ph4/movviz/releases/latest).
 
+**Première fois ? Suivez le guide pas à pas de votre appareil : [guides d'installation](docs/install/fr/README.md)** — Windows, Mac, Linux, Synology, UGREEN, Docker, Android TV, Android, Samsung.
+
 <table>
 <tr>
 <td width="33%" valign="top">
@@ -796,7 +798,7 @@ cd movviz
 sudo ./packaging/macos/install.sh
 ```
 
-L'installateur guide toutes les autorisations macOS. Mises à jour en un clic, comme sous Windows. [Guide macOS](packaging/macos/README-MACOS.md)
+L'installateur guide toutes les autorisations macOS. Mises à jour en un clic, comme sous Windows. [Guide macOS](docs/install/fr/macos.md)
 
 </td>
 <td width="33%" valign="top">
@@ -844,7 +846,7 @@ Le lancement active l'iGPU du NAS s'il est accessible. [Configuration GPU/iGPU](
 
 **Android TV** : `Movviz-NX-Android-TV-client.apk`  
 **Android** : `Movviz-NX-Mobile-client.apk`  
-**Samsung TV** : `Movviz-Samsung-Tizen-client-unsigned.wgt` (bêta, [guide](tizen-tv/))  
+**Samsung TV** : `Movviz-Samsung-Tizen-client-unsigned.wgt` (bêta, [guide](docs/install/fr/samsung.md))  
 **Companion** : `Movviz-Companion-extension.zip` ou `.xpi` ([guide](browser-extension/README.md))
 
 </td>
@@ -871,10 +873,11 @@ Guides : [English](docs/guide-en.md) · [Français](docs/guide-fr.md) · [Nederl
 
 - [Changelog](CHANGELOG.md)
 - [Documentation](docs/)
-- [Guide macOS](packaging/macos/README-MACOS.md)
+- [Guides d'installation](docs/install/fr/README.md)
+- [Guide macOS](docs/install/fr/macos.md)
 - [Android TV](android-tv-nx/)
 - [Android mobile](android-mobile-nx/)
-- [Samsung Tizen](tizen-tv/)
+- [Samsung Tizen](docs/install/fr/samsung.md)
 - [Movviz Companion](browser-extension/)
 - [Docker Hub](https://hub.docker.com/r/dj41ph4/movviz)
 - [Dernière release](https://github.com/dj41ph4/movviz/releases/latest)

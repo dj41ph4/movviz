@@ -12,7 +12,7 @@
  * Reads both engines' registries directly by their known globalThis keys
  * rather than importing the two engine modules into each other — matches
  * this project's own established pattern for cross-route shared state
- * (CLAUDE.md: "Next.js bundles modules per-route — cross-route shared state
+ * ("Next.js bundles modules per-route — cross-route shared state
  * must live on globalThis") and avoids a circular import between
  * src/lib/playback/engine/transcoderExecutor.ts and
  * src/lib/playback/ffmpeg/remuxSession.ts.

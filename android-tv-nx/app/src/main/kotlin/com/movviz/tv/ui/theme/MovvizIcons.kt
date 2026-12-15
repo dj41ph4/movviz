@@ -449,8 +449,8 @@ val MovvizIconSearch: ImageVector by lazy {
     }
 }
 
-/** Découverte — boussole (anneau + aiguille), calquée sur le mockup Claude
- *  Design (TvSidebar.dc.html) : remplace l'ancienne étoile. */
+/** Découverte — boussole (anneau + aiguille), calquée sur la maquette
+ *  (TvSidebar.dc.html) : remplace l'ancienne étoile. */
 val MovvizIconCompass: ImageVector by lazy {
     movvizIcon("MovvizIconCompass") {
         stroke(width = 2f) {

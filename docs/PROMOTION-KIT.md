@@ -152,7 +152,8 @@ Movviz
 - Repository: https://github.com/dj41ph4/movviz
 - Latest release: https://github.com/dj41ph4/movviz/releases/latest
 - Docker Hub: https://hub.docker.com/r/dj41ph4/movviz
-- English README: https://github.com/dj41ph4/movviz/blob/main/README.en.md
+- English README: https://github.com/dj41ph4/movviz/blob/main/README.md
+- Installation guides: https://github.com/dj41ph4/movviz/tree/main/docs/install/en
 - Changelog: https://github.com/dj41ph4/movviz/blob/main/CHANGELOG.md
 
 ## Brand assets
