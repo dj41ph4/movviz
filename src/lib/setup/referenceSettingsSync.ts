@@ -90,7 +90,8 @@ export const REFERENCE_PLAYBACK_MARKER = "reference-playback-2026-12-15.done";
  * (v1.29.53) : marqueur séparé, car le premier est déjà posé sur les
  * installations passées par la v1.29.52. Le serveur (Réglages → Lecteur) et
  * les réglages de lecture de chaque profil ; ni la langue, ni la région, ni
- * l'affichage ne bougent.
+ * l'affichage ne bougent, ni les sauts automatiques
+ * d'intro et de générique (choix laissé à chacun).
  */
 export function applyReferencePlaybackOnce(): boolean {
   const dir = configDir();
@@ -110,8 +111,6 @@ export function applyReferencePlaybackOnce(): boolean {
       forceAacOnEdge: false,
       preferredAudioLanguage: "auto",
       autoSubtitles: true,
-      autoSkipIntro: true,
-      autoSkipCredits: true,
       autoNextEpisode: true,
     });
   }

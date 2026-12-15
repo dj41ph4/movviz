@@ -1,4 +1,4 @@
-## v1.29.53 — 15. Dezember 2026
+## v1.29.54 — 15. Dezember 2026
 
 - Optimierung der Wiedergabeeinstellungen.
 

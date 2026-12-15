@@ -4,7 +4,7 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-test("les réglages de lecture de référence s'appliquent une seule fois, langue et région gardées", async () => {
+test("les réglages de lecture de référence s'appliquent une seule fois, langue, région et sauts automatiques gardés", async () => {
   const config = await fsp.mkdtemp(path.join(os.tmpdir(), "movviz-refplayback-"));
   const previous = process.env.MOVVIZ_CONFIG_DIR;
   process.env.MOVVIZ_CONFIG_DIR = config;
@@ -41,10 +41,10 @@ test("les réglages de lecture de référence s'appliquent une seule fois, langu
       assert.equal(p.forceAacOnEdge, false);
       assert.equal(p.preferredAudioLanguage, "auto");
       assert.equal(p.autoSubtitles, true);
-      assert.equal(p.autoSkipIntro, true);
-      assert.equal(p.autoSkipCredits, true);
       assert.equal(p.autoNextEpisode, true);
     }
+    assert.equal(prefs.loadUserPrefs("usr_b").autoSkipIntro, false, "sauts automatiques jamais touchés");
+    assert.equal(prefs.loadUserPrefs("usr_b").autoSkipCredits, false);
     assert.equal(prefs.loadUserPrefs("usr_b").locale, "en");
     assert.equal(prefs.loadUserPrefs("usr_b").watchRegion, "FR");
 

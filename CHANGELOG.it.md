@@ -1,4 +1,4 @@
-## v1.29.53 — 15 dicembre 2026
+## v1.29.54 — 15 dicembre 2026
 
 - Ottimizzazione delle impostazioni di riproduzione.
 

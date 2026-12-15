@@ -1,4 +1,4 @@
-## v1.29.53 — 15 décembre 2026
+## v1.29.54 — 15 décembre 2026
 
 - Optimisation des réglages de lecture.
 
