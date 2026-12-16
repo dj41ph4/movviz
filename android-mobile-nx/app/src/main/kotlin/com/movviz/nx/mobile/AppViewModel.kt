@@ -285,6 +285,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { prefs.setAutoUpdateEnabled(enabled) }
     }
 
+    private val _audioPassthroughEnabled = MutableStateFlow(com.movviz.nx.mobile.data.AudioOutputPrefs.passthroughEnabled(application))
+    val audioPassthroughEnabled: StateFlow<Boolean> = _audioPassthroughEnabled.asStateFlow()
+
+    fun setAudioPassthroughEnabled(enabled: Boolean) {
+        com.movviz.nx.mobile.data.AudioOutputPrefs.setPassthroughEnabled(getApplication(), enabled)
+        _audioPassthroughEnabled.value = enabled
+    }
+
     private val _currentUser = MutableStateFlow<MovvizUserDto?>(null)
     val currentUser: StateFlow<MovvizUserDto?> = _currentUser.asStateFlow()
 

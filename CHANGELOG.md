@@ -1,3 +1,9 @@
+## v1.29.58 — 16 décembre 2026
+
+### Lecture
+
+- Android TV et Android : nouveau réglage « Son direct vers l’ampli » dans Paramètres → Lecture. Activé par défaut, il envoie le DTS et le Dolby tels quels à l’ampli ou à la TV branché en HDMI. Désactivé, le son est toujours décodé par l’appareil. Le réglage est propre à chaque appareil.
+
 ## v1.29.57 — 16 décembre 2026
 
 ### Lecture

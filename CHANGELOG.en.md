@@ -1,3 +1,9 @@
+## v1.29.58 — December 16, 2026
+
+### Playback
+
+- Android TV and Android: new “Direct sound to the amplifier” setting in Settings → Playback. On by default, it sends DTS and Dolby as is to the HDMI-connected amplifier or TV. When off, the sound is always decoded by the device. The setting is specific to each device.
+
 ## v1.29.57 — December 16, 2026
 
 ### Playback

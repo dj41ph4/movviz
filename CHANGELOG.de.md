@@ -1,3 +1,9 @@
+## v1.29.58 — 16. Dezember 2026
+
+### Wiedergabe
+
+- Android TV und Android: neue Einstellung „Ton direkt an den Verstärker“ unter Einstellungen → Wiedergabe. Standardmäßig aktiviert, sendet sie DTS und Dolby unverändert an den per HDMI angeschlossenen Verstärker oder Fernseher. Deaktiviert wird der Ton immer vom Gerät dekodiert. Die Einstellung gilt für jedes Gerät einzeln.
+
 ## v1.29.57 — 16. Dezember 2026
 
 ### Wiedergabe

@@ -1,3 +1,9 @@
+## v1.29.58 — 16 december 2026
+
+### Afspelen
+
+- Android TV en Android: nieuwe instelling „Geluid rechtstreeks naar de versterker” onder Instellingen → Afspelen. Standaard ingeschakeld, stuurt ze DTS en Dolby ongewijzigd naar de via HDMI aangesloten versterker of tv. Uitgeschakeld wordt het geluid altijd door het apparaat gedecodeerd. De instelling geldt per apparaat.
+
 ## v1.29.57 — 16 december 2026
 
 ### Afspelen

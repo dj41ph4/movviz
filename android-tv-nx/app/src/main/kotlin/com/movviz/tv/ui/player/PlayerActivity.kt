@@ -91,7 +91,10 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioCapabilities
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -491,6 +494,23 @@ private fun hasPlatformAudioDecoder(mimeType: String?): Boolean {
     }
 }
 
+/** Réglage « Son direct vers l'ampli » coupé : le lecteur ne voit que la sortie
+ *  PCM (son décodé par le boîtier), jamais le passthrough HDMI. Contexte non transmis
+ *  au DefaultAudioSink exprès : avec un contexte, Media3 relit les capacités réelles
+ *  de la sortie HDMI et remplacerait ce choix. */
+private fun pcmOnlyRenderersFactory(context: Context): DefaultRenderersFactory =
+    object : DefaultRenderersFactory(context) {
+        override fun buildAudioSink(
+            context: Context,
+            enableFloatOutput: Boolean,
+            enableAudioTrackPlaybackParams: Boolean,
+        ): AudioSink = DefaultAudioSink.Builder()
+            .setAudioCapabilities(AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES)
+            .setEnableFloatOutput(enableFloatOutput)
+            .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+            .build()
+    }
+
 /** L'ampli ou la TV branché(e) en HDMI accepte-t-il ce son tel quel ?
  *  Un boîtier sans décodeur DTS (Chromecast avec Google TV…) relié à un
  *  ampli DTS envoie le DTS en bitstream : rien à convertir. Même calcul
@@ -550,6 +570,8 @@ private fun PlayerScreen(
     val scope = rememberCoroutineScope()
     val repository = remember(baseUrl) { MovvizRepository(baseUrl) }
     val playbackPrefs = remember(baseUrl, profileId) { PlaybackPrefs(context, baseUrl, profileId) }
+    // Lu une fois à l'ouverture du lecteur (Paramètres → Lecture) : activé par défaut.
+    val passthroughEnabled = remember { com.movviz.tv.data.AudioOutputPrefs.passthroughEnabled(context) }
     // Réglages de compte partagés avec le web/Samsung/autres clients : langue du
     // profil (drapeaux), langue audio préférée, sous-titres automatiques. Chargés
     // une fois ; un échec réseau laisse les défauts (rien d'automatique).
@@ -696,7 +718,7 @@ private fun PlayerScreen(
             .setBufferDurationsMs(30_000, 120_000, 2_500, 5_000)
             .setTargetBufferBytes(64 * 1024 * 1024)
             .build()
-ExoPlayer.Builder(context)
+(if (passthroughEnabled) ExoPlayer.Builder(context) else ExoPlayer.Builder(context, pcmOnlyRenderersFactory(context)))
             .setLoadControl(loadControl)
             .setMediaSourceFactory(mediaSourceFactory)
             .build()
@@ -1018,7 +1040,7 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         val videoDecodable = videoMime == null || hasPlatformVideoDecoder(videoMime)
         val audioDecoder = audioMime == null || hasPlatformAudioDecoder(audioMime)
         // Pas de décodeur mais l'ampli HDMI accepte ce son : lecture directe en bitstream.
-        val audioPassthrough = !audioDecoder && hasAudioPassthrough(context, audioMime, selectedAudio?.channels ?: 0)
+        val audioPassthrough = !audioDecoder && passthroughEnabled && hasAudioPassthrough(context, audioMime, selectedAudio?.channels ?: 0)
         val audioDecodable = audioDecoder || audioPassthrough
         // La route ffmpeg passe par la clé Plex : un épisode local n'y a droit que s'il en a une.
         // MKV aux pistes écrites après les données (signalé par le serveur) : Media3

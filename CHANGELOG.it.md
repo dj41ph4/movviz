@@ -1,3 +1,9 @@
+## v1.29.58 — 16 dicembre 2026
+
+### Riproduzione
+
+- Android TV e Android: nuova impostazione « Audio diretto all'amplificatore » in Impostazioni → Riproduzione. Attiva per impostazione predefinita, invia DTS e Dolby così come sono all'amplificatore o alla TV collegati in HDMI. Disattivata, l'audio viene sempre decodificato dal dispositivo. L'impostazione è propria di ogni dispositivo.
+
 ## v1.29.57 — 16 dicembre 2026
 
 ### Riproduzione

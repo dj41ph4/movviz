@@ -218,6 +218,18 @@ fun SettingsScreen(
                         onToggle = { viewModel.setAutoPlayback(key, !on) },
                     )
                 }
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = "Son direct vers l'ampli (passthrough) : le DTS et le Dolby partent tels quels vers l'ampli ou la TV branché en HDMI, sans conversion. À couper si votre ampli reste muet. Réglage propre à cet appareil.",
+                    style = TextStyle(fontSize = if (beta) 13.sp else 10.sp, color = if (beta) MovvizTheme.palette.inkSoft else MovvizInkSoft),
+                )
+                Spacer(modifier = Modifier.height(9.dp))
+                val passthrough by viewModel.audioPassthroughEnabled.collectAsState()
+                SettingsToggle(
+                    label = "Son direct vers l'ampli : ${if (passthrough) "activé" else "désactivé"}",
+                    enabled = passthrough,
+                    onToggle = { viewModel.setAudioPassthroughEnabled(!passthrough) },
+                )
             }
         }
 
