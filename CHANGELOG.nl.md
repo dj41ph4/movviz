@@ -3,6 +3,7 @@
 ### Afspelen
 
 - iPhone: de speler sluit niet meer vanzelf af en keert niet meer terug naar de startpagina, ook niet bij overschakelen naar volledig scherm. De videostream loopt niet meer via de service worker van de app, waardoor het geheugen van de pagina groeide tot Safari ze herlaadde.
+- Android TV en Android: een film met DTS wordt niet meer omgezet wanneer de via HDMI aangesloten versterker DTS accepteert, ook als het apparaat het zelf niet kan decoderen (bijvoorbeeld Chromecast met Google TV). Het geluid gaat ongewijzigd naar de versterker.
 
 ## v1.29.56 — 15 december 2026
 

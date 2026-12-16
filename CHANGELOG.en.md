@@ -3,6 +3,7 @@
 ### Playback
 
 - iPhone: the player no longer closes on its own and returns to the home page, including when switching to full screen. The video stream no longer goes through the app's service worker, which made the page's memory grow until Safari reloaded it.
+- Android TV and Android: a DTS movie is no longer converted when the HDMI-connected amplifier accepts DTS, even if the device cannot decode it itself (Chromecast with Google TV, for example). The sound goes to the amplifier as is.
 
 ## v1.29.56 — December 15, 2026
 

@@ -83,7 +83,9 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
@@ -95,6 +97,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.audio.AudioCapabilities
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -523,6 +526,27 @@ private fun hasPlatformAudioDecoder(mimeType: String?): Boolean {
         MediaCodecUtil.getDecoderInfos(mimeType, false, false).isNotEmpty()
     } catch (_: Exception) {
         true
+    }
+}
+
+/** L'ampli ou la TV branché(e) en HDMI accepte-t-il ce son tel quel ?
+ *  Un boîtier sans décodeur DTS (Chromecast avec Google TV…) relié à un
+ *  ampli DTS envoie le DTS en bitstream : rien à convertir. Même calcul
+ *  qu'ExoPlayer au moment de jouer (AudioCapabilities de Media3, DTS-HD et
+ *  DTS:X ramenés au cœur DTS si l'ampli n'accepte que le DTS) : si ce test
+ *  dit oui, le lecteur fera bien le passthrough. Toute erreur renvoie false,
+ *  c'est-à-dire le comportement d'avant (conversion du son). */
+private fun hasAudioPassthrough(context: Context, mimeType: String?, channels: Int): Boolean {
+    if (mimeType == null) return false
+    return try {
+        val format = Format.Builder()
+            .setSampleMimeType(mimeType)
+            .apply { if (channels > 0) setChannelCount(channels) }
+            .build()
+        AudioCapabilities.getCapabilities(context, AudioAttributes.DEFAULT, null)
+            .isPassthroughPlaybackSupported(format, AudioAttributes.DEFAULT)
+    } catch (_: Exception) {
+        false
     }
 }
 
@@ -1022,7 +1046,10 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
             ?: planAudioStreams?.firstOrNull()
         val audioMime = audioMimeType(selectedAudio?.codec ?: info?.audioCodec ?: localPlan?.audioCodec)
         val videoDecodable = videoMime == null || hasPlatformVideoDecoder(videoMime)
-        val audioDecodable = audioMime == null || hasPlatformAudioDecoder(audioMime)
+        val audioDecoder = audioMime == null || hasPlatformAudioDecoder(audioMime)
+        // Pas de décodeur mais l'ampli HDMI accepte ce son : lecture directe en bitstream.
+        val audioPassthrough = !audioDecoder && hasAudioPassthrough(context, audioMime, selectedAudio?.channels ?: 0)
+        val audioDecodable = audioDecoder || audioPassthrough
         // La route ffmpeg passe par la clé Plex : un épisode local n'y a droit que s'il en a une.
         // MKV aux pistes écrites après les données (signalé par le serveur) : Media3
         // n'y trouve aucune piste et lit un écran noir muet. Le remux ffmpeg lit le
@@ -1045,7 +1072,7 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         // vérifier que le boîtier est bien interrogé, pas supposé.
         Log.i(
             TAG,
-            "Pré-décision v=${info?.videoCodec ?: "?"} (décodeur=${videoDecodable}) a=${selectedAudio?.codec ?: info?.audioCodec ?: "?"} (décodeur=${audioDecodable}) → niveau $startLevel"
+            "Pré-décision v=${info?.videoCodec ?: "?"} (décodeur=${videoDecodable}) a=${selectedAudio?.codec ?: info?.audioCodec ?: "?"} (décodeur=${audioDecoder}, ampli=${audioPassthrough}) → niveau $startLevel"
         )
         // Le niveau choisi avant même la première image est déjà l'état réel
         // de lecture. Le conserver ici aligne le badge et les retries réseau

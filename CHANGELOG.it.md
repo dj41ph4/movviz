@@ -3,6 +3,7 @@
 ### Riproduzione
 
 - iPhone: il lettore non si chiude più da solo tornando alla pagina iniziale, anche passando a schermo intero. Il flusso video non passa più dal service worker dell'app, che faceva crescere la memoria della pagina finché Safari la ricaricava.
+- Android TV e Android: un film in DTS non viene più convertito quando l'amplificatore collegato in HDMI accetta il DTS, anche se il dispositivo non sa decodificarlo da solo (ad esempio Chromecast con Google TV). L'audio arriva all'amplificatore così com'è.
 
 ## v1.29.56 — 15 dicembre 2026
 

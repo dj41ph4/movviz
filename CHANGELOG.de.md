@@ -3,6 +3,7 @@
 ### Wiedergabe
 
 - iPhone: Der Player schließt sich nicht mehr von selbst und kehrt nicht mehr zur Startseite zurück, auch nicht beim Wechsel in den Vollbildmodus. Der Videostream läuft nicht mehr über den Service Worker der App, der den Speicher der Seite wachsen ließ, bis Safari sie neu lud.
+- Android TV und Android: Ein Film mit DTS wird nicht mehr umgewandelt, wenn der per HDMI angeschlossene Verstärker DTS annimmt, auch wenn das Gerät es selbst nicht dekodieren kann (zum Beispiel Chromecast mit Google TV). Der Ton geht unverändert an den Verstärker.
 
 ## v1.29.56 — 15. Dezember 2026
 
