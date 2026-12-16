@@ -1,3 +1,9 @@
+## v1.29.57 — 16 dicembre 2026
+
+### Riproduzione
+
+- iPhone: il lettore non si chiude più da solo tornando alla pagina iniziale, anche passando a schermo intero. Il flusso video non passa più dal service worker dell'app, che faceva crescere la memoria della pagina finché Safari la ricaricava.
+
 ## v1.29.56 — 15 dicembre 2026
 
 ### Impostazioni

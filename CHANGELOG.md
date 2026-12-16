@@ -1,3 +1,9 @@
+## v1.29.57 — 16 décembre 2026
+
+### Lecture
+
+- iPhone : le lecteur ne se ferme plus tout seul en revenant à l’accueil, ni au passage en plein écran. Le flux vidéo ne passe plus par le service worker de l’application, qui faisait grossir la mémoire de la page jusqu’à ce que Safari la recharge.
+
 ## v1.29.56 — 15 décembre 2026
 
 ### Réglages

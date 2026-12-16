@@ -1,3 +1,9 @@
+## v1.29.57 — 16 december 2026
+
+### Afspelen
+
+- iPhone: de speler sluit niet meer vanzelf af en keert niet meer terug naar de startpagina, ook niet bij overschakelen naar volledig scherm. De videostream loopt niet meer via de service worker van de app, waardoor het geheugen van de pagina groeide tot Safari ze herlaadde.
+
 ## v1.29.56 — 15 december 2026
 
 ### Instellingen

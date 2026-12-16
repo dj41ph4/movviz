@@ -1,3 +1,9 @@
+## v1.29.57 — December 16, 2026
+
+### Playback
+
+- iPhone: the player no longer closes on its own and returns to the home page, including when switching to full screen. The video stream no longer goes through the app's service worker, which made the page's memory grow until Safari reloaded it.
+
 ## v1.29.56 — December 15, 2026
 
 ### Settings

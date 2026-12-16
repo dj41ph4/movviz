@@ -1,3 +1,9 @@
+## v1.29.57 — 16. Dezember 2026
+
+### Wiedergabe
+
+- iPhone: Der Player schließt sich nicht mehr von selbst und kehrt nicht mehr zur Startseite zurück, auch nicht beim Wechsel in den Vollbildmodus. Der Videostream läuft nicht mehr über den Service Worker der App, der den Speicher der Seite wachsen ließ, bis Safari sie neu lud.
+
 ## v1.29.56 — 15. Dezember 2026
 
 ### Einstellungen
