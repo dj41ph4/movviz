@@ -276,6 +276,7 @@ export async function probeMediaFile(
       sampleRate: parseNumber(s.sample_rate),
       default: s.disposition?.default === 1,
       forced: s.disposition?.forced === 1,
+      ...(s.profile ? { profile: s.profile } : {}),
     }));
 
   const subtitleTracks: SubtitleTrack[] = raw.streams
@@ -311,6 +312,7 @@ export async function probeMediaFile(
       hdr: detectHdr(videoStream),
     },
     audioTracks,
+    audioProfiles: true,
     subtitleTracks,
   };
 }

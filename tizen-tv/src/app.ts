@@ -45,7 +45,7 @@ interface Window {
     }));
   }
   function episodeLabel(season: Series["seasons"][number], episode: Episode) { return episode.episodeNumber - (season.episodeOffset || 0); }
-  interface Track { index: number; language?: string; title?: string; codec: string; channels?: number; forced?: boolean }
+  interface Track { index: number; language?: string; title?: string; codec: string; channels?: number; forced?: boolean; profile?: string }
   interface Prepared { sessionId: string; media: { durationMs?: number }; plan: { mode: string }; stream: { url: string; protocol: string }; tracks: { audio: Track[]; subtitle: Track[] }; selection?: { subtitle: number | null } }
   interface Session { sessionId: string; resumeOffsetMs: number | null }
   interface SkipMarker { type: string; startMs: number; endMs: number }
@@ -1072,9 +1072,26 @@ interface Window {
     finally { player.changing = false; }
   }
   const CODEC_NAMES: Record<string, string> = { aac: "AAC", ac3: "AC-3", eac3: "E-AC-3", dts: "DTS", truehd: "TrueHD", flac: "FLAC", opus: "Opus", mp3: "MP3", srt: "SRT", subrip: "SRT", ass: "ASS", ssa: "SSA", webvtt: "WebVTT", mov_text: "TX3G", hdmv_pgs_subtitle: "PGS", dvd_subtitle: "VobSub" };
-  function trackLabel(track: Track): string {
+  // Nom exact du format audio — même règle que audioFormatName du desktop (src/lib/playback/trackLabels.ts).
+  function audioFormatName(track: Track): string {
+    const key = track.codec.toLowerCase().replace(/[. _-]/g, "");
+    const base = CODEC_NAMES[track.codec.toLowerCase()] || (key === "dca" ? "DTS" : key === "mlp" ? "TrueHD" : track.codec.toUpperCase());
+    const p = (track.profile || "").toLowerCase();
+    const text = `${p} ${(track.title || "").toLowerCase()}`;
+    if (key === "dts" || key === "dca") {
+      if (/dts\s*[:-]?\s*x\b/.test(text)) return "DTS:X";
+      if (/\bma\b|hd[\s-]*ma\b|master audio/.test(text)) return "DTS-HD MA";
+      if (/\bhra\b|high resolution/.test(text)) return "DTS-HD HRA";
+      if (/express/.test(p)) return "DTS Express";
+      if (/dts[\s-]*es\b/.test(text)) return "DTS-ES";
+      return base;
+    }
+    if ((key === "truehd" || key === "mlp" || key === "eac3") && /atmos/.test(text)) return `${base} Atmos`;
+    return base;
+  }
+  function trackLabel(track: Track, audio = false): string {
     const layout = track.channels ? (track.channels <= 2 ? track.channels + ".0" : (track.channels - 1) + ".1") : "";
-    const codec = [CODEC_NAMES[track.codec.toLowerCase()] || track.codec.toUpperCase(), layout].filter(Boolean).join(" ");
+    const codec = [audio ? audioFormatName(track) : CODEC_NAMES[track.codec.toLowerCase()] || track.codec.toUpperCase(), layout].filter(Boolean).join(" ");
     const parts: string[] = [];
     for (const part of [track.language, codec, track.title, track.forced ? t("tizen.forced") : ""]) { const value = (part || "").trim(); if (value && !parts.some(p => p.toLowerCase() === value.toLowerCase())) parts.push(value); }
     return parts.join(" · ") || "?";
@@ -1083,7 +1100,7 @@ interface Window {
     const player = activePlayer; if (!player || closeModal) return;
     const overlay = el("div", "", "modal"), box = el("section", "", "plex-dialog"); box.append(el("h2", t(kind === "audio" ? "tizen.audio" : "tizen.subtitles")));
     const cancel = () => { overlay.remove(); closeModal = null; document.querySelector<HTMLElement>(".player-overlay button")?.focus(); }; closeModal = cancel;
-    function option(track?: Track) { box.append(button(track ? trackLabel(track) : t("tizen.off"), async () => {
+    function option(track?: Track) { box.append(button(track ? trackLabel(track, kind === "audio") : t("tizen.off"), async () => {
       if (!player || activePlayer !== player || player.closing) { cancel(); return; }
       if (kind === "audio") player.audio = track?.index; else player.subtitle = track?.index ?? null;
       cancel(); await reposition(player.position, true);

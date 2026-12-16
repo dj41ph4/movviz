@@ -75,6 +75,8 @@ interface StreamTrack {
   language: string;
   channels?: number;
   title?: string;
+  /** Profil audio exact (« DTS-HD MA + DTS:X »…), voir audioFormatName. */
+  profile?: string;
   forced?: boolean;
   toTextConvertible?: boolean;
   selected?: boolean;

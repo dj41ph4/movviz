@@ -1,3 +1,13 @@
+## v1.29.59 — 16 dicembre 2026
+
+### Riproduzione
+
+- Il formato esatto di ogni traccia audio è mostrato nel menu delle tracce, sul web, su Android e su Samsung: DTS-HD MA, DTS:X, TrueHD Atmos, E-AC-3 Atmos… invece di solo « DTS » o « TrueHD ». Per un titolo analizzato prima di questa versione, il formato esatto compare dalla seconda riproduzione.
+
+- Android TV: anche il badge audio del lettore mostra questo formato esatto (Dolby Atmos, DTS:X, DTS-HD MA) quando viene riprodotta la traccia originale.
+
+- Android TV e Android: sotto la traccia in corso, il menu indica se l'audio è inviato così com'è all'amplificatore, decodificato dal dispositivo o convertito dal server.
+
 ## v1.29.58 — 16 dicembre 2026
 
 ### Riproduzione

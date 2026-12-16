@@ -750,6 +750,8 @@ data class StreamAudioTrackDto(
     val channels: Int = 0,
     val selected: Boolean = false,
     val title: String? = null,
+    // Profil exact (« DTS-HD MA + DTS:X », « ma »…) ; absent d'un serveur plus ancien.
+    val profile: String = "",
 )
 
 @JsonClass(generateAdapter = true)

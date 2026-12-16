@@ -16,6 +16,9 @@ export interface AudioTrack {
   sampleRate?: number;
   default?: boolean;
   forced?: boolean;
+  /** Profil ffprobe de la piste (« DTS-HD MA + DTS:X », « Dolby TrueHD + Dolby Atmos »…) :
+   *  seul moyen de distinguer DTS:X et Atmos, que Plex ne connaît pas. */
+  profile?: string;
 }
 
 /** PGS/VobSub are image-based (require burn-in or client-side image rendering);
@@ -85,4 +88,7 @@ export interface MediaDescriptor {
 
   audioTracks: AudioTrack[];
   subtitleTracks: SubtitleTrack[];
+  /** Vrai pour une sonde qui relève le profil des pistes audio. Absent : entrée de cache
+   *  antérieure, rafraîchie en arrière-plan à la prochaine lecture (voir mediaProbeCache). */
+  audioProfiles?: boolean;
 }

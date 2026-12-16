@@ -70,6 +70,7 @@ const gc = globalThis as typeof globalThis & {
   __movvizProbeIndex?: { source: CacheEntry[]; byId: Map<string, CacheEntry> };
   __movvizProbeFlushTimer?: ReturnType<typeof setTimeout> | null;
   __movvizProbeLastFlush?: number;
+  __movvizProbeProfileRefresh?: Set<string>;
 };
 /** mediaId → entry not yet written (null: removed). */
 const overlay = (gc.__movvizProbeOverlay ??= new Map());
@@ -193,6 +194,21 @@ function cacheMatches(existing: CacheEntry | undefined, filePath: string, stat: 
 }
 
 /** Cheap in-memory check (no disk stat): has this media ever been probed successfully? */
+const profileRefreshes = (gc.__movvizProbeProfileRefresh ??= new Set<string>());
+
+/**
+ * Entrée sondée avant le relevé du profil audio (DTS:X, Atmos…) : une nouvelle sonde
+ * en arrière-plan, une seule fois, à la première lecture du titre. La lecture en cours
+ * n'attend pas et garde l'entrée actuelle ; la suivante a le format exact. Jamais
+ * déclenché par le parcours de la bibliothèque (priorité arrière-plan) : changer
+ * PROBE_VERSION aurait re-sondé toute la bibliothèque d'un coup.
+ */
+function refreshAudioProfiles(mediaId: string, filePath: string): void {
+  if (profileRefreshes.has(mediaId)) return;
+  profileRefreshes.add(mediaId);
+  void getOrProbeMediaDescriptor(mediaId, filePath, true, { priority: "background" }).catch(() => null);
+}
+
 export function hasCachedMediaDescriptor(mediaId: string): boolean {
   return !!lookup(mediaId);
 }
@@ -215,7 +231,10 @@ export async function getOrProbeMediaDescriptor(
 
   const ffprobeVersion = await getFfprobeVersion();
   const existing = lookup(mediaId);
-  if (!force && cacheMatches(existing, filePath, stat, ffprobeVersion)) return existing.descriptor;
+  if (!force && cacheMatches(existing, filePath, stat, ffprobeVersion)) {
+    if (priority === "foreground" && !existing.descriptor.audioProfiles) refreshAudioProfiles(mediaId, filePath);
+    return existing.descriptor;
+  }
 
   if (priority === "background" && !force) {
     ensureFailedLoaded();

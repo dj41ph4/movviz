@@ -18,6 +18,8 @@ export interface PlexAudioStreamRef {
   language: string | null;
   channels: number | null;
   title: string | null;
+  /** Profil Plex (« ma » = DTS-HD MA) ; Plex ne connaît ni DTS:X ni Atmos. */
+  profile?: string | null;
   selected: boolean;
 }
 
@@ -90,7 +92,7 @@ export async function resolvePlexPartUrl(
         : `/library/parts/${part.id}/file.${media.container || "mp4"}`;
     const sourceUrl = `${base}${streamPath}`;
 
-    const streams: Array<{ id?: number; streamType?: number; codec?: string; language?: string; selected?: boolean; channels?: number; title?: string; displayTitle?: string; forced?: boolean }> =
+    const streams: Array<{ id?: number; streamType?: number; codec?: string; language?: string; selected?: boolean; channels?: number; title?: string; displayTitle?: string; forced?: boolean; profile?: string }> =
       part?.Stream ?? [];
     const audioStreams: PlexAudioStreamRef[] = streams
       .filter((s) => s.streamType === 2)
@@ -101,6 +103,7 @@ export async function resolvePlexPartUrl(
         language: s.language ?? null,
         channels: typeof s.channels === "number" ? s.channels : null,
         title: s.title ?? null,
+        profile: s.profile ?? null,
         selected: s.selected === true,
       }));
 

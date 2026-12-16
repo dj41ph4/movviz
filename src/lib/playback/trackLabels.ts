@@ -30,6 +30,30 @@ export function subtitleCodecName(codec: string | null | undefined): string {
   return SUBTITLE_CODEC_NAMES[key] ?? key.toUpperCase();
 }
 
+/**
+ * Nom exact du format audio : « DTS-HD MA », « DTS:X », « TrueHD Atmos »… Le profil vient
+ * de ffprobe (« DTS-HD MA + DTS:X », « Dolby TrueHD + Dolby Atmos ») ou de Plex (« ma »).
+ * Plex ne connaît ni DTS:X ni Atmos : le titre de la piste sert alors de repli, seulement
+ * pour une famille qui peut les porter (DTS pour DTS:X, TrueHD / E-AC-3 pour Atmos).
+ * Même règle dans les apps Android et Samsung (audioFormatName).
+ */
+export function audioFormatName(codec: string | null | undefined, profile?: string | null, title?: string | null): string {
+  const base = audioCodecName(codec);
+  const key = (codec ?? "").toLowerCase().replace(/[. _-]/g, "");
+  const p = (profile ?? "").toLowerCase();
+  const text = `${p} ${(title ?? "").toLowerCase()}`;
+  if (key === "dts" || key === "dca") {
+    if (/dts\s*[:-]?\s*x\b/.test(text)) return "DTS:X";
+    if (/\bma\b|hd[\s-]*ma\b|master audio/.test(text)) return "DTS-HD MA";
+    if (/\bhra\b|high resolution/.test(text)) return "DTS-HD HRA";
+    if (/express/.test(p)) return "DTS Express";
+    if (/dts[\s-]*es\b/.test(text)) return "DTS-ES";
+    return base;
+  }
+  if ((key === "truehd" || key === "mlp" || key === "eac3") && /atmos/.test(text)) return `${base} Atmos`;
+  return base;
+}
+
 /** 1→1.0, 2→2.0, 6→5.1, 8→7.1 (le dernier canal des multicanaux est le LFE). */
 export function channelLayout(channels: number | null | undefined): string {
   const n = Math.round(Number(channels) || 0);
@@ -71,11 +95,14 @@ export function cleanTrackTitle(title: string | null | undefined, redundant: (st
 /** « Français · E-AC-3 5.1 » — le titre du conteneur est ajouté seulement
  *  quand il apporte une information en plus (commentaire, VO, etc.). */
 export function audioTrackLabel(track: {
-  language?: string | null; codec?: string | null; channels?: number | null; title?: string | null; id?: string;
+  language?: string | null; codec?: string | null; channels?: number | null; title?: string | null; id?: string; profile?: string | null;
 }): string {
-  const codec = [audioCodecName(track.codec), channelLayout(track.channels)].filter(Boolean).join(" ");
+  const format = audioFormatName(track.codec, track.profile, track.title);
+  const codec = [format, channelLayout(track.channels)].filter(Boolean).join(" ");
   const language = (track.language || "").trim();
-  const title = cleanTrackTitle(track.title, [language, audioCodecName(track.codec), track.codec]);
+  // Le titre ne répète pas le format déjà nommé (« DTS-HD MA », « Atmos »…).
+  const precise = format !== audioCodecName(track.codec) ? [format, "hd", "ma", "hra", "x", "atmos", "dolby", "truehd"] : [];
+  const title = cleanTrackTitle(track.title, [language, audioCodecName(track.codec), track.codec, ...precise]);
   const parts = dedupe([language, codec, title]);
   return parts.length ? parts.join(" · ") : (track.id ?? "");
 }

@@ -75,6 +75,8 @@ export async function GET(req: NextRequest, context: Ctx) {
         codec: String(s.codec ?? ""),
         language: String(s.language ?? s.languageTag ?? ""),
         channels: Number(s.channels ?? 0),
+        // Plex ne connaît que « ma » (DTS-HD MA) : ni DTS:X ni Atmos (le titre de la piste peut les porter).
+        profile: String(s.profile ?? ""),
         title: String(s.title ?? ""),
         selected: Boolean(s.selected),
       }));

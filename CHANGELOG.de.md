@@ -1,3 +1,13 @@
+## v1.29.59 — 16. Dezember 2026
+
+### Wiedergabe
+
+- Das genaue Format jeder Tonspur wird im Spurmenü angezeigt, im Web, auf Android und auf Samsung: DTS-HD MA, DTS:X, TrueHD Atmos, E-AC-3 Atmos… statt nur „DTS“ oder „TrueHD“. Bei einem Titel, der vor dieser Version analysiert wurde, erscheint das genaue Format ab der zweiten Wiedergabe.
+
+- Android TV: Das Audio-Abzeichen des Players zeigt dieses genaue Format ebenfalls an (Dolby Atmos, DTS:X, DTS-HD MA), wenn die Originalspur abgespielt wird.
+
+- Android TV und Android: Unter der aktuellen Spur zeigt das Menü, ob der Ton unverändert an den Verstärker gesendet, vom Gerät dekodiert oder vom Server umgewandelt wird.
+
 ## v1.29.58 — 16. Dezember 2026
 
 ### Wiedergabe

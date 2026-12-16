@@ -93,6 +93,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioCapabilities
+import androidx.media3.common.util.Util
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
@@ -617,6 +619,8 @@ private fun PlayerScreen(
     // vingt minutes ne doit pas épuiser le budget d'un épisode entier.
     var lastNetworkRetryPosMs by remember { mutableStateOf(0L) }
     var showAudioDialog by remember { mutableStateOf(false) }
+    // Son envoyé tel quel à l'ampli (true) ou décodé par l'appareil (false) ; null tant que rien ne joue.
+    var audioPassthroughActive by remember { mutableStateOf<Boolean?>(null) }
     var showSubtitleDialog by remember { mutableStateOf(false) }
     // Épisodes enchaînés automatiquement depuis la dernière touche. Au seuil,
     // l'épisode suivant est chargé EN PAUSE derrière la question : sans
@@ -1296,6 +1300,18 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
             exoPlayer.removeListener(listener)
             exoPlayer.release()
         }
+    }
+
+    // Ce que reçoit vraiment la sortie audio : un encodage compressé (DTS, Dolby…) veut dire
+    // que le son part tel quel vers l'ampli ; du PCM, que l'appareil l'a décodé lui-même.
+    DisposableEffect(exoPlayer) {
+        val audioPath = object : AnalyticsListener {
+            override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
+                audioPassthroughActive = !Util.isEncodingLinearPcm(audioTrackConfig.encoding) && !audioTrackConfig.offload
+            }
+        }
+        exoPlayer.addAnalyticsListener(audioPath)
+        onDispose { exoPlayer.removeAnalyticsListener(audioPath) }
     }
 
     // Une piste texte n'est restaurée qu'après que Media3 a exposé les
@@ -2018,6 +2034,9 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                 resolutionLabel = resolutionLabel,
                 audioCodecMime = audioCodecMime,
                 audioChannelCount = audioChannelCount,
+                audioFormatLabel = playedServerAudioTrack(serverAudioStreams, activeAudioStreamId())
+                    ?.takeIf { audioFamilyOfCodec(it.codec) == audioFamilyOfMime(audioCodecMime) }
+                    ?.let { audioFormatName(it.codec, it.profile, it.title) },
                 subtitle = current.label,
                 isPlaying = isPlaying,
                 player = exoPlayer,
@@ -2103,7 +2122,7 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
             @Suppress("UNUSED_EXPRESSION") tracksVersion // souscrit cette recomposition aux changements de pistes
             TrackDialog(
                 title = "Piste audio",
-                tracks = serverAudioTrackOptions(exoPlayer, serverAudioStreams, activeAudioStreamId()),
+                tracks = serverAudioTrackOptions(exoPlayer, serverAudioStreams, activeAudioStreamId(), audioPathDetail(exoPlayer, serverAudioStreams, activeAudioStreamId(), audioPassthroughActive)),
                 onSelect = { groupIndex, trackIndex ->
                     val stream = serverAudioStreams.getOrNull(trackIndex)
                     val group = exoPlayer.currentTracks.groups.getOrNull(groupIndex)
@@ -2287,7 +2306,7 @@ private fun sameLanguage(a: String?, b: String?): Boolean {
         androidx.media3.common.util.Util.normalizeLanguageCode(b.lowercase())
 }
 
-private data class TrackOption(val groupIndex: Int, val trackIndex: Int, val label: String, val selected: Boolean)
+private data class TrackOption(val groupIndex: Int, val trackIndex: Int, val label: String, val selected: Boolean, val detail: String? = null)
 
 /** Libellés des pistes alignés sur le lecteur web (trackLabels.ts) :
  *  « Français · E-AC-3 5.1 » — lus du Format ExoPlayer, donc valables sans
@@ -2354,10 +2373,85 @@ private fun serverAudioCodecName(codec: String): String {
     }
 }
 
-private fun serverAudioTrackLabel(track: StreamAudioTrackDto): String {
+/** Nom exact du format audio (« DTS-HD MA », « DTS:X », « TrueHD Atmos »…) — même règle
+ *  que audioFormatName du desktop (src/lib/playback/trackLabels.ts). Plex ne connaît ni
+ *  DTS:X ni Atmos : le titre de la piste sert alors de repli, seulement pour une famille
+ *  qui peut les porter. */
+internal fun audioFormatName(codec: String, profile: String, title: String?): String {
+    val base = serverAudioCodecName(codec)
+    val key = codec.lowercase().replace(Regex("[. _-]"), "")
+    val p = profile.lowercase()
+    val text = "$p ${title.orEmpty().lowercase()}"
+    if (key == "dts" || key == "dca") {
+        return when {
+            Regex("dts\\s*[:-]?\\s*x\\b").containsMatchIn(text) -> "DTS:X"
+            Regex("\\bma\\b|hd[\\s-]*ma\\b|master audio").containsMatchIn(text) -> "DTS-HD MA"
+            Regex("\\bhra\\b|high resolution").containsMatchIn(text) -> "DTS-HD HRA"
+            p.contains("express") -> "DTS Express"
+            Regex("dts[\\s-]*es\\b").containsMatchIn(text) -> "DTS-ES"
+            else -> base
+        }
+    }
+    if ((key == "truehd" || key == "mlp" || key == "eac3") && text.contains("atmos")) return "$base Atmos"
+    return base
+}
+
+/** Famille d'une piste décrite par le serveur, pour la comparer à ce que joue le lecteur. */
+private fun audioFamilyOfCodec(codec: String?): String? {
+    val key = codec.orEmpty().lowercase().replace(Regex("[. _-]"), "")
+    return when {
+        key.isEmpty() -> null
+        key == "dts" || key == "dca" -> "dts"
+        key == "truehd" || key == "mlp" -> "truehd"
+        key.startsWith("pcm") -> "pcm"
+        else -> key
+    }
+}
+
+/** Piste du serveur actuellement jouée (celle choisie, sinon celle par défaut). */
+private fun playedServerAudioTrack(tracks: List<StreamAudioTrackDto>, activeId: String?): StreamAudioTrackDto? =
+    tracks.firstOrNull { it.id == activeId } ?: tracks.firstOrNull { it.selected } ?: tracks.firstOrNull()
+
+/** Format joué par ExoPlayer (piste audio sélectionnée). */
+private fun playedAudioMime(player: ExoPlayer): String? = player.currentTracks.groups
+    .firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected && it.length > 0 }
+    ?.let { runCatching { it.getTrackFormat(0).sampleMimeType }.getOrNull() }
+
+/** Sous la piste en cours dans le menu : converti par le serveur (famille jouée différente
+ *  de celle de la piste), envoyé tel quel à l'ampli, ou décodé par l'appareil. */
+private fun audioPathDetail(player: ExoPlayer, tracks: List<StreamAudioTrackDto>, activeId: String?, passthrough: Boolean?): String? {
+    val source = audioFamilyOfCodec(playedServerAudioTrack(tracks, activeId)?.codec)
+    val played = audioFamilyOfMime(playedAudioMime(player)) ?: return null
+    if (source != null && source != played) return "Converti par le serveur"
+    return when (passthrough) {
+        true -> "Envoyé tel quel à l'ampli"
+        false -> "Décodé par l'appareil"
+        null -> null
+    }
+}
+
+/** Famille du format réellement joué par ExoPlayer. */
+private fun audioFamilyOfMime(mime: String?): String? = when (mime) {
+    MimeTypes.AUDIO_DTS, MimeTypes.AUDIO_DTS_HD, MimeTypes.AUDIO_DTS_EXPRESS, MimeTypes.AUDIO_DTS_X -> "dts"
+    MimeTypes.AUDIO_TRUEHD -> "truehd"
+    MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC -> "eac3"
+    MimeTypes.AUDIO_AC3 -> "ac3"
+    MimeTypes.AUDIO_AAC -> "aac"
+    MimeTypes.AUDIO_FLAC -> "flac"
+    MimeTypes.AUDIO_OPUS -> "opus"
+    MimeTypes.AUDIO_VORBIS -> "vorbis"
+    MimeTypes.AUDIO_MPEG -> "mp3"
+    MimeTypes.AUDIO_RAW -> "pcm"
+    else -> null
+}
+
+internal fun serverAudioTrackLabel(track: StreamAudioTrackDto): String {
     val codecName = serverAudioCodecName(track.codec)
-    val codec = listOfNotNull(codecName.ifEmpty { null }, audioChannelLayout(track.channels)).joinToString(" ")
-    val redundant = listOf(track.language, codecName, track.codec)
+    val format = audioFormatName(track.codec, track.profile, track.title)
+    val codec = listOfNotNull(format.ifEmpty { null }, audioChannelLayout(track.channels)).joinToString(" ")
+    // Le titre ne répète pas le format déjà nommé (« DTS-HD MA », « Atmos »…).
+    val precise = if (format != codecName) listOf(format, "hd", "ma", "hra", "x", "atmos", "dolby", "truehd") else emptyList()
+    val redundant = (listOf(track.language, codecName, track.codec) + precise)
         .flatMap { it.lowercase().split(Regex("[^\\p{L}\\p{N}]+")) }
         .filter { it.isNotEmpty() }
         .toSet()
@@ -2391,13 +2485,14 @@ private fun preferredServerAudioTrack(tracks: List<StreamAudioTrackDto>, languag
 /** Le menu liste toujours les pistes du serveur. Quand le flux lu les contient
  *  toutes, chacune est reliée par position au groupe du lecteur ; sinon le groupe
  *  est négatif et choisir la piste relance le flux avec elle. */
-private fun serverAudioTrackOptions(player: ExoPlayer, tracks: List<StreamAudioTrackDto>, activeId: String?): List<TrackOption> {
+private fun serverAudioTrackOptions(player: ExoPlayer, tracks: List<StreamAudioTrackDto>, activeId: String?, selectedDetail: String? = null): List<TrackOption> {
     if (tracks.isEmpty()) return audioTrackOptions(player)
     val groups = player.currentTracks.groups.withIndex().filter { it.value.type == C.TRACK_TYPE_AUDIO }
     val aligned = groups.size == tracks.size
     return tracks.mapIndexed { i, track ->
         val group = groups.getOrNull(i)?.takeIf { aligned }
-        TrackOption(group?.index ?: (-1 - i), i, serverAudioTrackLabel(track), group?.value?.isSelected ?: (track.id == activeId))
+        val selected = group?.value?.isSelected ?: (track.id == activeId)
+        TrackOption(group?.index ?: (-1 - i), i, serverAudioTrackLabel(track), selected, if (selected) selectedDetail else null)
     }
 }
 
@@ -2649,6 +2744,7 @@ private fun ControlsOverlay(
     resolutionLabel: String?,
     audioCodecMime: String?,
     audioChannelCount: Int,
+    audioFormatLabel: String? = null,
     playPauseFocus: FocusRequester,
     progressFocus: FocusRequester,
     audioButtonFocus: FocusRequester,
@@ -2778,7 +2874,7 @@ private fun ControlsOverlay(
                 if (hasNext) ControlButton(icon = MovvizIconSkipNext, contentDescription = "Épisode suivant", onClick = onNextEpisode, onMoveToProgress = { progressFocus.requestFocus() })
                 Spacer(modifier = Modifier.weight(1f))
                 ResolutionBadge(resolutionLabel)
-                AudioCodecBadge(audioCodecMime, audioChannelCount)
+                AudioCodecBadge(audioCodecMime, audioChannelCount, audioFormatLabel)
                 PlaybackModeBadge(fallbackLevel, audioCopied)
                 ControlButton(icon = MovvizIconMusicNote, contentDescription = "Piste audio", onClick = onOpenAudio, small = true, focusRequester = audioButtonFocus, onMoveToProgress = { progressFocus.requestFocus() })
                 ControlButton(label = "CC", contentDescription = "Sous-titres", onClick = onOpenSubtitles, small = true, focusRequester = subtitleButtonFocus, onMoveToProgress = { progressFocus.requestFocus() })
@@ -2943,8 +3039,14 @@ private fun ResolutionBadge(label: String?) {
  *  desktop) — la famille de codec reste correcte, seule cette nuance-là
  *  n'est pas rejouée ici. */
 @Composable
-private fun AudioCodecBadge(mime: String?, channelCount: Int) {
+private fun AudioCodecBadge(mime: String?, channelCount: Int, formatLabel: String? = null) {
     if (mime == null) return
+    // Format exact de la piste source quand c'est bien elle qui joue (pas convertie) :
+    // Atmos et les variantes DTS ne se lisent pas dans le type MIME d'ExoPlayer.
+    when {
+        formatLabel?.endsWith("Atmos") == true -> { WordmarkBadge("DOLBY", "ATMOS"); return }
+        formatLabel != null && formatLabel.startsWith("DTS") && formatLabel != "DTS" -> { TextBadge(formatLabel); return }
+    }
     when (mime) {
         MimeTypes.AUDIO_E_AC3 -> WordmarkBadge("DOLBY", "DIGITAL+")
         MimeTypes.AUDIO_AC3 -> WordmarkBadge("DOLBY", "DIGITAL")
@@ -3165,6 +3267,7 @@ private fun TrackDialog(
                         TrackRow(
                             label = t.label,
                             selected = t.selected,
+                            detail = t.detail,
                             focusRequester = if (!includeOffOption && index == 0) firstFocus else null,
                             onClick = { onSelect(t.groupIndex, t.trackIndex) },
                         )
@@ -3176,7 +3279,7 @@ private fun TrackDialog(
 }
 
 @Composable
-private fun TrackRow(label: String, selected: Boolean, focusRequester: FocusRequester?, onClick: () -> Unit) {
+private fun TrackRow(label: String, selected: Boolean, focusRequester: FocusRequester?, onClick: () -> Unit, detail: String? = null) {
     val shape = RoundedCornerShape(8.dp)
     Surface(
         onClick = onClick,
@@ -3209,7 +3312,12 @@ private fun TrackRow(label: String, selected: Boolean, focusRequester: FocusRequ
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = label, style = MaterialTheme.typography.bodyMedium, color = androidx.tv.material3.LocalContentColor.current)
+            Column(modifier = Modifier.weight(1f, fill = false)) {
+                Text(text = label, style = MaterialTheme.typography.bodyMedium, color = androidx.tv.material3.LocalContentColor.current)
+                if (detail != null) {
+                    Text(text = detail, style = MaterialTheme.typography.bodySmall, color = androidx.tv.material3.LocalContentColor.current.copy(alpha = 0.65f))
+                }
+            }
             if (selected) {
                 Icon(
                     imageVector = MovvizIconCheck,

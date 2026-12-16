@@ -1,3 +1,13 @@
+## v1.29.59 — December 16, 2026
+
+### Playback
+
+- The exact format of each audio track is shown in the track menu, on the web, Android and Samsung: DTS-HD MA, DTS:X, TrueHD Atmos, E-AC-3 Atmos… instead of just “DTS” or “TrueHD”. For a title analyzed before this version, the exact format appears from its second playback.
+
+- Android TV: the player's audio badge also shows this exact format (Dolby Atmos, DTS:X, DTS-HD MA) when the original track is the one being played.
+
+- Android TV and Android: under the current track, the menu shows whether the sound is sent as is to the amplifier, decoded by the device or converted by the server.
+
 ## v1.29.58 — December 16, 2026
 
 ### Playback

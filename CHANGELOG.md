@@ -1,3 +1,13 @@
+## v1.29.59 — 16 décembre 2026
+
+### Lecture
+
+- Le format exact de chaque piste audio est affiché dans le menu des pistes, sur le web, Android et Samsung : DTS-HD MA, DTS:X, TrueHD Atmos, E-AC-3 Atmos… au lieu de seulement « DTS » ou « TrueHD ». Pour un titre déjà analysé auparavant, le format exact apparaît à partir de sa deuxième lecture.
+
+- Android TV : le badge audio du lecteur affiche aussi ce format exact (Dolby Atmos, DTS:X, DTS-HD MA) quand c'est bien la piste d'origine qui est jouée.
+
+- Android TV et Android : sous la piste en cours, le menu indique si le son est envoyé tel quel à l'ampli, décodé par l'appareil ou converti par le serveur.
+
 ## v1.29.58 — 16 décembre 2026
 
 ### Lecture

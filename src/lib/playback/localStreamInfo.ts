@@ -79,6 +79,7 @@ function streamsFromDescriptor(media: MediaDescriptorLike) {
       language: ffprobeLanguageAutonym(track.language) ?? track.language ?? "",
       title: track.title ?? "",
       channels: track.channels ?? 0,
+      profile: track.profile ?? "",
       forced: !!track.forced,
       selected: !!track.default,
     })),
@@ -168,6 +169,7 @@ async function buildLocalStreamInfo(plexRatingKey: string | null, userId: string
       language: correctedLanguage(stream.language ?? "", media?.audioTracks[i]?.language),
       title: media?.audioTracks[i]?.title ?? stream.title ?? "",
       channels: media?.audioTracks[i]?.channels ?? stream.channels ?? 0,
+      profile: media?.audioTracks[i]?.profile ?? stream.profile ?? "",
       forced: !!media?.audioTracks[i]?.forced,
       selected: stream.selected,
     }));

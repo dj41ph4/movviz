@@ -1,3 +1,13 @@
+## v1.29.59 — 16 december 2026
+
+### Afspelen
+
+- Het exacte formaat van elk audiospoor wordt getoond in het sporenmenu, op het web, Android en Samsung: DTS-HD MA, DTS:X, TrueHD Atmos, E-AC-3 Atmos… in plaats van alleen „DTS” of „TrueHD”. Voor een titel die vóór deze versie is geanalyseerd, verschijnt het exacte formaat vanaf de tweede keer afspelen.
+
+- Android TV: de audiobadge van de speler toont dit exacte formaat ook (Dolby Atmos, DTS:X, DTS-HD MA) wanneer het oorspronkelijke spoor wordt afgespeeld.
+
+- Android TV en Android: onder het huidige spoor geeft het menu aan of het geluid ongewijzigd naar de versterker gaat, door het apparaat wordt gedecodeerd of door de server wordt omgezet.
+
 ## v1.29.58 — 16 december 2026
 
 ### Afspelen
