@@ -290,6 +290,7 @@ object LocalCast {
             val body = JSONObject().put("title", payload.title).put("mediaType", payload.mediaType).put("tmdbId", payload.tmdbId)
             if (payload.season != null && payload.episode != null) body.put("season", payload.season).put("episode", payload.episode)
             payload.resumeSeconds?.let { body.put("resumeSeconds", it) }
+            payload.audioTrack?.let { body.put("audioTrack", it) }
             model?.let { body.put("model", it) }
             runCatching {
                 ApiClient.httpClient().newCall(Request.Builder().url("${baseUrl.trimEnd('/')}/api/connect/link").post(body.toString().toRequestBody(json)).build()).execute().use { r ->

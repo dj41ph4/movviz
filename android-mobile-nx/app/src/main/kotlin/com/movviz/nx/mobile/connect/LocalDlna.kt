@@ -235,6 +235,7 @@ object LocalDlna {
             .put("via", via)
         if (payload.season != null && payload.episode != null) body.put("season", payload.season).put("episode", payload.episode)
         payload.resumeSeconds?.let { body.put("resumeSeconds", it) }
+        payload.audioTrack?.let { body.put("audioTrack", it) }
         val res = runCatching {
             ApiClient.httpClient().newCall(Request.Builder().url("${baseUrl.trimEnd('/')}/api/connect/link").post(body.toString().toRequestBody(json)).build()).execute().use { r ->
                 val text = r.body?.string().orEmpty()

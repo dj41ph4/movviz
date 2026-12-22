@@ -1,3 +1,11 @@
+## v1.29.64 — 22 december 2026
+
+### Afspelen op…
+
+- Het scherm speelt dezelfde taal als het apparaat dat de film verstuurt. Het kreeg altijd het eerste audiospoor van het bestand, vaak Engels.
+- Het spoor volgt de audiotaal van het account, anders de profieltaal. Een spoor dat je zelf kiest in de speler van de website of de Android-app gaat voor.
+- DLNA-tv's (LG, Samsung…): de tv ziet alleen nog het juiste spoor en kan geen ander meer kiezen. De originele kwaliteit en het springen blijven behouden, en het bestand wordt niet gewijzigd.
+
 ## v1.29.63 — 22 december 2026
 
 ### Afspelen op…

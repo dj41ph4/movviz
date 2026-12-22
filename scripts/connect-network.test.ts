@@ -198,3 +198,69 @@ test("Lire sur… : son et image partent du même point à la reprise", async ()
   // Dolby copié dans un MP4 : sans delay_moov, ffmpeg refuse d'écrire l'en-tête.
   assert.match(start[start.indexOf("-movflags") + 1], /delay_moov/);
 });
+
+test("Lire sur… : l'écran reçoit la langue du téléphone, pas la première piste", async () => {
+  const { pickCastAudioTrack } = await import("../src/lib/connect/castAudio.ts");
+  const { remuxArgs } = await import("../src/lib/connect/castMedia.ts");
+  const { parseCommand } = await import("../src/lib/connect/types.ts");
+  const tracks = [{ language: "eng", default: true }, { language: "fre" }, { language: "jpn" }];
+  assert.equal(pickCastAudioTrack(tracks, "fr"), 1);
+  assert.equal(pickCastAudioTrack(tracks, "en"), 0);
+  // Choix à la main dans le lecteur : prioritaire ; position inconnue : ignorée.
+  assert.equal(pickCastAudioTrack(tracks, "fr", 2), 2);
+  assert.equal(pickCastAudioTrack(tracks, "fr", 9), 1);
+  // Langue absente : piste par défaut du fichier, sinon la première.
+  assert.equal(pickCastAudioTrack([{ language: "jpn" }, { language: "eng", default: true }], "fr"), 1);
+  assert.equal(pickCastAudioTrack([], "fr"), 0);
+  assert.ok(remuxArgs("/f.mkv", 0, { video: null, transcodeAudio: true, audioTrack: 1 }).includes("0:a:1?"));
+  assert.ok(remuxArgs("/f.mkv", 0, { video: null, transcodeAudio: true }).includes("0:a:0?"));
+  const play = { kind: "play", title: "F", mediaType: "movie", tmdbId: 1 };
+  assert.deepEqual(parseCommand({ ...play, audioTrack: 1 }), { ...play, audioTrack: 1 });
+  assert.deepEqual(parseCommand({ ...play, audioTrack: "1" }), play);
+});
+
+/** Élément EBML (taille sur 8 octets) et boîte MP4, pour des fichiers minimaux. */
+const ebml = (id: number[], ...data: Uint8Array[]) => { const body = Buffer.concat(data); const size = Buffer.alloc(8); size.writeBigUInt64BE(BigInt(body.length)); size[0] = 1; return Buffer.concat([Buffer.from(id), size, body]); };
+const box = (type: string, ...data: Uint8Array[]) => { const body = Buffer.concat(data); const size = Buffer.alloc(4); size.writeUInt32BE(body.length + 8); return Buffer.concat([size, Buffer.from(type), body]); };
+
+test("DLNA : le téléviseur ne voit que la bonne piste audio, sans changer la taille du fichier", async () => {
+  const { singleAudioPatches } = await import("../src/lib/connect/castAudio.ts");
+  const { patchedFileStream } = await import("../src/lib/playback/mkvLayout.ts");
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "movviz-audio-"));
+  const served = async (path: string, keep: number, size: number) => {
+    const patches = await singleAudioPatches(path, keep, 2);
+    assert.ok(patches);
+    const chunks: Buffer[] = [];
+    for await (const c of patchedFileStream(path, 0, size - 1, patches)) chunks.push(c as Buffer);
+    return Buffer.concat(chunks);
+  };
+  try {
+    const track = (type: number, def: number) => ebml([0xae], ebml([0x83], Uint8Array.of(type)), ebml([0x88], Uint8Array.of(def)));
+    const mkvOf = (a: Buffer, b: Buffer, crcId: number) => Buffer.concat([
+      ebml([0x1a, 0x45, 0xdf, 0xa3], Buffer.from("x")),
+      ebml([0x18, 0x53, 0x80, 0x67], ebml([0x16, 0x54, 0xae, 0x6b], ebml([crcId], Buffer.alloc(4)), track(1, 1), a, b, track(17, 1)), ebml([0x1f, 0x43, 0xb6, 0x75], Buffer.alloc(50, 7))),
+    ]);
+    const mkv = mkvOf(track(2, 1), track(2, 0), 0xbf);
+    const mkvPath = join(dir, "a.mkv");
+    writeFileSync(mkvPath, mkv);
+    // Deuxième piste gardée : la première devient une piste « contrôle » (ignorée), la gardée devient « par défaut ».
+    assert.deepEqual(await served(mkvPath, 1, mkv.length), mkvOf(track(0x20, 1), track(2, 1), 0xec));
+
+    const trak = (type: string, tag: number, enabled: number, name = "trak") => box(name, box("tkhd", Uint8Array.of(0, 0, 0, enabled, tag)), box("mdia", box("hdlr", Buffer.alloc(8), Buffer.from(type), Buffer.alloc(13))));
+    const mp4Of = (first: Buffer, second: Buffer) => Buffer.concat([box("ftyp", Buffer.from("isom")), box("mdat", Buffer.alloc(100, 1)), box("moov", trak("vide", 1, 1), first, second)]);
+    const mp4 = mp4Of(trak("soun", 2, 1), trak("soun", 3, 0));
+    const mp4Path = join(dir, "a.mp4");
+    writeFileSync(mp4Path, mp4);
+    assert.deepEqual(await served(mp4Path, 1, mp4.length), mp4Of(trak("soun", 2, 1, "free"), trak("soun", 3, 1)));
+
+    // Une seule piste : rien à corriger ; nombre de pistes inattendu ou format non géré : on ne touche à rien.
+    assert.deepEqual(await singleAudioPatches(mkvPath, 0, 1), []);
+    assert.equal(await singleAudioPatches(mkvPath, 0, 3), null);
+    assert.equal(await singleAudioPatches(join(dir, "a.avi"), 1, 2), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

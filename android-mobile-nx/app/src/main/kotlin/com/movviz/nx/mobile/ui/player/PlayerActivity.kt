@@ -1957,6 +1957,9 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                         season = item.seasonNumber.takeIf { series },
                         episode = item.episodeNumber.takeIf { series },
                         resumeSeconds = (timelinePos() / 1000.0).coerceAtLeast(0.0),
+                        // La piste entendue ici, choisie à la main ou non : la TV joue la même.
+                        audioTrack = serverAudioTrackOptions(exoPlayer, serverAudioStreams, activeAudioStreamId())
+                            .takeIf { serverAudioStreams.isNotEmpty() }?.indexOfFirst { it.selected }?.takeIf { it >= 0 },
                     )
                 },
             )

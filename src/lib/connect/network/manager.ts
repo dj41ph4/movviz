@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { eventBus } from "@/lib/events/EventBus";
 import { resolveConnectPlay } from "@/lib/connect/resolve";
 import { castProfileFor, contentTypeFor, createCastMedia } from "@/lib/connect/castMedia";
+import { accountAudioLanguage, pickCastAudioTrack, singleAudioPatches } from "@/lib/connect/castAudio";
 import { castToneMapAllowed } from "@/lib/connect/castPolicy";
 import { resolveEpisodePlayback, resolveMoviePlayback } from "@/lib/playback/sourceResolver";
 import { getOrProbeMediaDescriptor } from "@/lib/playback/engine/mediaProbeCache";
@@ -205,13 +206,17 @@ export async function networkPlay(userId: string, deviceId: string, command: Ext
   const descriptor = await getOrProbeMediaDescriptor(t.movvizId, path).catch(() => null);
   const durationSec = descriptor?.durationMs ? descriptor.durationMs / 1000 : 0;
   const remux = target.via === "chromecast";
+  const tracks = descriptor?.audioTracks ?? [];
+  const audioTrack = pickCastAudioTrack(tracks, accountAudioLanguage(userId), command.audioTrack);
+  // DLNA : le téléviseur choisirait sa piste lui-même, on ne lui montre que la bonne.
+  const patches = remux ? null : await singleAudioPatches(path, audioTrack, tracks.length);
   const profile = castProfileFor(target.via === "chromecast" ? target.info.model : null, {
     videoCodec: descriptor?.video.codec, bitDepth: descriptor?.video.bitDepth, width: descriptor?.video.width,
-    hdr: !!descriptor?.video.hdr, audioCodec: descriptor?.audioTracks[0]?.codec,
+    hdr: !!descriptor?.video.hdr, audioCodec: tracks[audioTrack]?.codec,
     toneMapAllowed: castToneMapAllowed(),
   });
   const label = t.seasonNumber != null ? `${t.title} — S${t.seasonNumber} E${t.episodeNumber}${t.episodeTitle ? ` · ${t.episodeTitle}` : ""}` : t.title;
-  const token = createCastMedia({ userId, path, mode: remux ? "remux" : "direct", title: label, transcodeAudio: remux && profile.transcodeAudio, video: remux ? profile.video : null, durationSec: durationSec || null });
+  const token = createCastMedia({ userId, path, mode: remux ? "remux" : "direct", title: label, transcodeAudio: remux && profile.transcodeAudio, video: remux ? profile.video : null, audioTrack, ...(patches ? { patches } : {}), durationSec: durationSec || null });
   // DLNA : HTTP sur le réseau local (LG webOS et d'autres refusent le HTTPS), adresse publique en repli.
   const lanBase = target.via === "dlna" ? await lanHttpBaseFor(new URL(target.info.avTransportUrl).hostname) : null;
   const mediaUrl = `${(lanBase ?? publicBase).replace(/\/$/, "")}/api/connect/media/${token}`;

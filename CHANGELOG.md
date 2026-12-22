@@ -1,3 +1,11 @@
+## v1.29.64 — 22 décembre 2026
+
+### Lire sur…
+
+- L'écran joue la même langue que l'appareil qui envoie. Il recevait toujours la première piste audio du fichier, souvent l'anglais.
+- La piste choisie est celle de la langue audio du compte, à défaut celle du profil. Une piste choisie à la main dans le lecteur du site ou de l'app Android passe avant tout.
+- Téléviseurs DLNA (LG, Samsung…) : le téléviseur ne voit plus que la bonne piste et ne peut plus en choisir une autre. La qualité d'origine et les sauts sont conservés, et le fichier n'est pas modifié.
+
 ## v1.29.63 — 22 décembre 2026
 
 ### Lire sur…

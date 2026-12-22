@@ -1,3 +1,11 @@
+## v1.29.64 — 22. Dezember 2026
+
+### Abspielen auf…
+
+- Der Bildschirm spielt dieselbe Sprache wie das sendende Gerät. Bisher erhielt er immer die erste Tonspur der Datei, oft Englisch.
+- Die Tonspur richtet sich nach der Audiosprache des Kontos, sonst nach der Profilsprache. Eine im Player der Website oder der Android-App von Hand gewählte Spur hat Vorrang.
+- DLNA-Fernseher (LG, Samsung…): Der Fernseher sieht nur noch die richtige Tonspur und kann keine andere mehr wählen. Originalqualität und Sprünge bleiben erhalten, die Datei wird nicht verändert.
+
 ## v1.29.63 — 22. Dezember 2026
 
 ### Abspielen auf…

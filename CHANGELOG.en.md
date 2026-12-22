@@ -1,3 +1,11 @@
+## v1.29.64 — December 22, 2026
+
+### Play on…
+
+- The screen plays the same language as the device that sends the movie. It always received the first audio track in the file, often English.
+- The track follows the account's audio language, or the profile language if none is set. A track picked by hand in the website or Android app player comes first.
+- DLNA TVs (LG, Samsung…): the TV now only sees the right track and can no longer pick another one. Original quality and seeking are kept, and the file is not modified.
+
 ## v1.29.63 — December 22, 2026
 
 ### Play on…

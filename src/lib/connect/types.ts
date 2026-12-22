@@ -48,6 +48,8 @@ export type ConnectCommand =
       /** Reprise à cette position (secondes). Absent : l'appareil reprend là où l'utilisateur en était. */
       resumeSeconds?: number;
       fromBeginning?: boolean;
+      /** Piste audio écoutée sur l'appareil qui envoie (position, 0 = première). Absent : langue du compte. */
+      audioTrack?: number;
       from?: { id: string; name: string };
     }
   | { kind: "pause" }
@@ -97,6 +99,7 @@ export function parseCommand(body: unknown): ConnectCommand | null {
       const episode = int(c.episode, 0, 100_000);
       if (mediaType === "series" && (season === undefined) !== (episode === undefined)) return null;
       const resumeSeconds = sec(c.resumeSeconds);
+      const audioTrack = int(c.audioTrack, 0, 200);
       return {
         kind: "play",
         title,
@@ -106,6 +109,7 @@ export function parseCommand(body: unknown): ConnectCommand | null {
         ...(episode !== undefined ? { episode } : {}),
         ...(resumeSeconds !== undefined ? { resumeSeconds } : {}),
         ...(c.fromBeginning === true ? { fromBeginning: true } : {}),
+        ...(audioTrack !== undefined ? { audioTrack } : {}),
       };
     }
     case "pause":

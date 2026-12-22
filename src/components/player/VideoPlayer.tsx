@@ -2408,14 +2408,16 @@ export function VideoPlayer({ ratingKey, movvizId, seriesId, plexUrl, title, onC
     if (!tmdbId) return null;
     const now = connectReadRef.current();
     const series = mediaType === "episode";
+    const audioTrack = audioStreams.findIndex((s) => s.id === currentAudio);
     return {
       title: now.title,
       mediaType: series ? "series" as const : "movie" as const,
       tmdbId,
       ...(series && seasonNumber != null && episodeNumber != null ? { season: seasonNumber, episode: episodeNumber } : {}),
       resumeSeconds: Math.max(0, Math.floor(now.position)),
+      ...(audioTrack >= 0 ? { audioTrack } : {}),
     };
-  }, [tmdbId, mediaType, seasonNumber, episodeNumber]);
+  }, [tmdbId, mediaType, seasonNumber, episodeNumber, audioStreams, currentAudio]);
 
   const togglePlay = () => {
     const el = videoRef.current;

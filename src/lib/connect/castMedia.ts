@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import type { BytePatch } from "@/lib/playback/mkvLayout";
 
 /**
  * Liens de lecture pour les écrans réseau (Chromecast, téléviseurs DLNA) :
@@ -16,6 +17,10 @@ export interface CastMedia {
   title: string;
   /** Remux : piste audio réencodée en AAC quand l'écran ne sait pas la lire. */
   transcodeAudio: boolean;
+  /** Remux : position de la piste audio envoyée (0 = première), voir castAudio.ts. */
+  audioTrack?: number;
+  /** Fichier tel quel : octets corrigés au vol pour ne montrer que la bonne piste audio. */
+  patches?: BytePatch[];
   /** Remux : vidéo recodée en H.264 (écran incompatible avec la source), sinon copiée. */
   video?: CastVideoTranscode | null;
   /** Remux : MPEG-TS pour les téléviseurs LG (DLNA), MP4 fragmenté sinon. */
@@ -140,7 +145,7 @@ export function castProfileFor(model: string | null | undefined, src: SourceInfo
  * par du silence), et 0,1 s de silence placé AVANT le début. Sans lui, le retard des
  * images B laisse un trou de 60 ms à l'ouverture, que certains lecteurs sautent aussi.
  */
-export function remuxArgs(path: string, startSec: number, media: Pick<CastMedia, "transcodeAudio" | "video" | "container">): string[] {
+export function remuxArgs(path: string, startSec: number, media: Pick<CastMedia, "transcodeAudio" | "video" | "container" | "audioTrack">): string[] {
   const v = media.video ?? null;
   const transcodeAudio = media.transcodeAudio || (!!v && startSec > 0);
   // Copie en cours de film : l'image clé est avant 0, le son garde son propre départ.
@@ -152,7 +157,7 @@ export function remuxArgs(path: string, startSec: number, media: Pick<CastMedia,
     ...(v?.fastDecode ? ["-skip_loop_filter", "all"] : []),
     ...(startSec > 0 ? [...(v ? [] : ["-noaccurate_seek"]), "-ss", startSec.toFixed(2)] : []),
     "-i", path,
-    "-map", "0:v:0", "-map", "0:a:0?",
+    "-map", "0:v:0", "-map", `0:a:${media.audioTrack ?? 0}?`,
     ...(v
       ? ["-c:v", "libx264", "-preset", v.preset, "-crf", "23", "-profile:v", "high", "-level:v", "4.1", "-vf", filters.join(","), "-g", "48", "-keyint_min", "48", "-sc_threshold", "0",
         // Horodatage fin : sinon la première image est arrondie à la cadence (12 ms de décalage mesurés).

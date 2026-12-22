@@ -22,7 +22,7 @@ const CLUSTER_ID = 0x1f43b675;
 
 type Vint = { value: number; length: number; unknown: boolean };
 
-function readVint(buf: Uint8Array, pos: number, keepMarker: boolean): Vint | null {
+export function readVint(buf: Uint8Array, pos: number, keepMarker: boolean): Vint | null {
   if (pos >= buf.length) return null;
   const first = buf[pos];
   let length = 1;

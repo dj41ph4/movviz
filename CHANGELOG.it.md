@@ -1,3 +1,11 @@
+## v1.29.64 — 22 dicembre 2026
+
+### Riproduci su…
+
+- Lo schermo riproduce la stessa lingua del dispositivo che invia il film. Riceveva sempre la prima traccia audio del file, spesso l'inglese.
+- La traccia segue la lingua audio dell'account, altrimenti quella del profilo. Una traccia scelta a mano nel lettore del sito o dell'app Android ha la precedenza.
+- Televisori DLNA (LG, Samsung…): il televisore vede solo la traccia giusta e non può più sceglierne un'altra. La qualità originale e i salti restano, e il file non viene modificato.
+
 ## v1.29.63 — 22 dicembre 2026
 
 ### Riproduci su…

@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { Readable } from "node:stream";
 import { NextRequest, NextResponse } from "next/server";
 import { contentTypeFor, getCastMedia, remuxArgs } from "@/lib/connect/castMedia";
+import { patchedFileStream } from "@/lib/playback/mkvLayout";
 import { resolveFfmpegBinary } from "@/lib/playback/engine/mediaRuntime";
 
 export const dynamic = "force-dynamic";
@@ -61,7 +62,7 @@ async function serve(req: NextRequest, context: Ctx, head: boolean) {
     };
     if (partial) headers["content-range"] = `bytes ${bounds.start}-${bounds.end}/${stat.size}`;
     if (head) return new NextResponse(null, { status: partial ? 206 : 200, headers });
-    const stream = fs.createReadStream(media.path, { start: bounds.start, end: bounds.end, highWaterMark: 1024 * 1024 });
+    const stream = patchedFileStream(media.path, bounds.start, bounds.end, media.patches ?? []);
     req.signal.addEventListener("abort", () => stream.destroy());
     return new NextResponse(Readable.toWeb(stream) as ReadableStream, { status: partial ? 206 : 200, headers });
   }

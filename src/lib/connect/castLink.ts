@@ -1,5 +1,6 @@
 import { resolveConnectPlay } from "@/lib/connect/resolve";
 import { castProfileFor, contentTypeFor, createCastMedia } from "@/lib/connect/castMedia";
+import { accountAudioLanguage, pickCastAudioTrack, singleAudioPatches } from "@/lib/connect/castAudio";
 import { lanHttpBases } from "@/lib/connect/network/lanAddress";
 import { castToneMapAllowed } from "@/lib/connect/castPolicy";
 import { resolveEpisodePlayback, resolveMoviePlayback } from "@/lib/playback/sourceResolver";
@@ -81,16 +82,22 @@ export async function createCastLink(
 
   const descriptor = await getOrProbeMediaDescriptor(t.movvizId, path).catch(() => null);
   const durationSec = descriptor?.durationMs ? descriptor.durationMs / 1000 : 0;
+  const tracks = descriptor?.audioTracks ?? [];
+  const audioTrack = pickCastAudioTrack(tracks, accountAudioLanguage(userId), command.audioTrack);
+  const audioCodec = tracks[audioTrack]?.codec;
   const profile = castProfileFor(via === "cast" ? model : null, {
     videoCodec: descriptor?.video.codec, bitDepth: descriptor?.video.bitDepth, width: descriptor?.video.width,
-    hdr: !!descriptor?.video.hdr, audioCodec: descriptor?.audioTracks[0]?.codec,
+    hdr: !!descriptor?.video.hdr, audioCodec,
     toneMapAllowed: castToneMapAllowed(),
   });
   const subtitle = t.seasonNumber != null ? `S${t.seasonNumber} E${t.episodeNumber}${t.episodeTitle ? ` · ${t.episodeTitle}` : ""}` : null;
   // Hors de chez soi, un gros fichier (REMUX 4K…) saturerait l'envoi de la box : flux léger d'emblée.
   // Débit inconnu (analyse ratée) hors de chez soi : prudence, on le traite comme trop lourd.
   const heavy = remote && (descriptor?.bitrate == null || descriptor.bitrate > REMOTE_DIRECT_MAX_BPS);
-  const direct = via === "dlna" && !heavy;
+  // Le téléviseur choisirait sa piste lui-même : on ne lui montre que la bonne. Fichier où c'est
+  // impossible (AVI…) : tel quel si c'est la première, sinon flux qui ne contient que celle-là.
+  const patches = via === "dlna" && !heavy ? await singleAudioPatches(path, audioTrack, tracks.length) : null;
+  const direct = via === "dlna" && !heavy && (patches !== null || audioTrack === 0);
   // Trop lourd hors de chez soi : recodage IMPOSÉ et débit plafonné (une copie H.264 d'un
   // REMUX 1080p partirait sinon à 30-40 Mb/s), sur les deux voies (Google Cast et DLNA).
   const width = descriptor?.video.width ?? 0;
@@ -102,8 +109,8 @@ export async function createCastLink(
   const token = createCastMedia({
     userId, path, mode: direct ? "direct" : "remux", title: subtitle ? `${t.title} — ${subtitle}` : t.title,
     transcodeAudio: !direct && (heavy || (via === "dlna-resume-ts"
-      ? !["aac", "mp3", "ac3", "eac3"].includes((descriptor?.audioTracks[0]?.codec ?? "").toLowerCase())
-      : profile.transcodeAudio)), video, container, durationSec: durationSec || null,
+      ? !["aac", "mp3", "ac3", "eac3"].includes((audioCodec ?? "").toLowerCase())
+      : profile.transcodeAudio)), video, container, audioTrack, ...(direct && patches ? { patches } : {}), durationSec: durationSec || null,
   });
   let progressSessionId: string | null = null;
   try {

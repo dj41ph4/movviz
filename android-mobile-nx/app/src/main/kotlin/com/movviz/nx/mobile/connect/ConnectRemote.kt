@@ -50,6 +50,8 @@ data class CastPayload(
     val season: Int? = null,
     val episode: Int? = null,
     val resumeSeconds: Double? = null,
+    /** Piste audio écoutée sur le téléphone (position, 0 = première) ; absente : langue du compte. */
+    val audioTrack: Int? = null,
 )
 
 /**
@@ -138,6 +140,7 @@ object ConnectRemote {
         val command = JSONObject().put("kind", "play").put("title", payload.title).put("mediaType", payload.mediaType).put("tmdbId", payload.tmdbId)
         if (payload.season != null && payload.episode != null) command.put("season", payload.season).put("episode", payload.episode)
         payload.resumeSeconds?.let { command.put("resumeSeconds", it) }
+        payload.audioTrack?.let { command.put("audioTrack", it) }
         val ok = post(context, baseUrl, device.id, command)
         if (ok) {
             _controlledId.value = device.id

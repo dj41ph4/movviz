@@ -26,6 +26,8 @@ export interface CastPayload {
   episode?: number;
   resumeSeconds?: number;
   fromBeginning?: boolean;
+  /** Piste audio écoutée ici (position, 0 = première). */
+  audioTrack?: number;
 }
 
 type ControlCommand = Exclude<ConnectCommand, { kind: "play" }>;
