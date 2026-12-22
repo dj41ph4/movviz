@@ -177,3 +177,24 @@ test("Même endroit : jamais une TV restée à la maison pour un téléphone en 
   assert.equal(isSamePlace("198.51.100.8", "2001:db8:9::1", home), true);
   assert.equal(isSamePlace("198.51.100.8", "192.168.1.30", { publicV4: null, v6Prefixes: [] }), true);
 });
+
+test("Lire sur… : son et image partent du même point à la reprise", async () => {
+  const { remuxArgs } = await import("../src/lib/connect/castMedia.ts");
+  const recode = { width: 1920, toneMap: false, preset: "veryfast" as const };
+  // Vidéo copiée : elle repart de l'image clé, le son réencodé doit faire pareil.
+  const copied = remuxArgs("/f.mkv", 1200, { video: null, transcodeAudio: true });
+  assert.ok(copied.indexOf("-noaccurate_seek") >= 0 && copied.indexOf("-noaccurate_seek") < copied.indexOf("-i"));
+  // Vidéo recodée : position exacte, donc le son n'est jamais copié depuis l'image clé.
+  const recoded = remuxArgs("/f.mkv", 1200, { video: recode, transcodeAudio: false });
+  assert.ok(!recoded.includes("-noaccurate_seek"));
+  assert.equal(recoded[recoded.indexOf("-c:a") + 1], "aac");
+  // Son réencodé continu ; départ forcé à 0 seulement quand l'image part de 0.
+  const af = (args: string[]) => args[args.indexOf("-af") + 1];
+  assert.match(af(recoded), /first_pts=0/);
+  assert.doesNotMatch(af(copied), /first_pts/);
+  // Depuis le début : rien à aligner, le son compatible reste copié.
+  const start = remuxArgs("/f.mkv", 0, { video: recode, transcodeAudio: false });
+  assert.equal(start[start.indexOf("-c:a") + 1], "copy");
+  // Dolby copié dans un MP4 : sans delay_moov, ffmpeg refuse d'écrire l'en-tête.
+  assert.match(start[start.indexOf("-movflags") + 1], /delay_moov/);
+});

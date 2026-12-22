@@ -126,24 +126,45 @@ export function castProfileFor(model: string | null | undefined, src: SourceInfo
   return { video, transcodeAudio: !audioOk };
 }
 
-/** Arguments ffmpeg du flux continu (MP4 fragmenté, ou MPEG-TS) servi à un écran (« ?t= » secondes de départ). */
+/**
+ * Arguments ffmpeg du flux continu (MP4 fragmenté, ou MPEG-TS) servi à un écran (« ?t= » secondes de départ).
+ *
+ * Synchronisation son/image à la reprise : une vidéo copiée repart de l'image clé qui
+ * précède la position, alors qu'un son réencodé démarre pile à la position. Le son
+ * manquant devient un premier échantillon de plusieurs secondes, que le lecteur de
+ * l'écran saute : son en avance de tout cet écart. Les deux pistes partent donc
+ * toujours du même point : l'image clé si la vidéo est copiée (-noaccurate_seek), la
+ * position exacte si elle est recodée (le son est alors recodé aussi, jamais copié).
+ *
+ * Son réencodé : continu du premier au dernier échantillon (trous de la source comblés
+ * par du silence), et 0,1 s de silence placé AVANT le début. Sans lui, le retard des
+ * images B laisse un trou de 60 ms à l'ouverture, que certains lecteurs sautent aussi.
+ */
 export function remuxArgs(path: string, startSec: number, media: Pick<CastMedia, "transcodeAudio" | "video" | "container">): string[] {
   const v = media.video ?? null;
+  const transcodeAudio = media.transcodeAudio || (!!v && startSec > 0);
+  // Copie en cours de film : l'image clé est avant 0, le son garde son propre départ.
+  const fromZero = !!v || startSec <= 0;
+  const audioSync = `aresample=async=1:min_hard_comp=0.02${fromZero ? ":first_pts=0" : ""},adelay=100:all=1,asetpts=${fromZero ? "" : "STARTPTS+"}N/SR/TB-0.1/TB`;
   const filters = v ? [`scale=min(${v.width}\\,iw):-2${v.fastDecode ? ":flags=fast_bilinear" : ""}`,...(v.toneMap ? ["zscale=t=linear:npl=100", "format=gbrpf32le", "zscale=p=bt709", "tonemap=tonemap=hable:desat=0", "zscale=t=bt709:m=bt709:r=tv"] : []), "format=yuv420p"] : [];
   return [
     "-hide_banner", "-loglevel", "error", "-nostdin",
     ...(v?.fastDecode ? ["-skip_loop_filter", "all"] : []),
-    ...(startSec > 0 ? ["-ss", startSec.toFixed(2)] : []),
+    ...(startSec > 0 ? [...(v ? [] : ["-noaccurate_seek"]), "-ss", startSec.toFixed(2)] : []),
     "-i", path,
     "-map", "0:v:0", "-map", "0:a:0?",
     ...(v
       ? ["-c:v", "libx264", "-preset", v.preset, "-crf", "23", "-profile:v", "high", "-level:v", "4.1", "-vf", filters.join(","), "-g", "48", "-keyint_min", "48", "-sc_threshold", "0",
+        // Horodatage fin : sinon la première image est arrondie à la cadence (12 ms de décalage mesurés).
+        "-enc_time_base:v", "1:90000",
         ...(v.maxRateMbps ? ["-maxrate", `${v.maxRateMbps}M`, "-bufsize", `${v.maxRateMbps * 2}M`] : [])]
       : ["-c:v", "copy"]),
-    ...(media.transcodeAudio ? ["-c:a", "aac", "-b:a", "256k", "-ac", "2"] : ["-c:a", "copy"]),
+    ...(transcodeAudio ? ["-af", audioSync, "-c:a", "aac", "-b:a", "256k", "-ac", "2"] : ["-c:a", "copy"]),
     "-sn", "-dn",
     ...(media.container === "ts"
       ? ["-f", "mpegts", "pipe:1"]
-      : ["-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "pipe:1"]),
+      // Dolby Digital copié : l'en-tête MP4 attend le premier paquet audio (delay_moov), sinon ffmpeg
+      // s'arrête aussitôt ; sans liste de montage, pour garder des horodatages qui partent de zéro.
+      : ["-movflags", `frag_keyframe+empty_moov+default_base_moof${transcodeAudio ? "" : "+delay_moov"}`, ...(transcodeAudio ? [] : ["-use_editlist", "0"]), "-f", "mp4", "pipe:1"]),
   ];
 }

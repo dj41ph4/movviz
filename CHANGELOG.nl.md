@@ -1,3 +1,12 @@
+## v1.29.63 — 22 december 2026
+
+### Afspelen op…
+
+- Google TV en Chromecast: geluid en beeld blijven synchroon wanneer een film halverwege wordt hervat of na een sprong. Het geluid kon enkele seconden te vroeg beginnen.
+- Google TV en Chromecast: beide sporen starten nu vanaf hetzelfde punt, vanaf het eerste beeld, en gaten in het audiospoor worden met stilte gevuld wanneer het geluid wordt omgezet.
+- Google TV: films met Dolby Digital waarvan het geluid niet wordt omgezet, starten nu in plaats van meteen te mislukken.
+- DLNA-tv's: omgezette video krijgt dezelfde synchronisatie.
+
 ## v1.29.62 — 22 december 2026
 
 ### Afspelen op…

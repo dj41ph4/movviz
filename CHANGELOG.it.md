@@ -1,3 +1,12 @@
+## v1.29.63 — 22 dicembre 2026
+
+### Riproduci su…
+
+- Google TV e Chromecast: audio e immagine restano sincronizzati quando un film riprende a metà o dopo un salto. L'audio poteva partire con diversi secondi di anticipo.
+- Google TV e Chromecast: le due tracce partono ora dallo stesso riferimento, fin dalla prima immagine, e i vuoti della traccia audio vengono riempiti con silenzio quando l'audio viene convertito.
+- Google TV: i film in Dolby Digital inviati senza conversione dell'audio ora partono, invece di fallire subito.
+- Televisori DLNA: il video convertito usa la stessa sincronizzazione.
+
 ## v1.29.62 — 22 dicembre 2026
 
 ### Riproduci su…

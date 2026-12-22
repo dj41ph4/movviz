@@ -1,3 +1,12 @@
+## v1.29.63 — 22. Dezember 2026
+
+### Abspielen auf…
+
+- Google TV und Chromecast: Ton und Bild bleiben synchron, wenn ein Film mittendrin fortgesetzt wird oder nach einem Sprung. Der Ton konnte mehrere Sekunden zu früh beginnen.
+- Google TV und Chromecast: Beide Spuren beginnen jetzt ab dem ersten Bild am selben Bezugspunkt, und Lücken in der Tonspur werden mit Stille gefüllt, wenn der Ton umgewandelt wird.
+- Google TV: Filme mit Dolby Digital, deren Ton nicht umgewandelt wird, starten jetzt, statt sofort abzubrechen.
+- DLNA-Fernseher: Umgewandelte Videos erhalten dieselbe Synchronisierung.
+
 ## v1.29.62 — 22. Dezember 2026
 
 ### Abspielen auf…

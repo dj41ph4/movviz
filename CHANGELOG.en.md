@@ -1,3 +1,12 @@
+## v1.29.63 — December 22, 2026
+
+### Play on…
+
+- Google TV and Chromecast: sound and picture stay in sync when a movie resumes partway through or after a jump. The sound could start several seconds too early.
+- Google TV and Chromecast: both tracks now start from the same reference point, from the first frame, and gaps in the audio track are filled with silence when the sound is converted.
+- Google TV: movies with Dolby Digital sound sent without audio conversion now start instead of failing immediately.
+- DLNA TVs: converted video gets the same synchronization.
+
 ## v1.29.62 — December 22, 2026
 
 ### Play on…
