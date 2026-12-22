@@ -1,3 +1,12 @@
+## v1.29.60 — 22 december 2026
+
+### Afspelen op…
+
+- Android: verzenden naar een LG-tv (webOS) via DLNA verloopt nu via HTTP, omdat deze tv's het HTTPS-adres van de server weigeren. Thuis leest de tv rechtstreeks van het lokale adres van de server; elders geeft de telefoon de video door, ook met vergrendeld scherm, zolang hij op dezelfde wifi blijft.
+- LG: weigert de tv het oorspronkelijke bestand, dan wordt de omgezette video als MPEG-TS verzonden. Andere DLNA-tv's proberen HTTP ook als laatste redmiddel.
+- Android: een DLNA-tv die zowel door de server als door de telefoon is gevonden, bevestigt het verzenden pas wanneer de video echt is gestart.
+- Een telefoon of browser op afstand kan geen video meer starten op een scherm dat zich elders bevindt: tv's met de Movviz-app die thuis staan worden niet meer aangeboden en de server weigert de opdracht. Een lopende weergave blijft bedienbaar.
+
 ## v1.29.59 — 16 december 2026
 
 ### Afspelen

@@ -26,6 +26,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Lire sur… : recherche des téléviseurs DLNA du Wi-Fi (SSDP multicast). -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Lire sur… : relais HTTP vers un téléviseur DLNA qui refuse le HTTPS (LG webOS), téléphone verrouillé compris. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Auto-update (variante AU uniquement) : demande l'autorisation
          "installer des applications inconnues" puis installe l'APK de la
          dernière release GitHub via ACTION_VIEW. -->
@@ -85,6 +89,11 @@
             android:resizeableActivity="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
             android:theme="@style/Theme.MovvizTv.Player" />
+
+        <service
+            android:name=".connect.DlnaRelayService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <!-- Partage de l'APK téléchargé (cache/update) avec l'installeur
              système — l'authority suit l'applicationId, donc chaque variante

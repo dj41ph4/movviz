@@ -10,6 +10,7 @@ import type { ConnectCommand, ConnectDevice, ReceiverState } from "@/lib/connect
 import { searchDlnaRenderers, type DlnaRenderer } from "./ssdp";
 import { searchCastReceivers, type CastReceiverInfo } from "./mdns";
 import { dlnaLoad, dlnaPause, dlnaPlay, dlnaSeek, dlnaStatus, dlnaStop } from "./dlna";
+import { lanHttpBaseFor } from "./lanAddress";
 import { CastSession, type CastMediaStatus } from "./castv2";
 
 /**
@@ -198,7 +199,9 @@ export async function networkPlay(userId: string, deviceId: string, command: Ext
   });
   const label = t.seasonNumber != null ? `${t.title} — S${t.seasonNumber} E${t.episodeNumber}${t.episodeTitle ? ` · ${t.episodeTitle}` : ""}` : t.title;
   const token = createCastMedia({ userId, path, mode: remux ? "remux" : "direct", title: label, transcodeAudio: remux && profile.transcodeAudio, video: remux ? profile.video : null, durationSec: durationSec || null });
-  const mediaUrl = `${publicBase.replace(/\/$/, "")}/api/connect/media/${token}`;
+  // DLNA : HTTP sur le réseau local (LG webOS et d'autres refusent le HTTPS), adresse publique en repli.
+  const lanBase = target.via === "dlna" ? await lanHttpBaseFor(new URL(target.info.avTransportUrl).hostname) : null;
+  const mediaUrl = `${(lanBase ?? publicBase).replace(/\/$/, "")}/api/connect/media/${token}`;
   const start = resolved.resumeSeconds ?? 0;
 
   const s: NetSession = {

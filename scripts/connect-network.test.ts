@@ -146,3 +146,34 @@ test("Profil Cast : le Nest Hub reçoit du H.264 + AAC, un Google TV garde la so
   assert.deepEqual(args.slice(args.indexOf("-ss"), args.indexOf("-ss") + 2), ["-ss", "90.00"]);
   assert.ok(remuxArgs("/m/a.mp4", 0, { transcodeAudio: false, video: null }).includes("copy"));
 });
+
+test("DLNA : adresse du serveur sur le réseau du téléviseur, flux MPEG-TS pour LG", async () => {
+  const { sameSubnetAddress } = await import("../src/lib/connect/network/lanAddress.ts");
+  const list = [{ address: "172.17.0.1", netmask: "255.255.0.0" }, { address: "192.168.1.10", netmask: "255.255.255.0" }];
+  assert.equal(sameSubnetAddress("192.168.1.42", list), "192.168.1.10");
+  assert.equal(sameSubnetAddress("192.168.2.42", list), null);
+  assert.equal(sameSubnetAddress("tv.local", list), null);
+  const { remuxArgs } = await import("../src/lib/connect/castMedia.ts");
+  const ts = remuxArgs("/m/a.mkv", 0, { transcodeAudio: true, video: null, container: "ts" });
+  assert.deepEqual(ts.slice(-3), ["-f", "mpegts", "pipe:1"]);
+  assert.ok(!ts.includes("-movflags"));
+  assert.ok(remuxArgs("/m/a.mkv", 0, { transcodeAudio: true, video: null }).includes("-movflags"));
+});
+
+test("Même endroit : jamais une TV restée à la maison pour un téléphone en déplacement", async () => {
+  const { isSamePlace } = await import("../src/lib/connect/network/sameNetwork.ts");
+  const home = { publicV4: "203.0.113.9", v6Prefixes: ["2001:db8:1:0"] };
+  // TV à la maison, téléphone ailleurs (IPv4 ou IPv6) : non.
+  assert.equal(isSamePlace("198.51.100.8", "192.168.1.30", home), false);
+  assert.equal(isSamePlace("2001:db8:9::1", "203.0.113.9", home), false);
+  // Les deux à la maison, par des chemins différents : oui.
+  assert.equal(isSamePlace("203.0.113.9", "192.168.1.30", home), true);
+  assert.equal(isSamePlace("2001:db8:1::5", "192.168.1.30", home), true);
+  // Les deux chez le même ami : oui ; deux endroits différents : non.
+  assert.equal(isSamePlace("198.51.100.8", "198.51.100.8", home), true);
+  assert.equal(isSamePlace("198.51.100.8", "198.51.100.77", home), false);
+  // Dans le doute : on ne cache rien.
+  assert.equal(isSamePlace(null, "192.168.1.30", home), true);
+  assert.equal(isSamePlace("198.51.100.8", "2001:db8:9::1", home), true);
+  assert.equal(isSamePlace("198.51.100.8", "192.168.1.30", { publicV4: null, v6Prefixes: [] }), true);
+});

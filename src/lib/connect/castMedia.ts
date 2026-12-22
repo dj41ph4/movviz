@@ -18,6 +18,8 @@ export interface CastMedia {
   transcodeAudio: boolean;
   /** Remux : vidéo recodée en H.264 (écran incompatible avec la source), sinon copiée. */
   video?: CastVideoTranscode | null;
+  /** Remux : MPEG-TS pour les téléviseurs LG (DLNA), MP4 fragmenté sinon. */
+  container?: "mp4" | "ts";
   durationSec: number | null;
   expiresAt: number;
 }
@@ -124,8 +126,8 @@ export function castProfileFor(model: string | null | undefined, src: SourceInfo
   return { video, transcodeAudio: !audioOk };
 }
 
-/** Arguments ffmpeg du flux MP4 fragmenté servi à un écran Cast (« ?t= » secondes de départ). */
-export function remuxArgs(path: string, startSec: number, media: Pick<CastMedia, "transcodeAudio" | "video">): string[] {
+/** Arguments ffmpeg du flux continu (MP4 fragmenté, ou MPEG-TS) servi à un écran (« ?t= » secondes de départ). */
+export function remuxArgs(path: string, startSec: number, media: Pick<CastMedia, "transcodeAudio" | "video" | "container">): string[] {
   const v = media.video ?? null;
   const filters = v ? [`scale=min(${v.width}\\,iw):-2${v.fastDecode ? ":flags=fast_bilinear" : ""}`,...(v.toneMap ? ["zscale=t=linear:npl=100", "format=gbrpf32le", "zscale=p=bt709", "tonemap=tonemap=hable:desat=0", "zscale=t=bt709:m=bt709:r=tv"] : []), "format=yuv420p"] : [];
   return [
@@ -140,7 +142,8 @@ export function remuxArgs(path: string, startSec: number, media: Pick<CastMedia,
       : ["-c:v", "copy"]),
     ...(media.transcodeAudio ? ["-c:a", "aac", "-b:a", "256k", "-ac", "2"] : ["-c:a", "copy"]),
     "-sn", "-dn",
-    "-movflags", "frag_keyframe+empty_moov+default_base_moof",
-    "-f", "mp4", "pipe:1",
+    ...(media.container === "ts"
+      ? ["-f", "mpegts", "pipe:1"]
+      : ["-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "pipe:1"]),
   ];
 }

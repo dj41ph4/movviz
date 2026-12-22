@@ -320,6 +320,10 @@ private fun CastSheet(baseUrl: String, payload: CastPayload?, onDismiss: () -> U
                                         nearbyDlna.firstOrNull { it.name.equals(device.name, ignoreCase = true) }?.let(castDlna)
                                         return@DeviceRow
                                     }
+                                    // Téléviseur DLNA vu aussi par le téléphone : cette voie vérifie que la lecture démarre et a des replis.
+                                    if (device.via == "dlna") {
+                                        nearbyDlna.firstOrNull { it.name.equals(device.name, ignoreCase = true) }?.let { castDlna(it); return@DeviceRow }
+                                    }
                                     val p = payload ?: return@DeviceRow
                                     val started = CastProgress.start(context, device.id, device.name, "Envoi à ${device.name}…", onSent) {
                                         val ok = ConnectRemote.play(context, baseUrl, device, p)

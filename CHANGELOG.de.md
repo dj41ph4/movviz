@@ -1,3 +1,12 @@
+## v1.29.60 — 22. Dezember 2026
+
+### Abspielen auf…
+
+- Android: Das Senden an einen LG-Fernseher (webOS) per DLNA läuft jetzt über HTTP, da diese Fernseher die HTTPS-Adresse des Servers ablehnen. Zu Hause liest der Fernseher direkt von der lokalen Adresse des Servers; anderswo reicht das Telefon das Video weiter, auch bei gesperrtem Bildschirm, solange es im selben WLAN bleibt.
+- LG: Lehnt der Fernseher die Originaldatei ab, wird das umgewandelte Video als MPEG-TS gesendet. Andere DLNA-Fernseher versuchen HTTP ebenfalls als letzten Ausweg.
+- Android: Ein DLNA-Fernseher, den sowohl der Server als auch das Telefon finden, meldet die gesendete Wiedergabe erst, wenn das Video wirklich gestartet ist.
+- Ein entferntes Telefon oder ein entfernter Browser kann kein Video mehr auf einem Bildschirm an einem anderen Ort starten: Fernseher mit der Movviz-App zu Hause werden nicht mehr angeboten, und der Server lehnt den Befehl ab. Eine bereits laufende Wiedergabe bleibt steuerbar.
+
 ## v1.29.59 — 16. Dezember 2026
 
 ### Wiedergabe

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/guard";
-import { getDevice, sendCommand } from "@/lib/connect/registry";
+import { deviceIp, getDevice, sendCommand } from "@/lib/connect/registry";
 import { DEVICE_ID_RE, parseCommand } from "@/lib/connect/types";
 import { isNetworkDevice, networkControl, networkPlay } from "@/lib/connect/network/manager";
+import { isRequestOnServerNetwork, isSamePlace, requestIp, serverAddresses } from "@/lib/connect/network/sameNetwork";
 
 /** Adresse du serveur telle que l'appareil qui demande la voit : l'écran réseau ira chercher la vidéo là. */
 function publicBase(req: NextRequest): string {
@@ -26,6 +27,13 @@ export async function POST(req: NextRequest) {
     const fromId = typeof body?.fromId === "string" && DEVICE_ID_RE.test(body.fromId) ? body.fromId : null;
     const from = fromId ? getDevice(user.id, fromId) : null;
     if (from) command.from = { id: from.id, name: from.name };
+  }
+  // « Lire » jamais envoyé à un écran situé ailleurs que l'appareil qui demande ; pause, arrêt… restent possibles.
+  if (command.kind === "play") {
+    const near = isNetworkDevice(targetId)
+      ? await isRequestOnServerNetwork(req).catch(() => true)
+      : isSamePlace(requestIp(req), deviceIp(user.id, targetId), await serverAddresses());
+    if (!near) return NextResponse.json({ error: "device_elsewhere" }, { status: 409 });
   }
   if (isNetworkDevice(targetId)) {
     if (command.kind === "play") {

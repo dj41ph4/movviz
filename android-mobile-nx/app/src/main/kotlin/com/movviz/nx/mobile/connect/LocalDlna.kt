@@ -37,7 +37,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /** Téléviseur DLNA (Samsung, LG… sans Google Cast) vu par le téléphone sur son Wi-Fi. */
-data class DlnaScreen(val id: String, val name: String, val controlUrl: String, val serviceType: String, val samsung: Boolean = false)
+data class DlnaScreen(val id: String, val name: String, val controlUrl: String, val serviceType: String, val samsung: Boolean = false, val lg: Boolean = false)
 
 /** Réseau Wi-Fi du téléphone (ni VPN ni données mobiles). */
 internal object WifiNet {
@@ -55,14 +55,16 @@ internal object WifiNet {
  * DLNA côté téléphone : chez un ami, le serveur ne voit pas son réseau, c'est le
  * téléphone qui trouve le téléviseur (SSDP) et lui confie le lien public signé
  * du serveur Movviz. Ensuite le téléviseur lit SEUL, directement depuis le
- * serveur : le téléphone ne relaie rien, il sert juste de télécommande
- * (UPnP AVTransport : pause, position, sauts, arrêt).
+ * serveur : le téléphone sert juste de télécommande (UPnP AVTransport : pause,
+ * position, sauts, arrêt), sauf quand il doit relayer (voir 3).
  *
  * Paliers : 1. fichier tel quel (le téléviseur décode et navigue lui-même) ;
  * 2. flux H.264 1080p + AAC que tout téléviseur lit (vieux modèle, 4K/HDR) ;
- * 3. même chose en HTTP si le serveur a une adresse HTTP publique
- * (MOVVIZ_PUBLIC_HTTP_URL) — DLNA ne prévoit pas le HTTPS et certains
- * téléviseurs le refusent.
+ * 3. même chose en HTTP — DLNA ne prévoit pas le HTTPS et certains téléviseurs
+ * le refusent : adresse locale du serveur chez soi, MOVVIZ_PUBLIC_HTTP_URL si
+ * elle existe, sinon le téléphone relaie la vidéo (DlnaRelay).
+ *
+ * LG webOS : HTTP dès le premier essai, et repli en MPEG-TS.
  */
 object LocalDlna {
     const val DEVICE_ID = "dlna_local"
@@ -78,6 +80,14 @@ object LocalDlna {
         .readTimeout(6, TimeUnit.SECONDS)
         .callTimeout(8, TimeUnit.SECONDS)
         .build()
+
+    /** Le téléviseur ouvre parfois la vidéo AVANT de répondre à SetAVTransportURI. */
+    private val slowTv = tv.newBuilder().readTimeout(20, TimeUnit.SECONDS).callTimeout(22, TimeUnit.SECONDS).build()
+
+    /** Vérifie depuis le Wi-Fi qu'une adresse HTTP du serveur répond. */
+    private val probe = tv.newBuilder().connectTimeout(1_500, TimeUnit.MILLISECONDS).callTimeout(3, TimeUnit.SECONDS).followRedirects(false).build()
+
+    @Volatile private var appContext: Context? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -97,7 +107,7 @@ object LocalDlna {
 
     /** Lien public demandé au serveur. [stream] = flux continu (repli H.264), sans plages d'octets. */
     private class Link(
-        val url: String, val httpUrl: String?, val mime: String, val label: String, val poster: String?,
+        val url: String, val httpUrls: List<String>, val mime: String, val label: String, val poster: String?,
         val startSec: Double, val durationSec: Double, val sizeBytes: Long?, val progressId: String?, val stream: Boolean,
     )
 
@@ -122,6 +132,7 @@ object LocalDlna {
     fun startDiscovery(context: Context) {
         if (discovery?.isActive == true) return
         val app = context.applicationContext
+        appContext = app
         discovery = scope.launch {
             _searching.value = _screens.value.isEmpty()
             while (isActive) {
@@ -198,9 +209,25 @@ object LocalDlna {
 
     enum class Result { OK, FAILED, LOCAL_FILE_REQUIRED, REFUSED }
 
-    private fun requestLink(baseUrl: String, payload: CastPayload, compat: Boolean): Any? {
+    /**
+     * Même vidéo en HTTP simple : adresse du serveur qui répond (sur le réseau
+     * local, sinon MOVVIZ_PUBLIC_HTTP_URL), à défaut relais par le téléphone.
+     */
+    private suspend fun plainUrl(screen: DlnaScreen, link: Link): String? {
+        if (link.url.startsWith("http://")) return link.url
+        val answers = withContext(Dispatchers.IO) {
+            link.httpUrls.map { url ->
+                async { url.takeIf { runCatching { probe.newCall(Request.Builder().url(url).head().build()).execute().use { it.isSuccessful } }.getOrDefault(false) } }
+            }.awaitAll()
+        }
+        answers.firstOrNull { it != null }?.let { return it }
+        val extension = when (link.mime) { "video/x-matroska" -> "mkv"; "video/mp2t" -> "ts"; "video/x-msvideo" -> "avi"; "video/webm" -> "webm"; "video/quicktime" -> "mov"; else -> "mp4" }
+        return appContext?.let { DlnaRelay.start(it, link.url, screen, extension) }
+    }
+
+    private fun requestLink(baseUrl: String, payload: CastPayload, via: String): Any? {
         val body = JSONObject().put("title", payload.title).put("mediaType", payload.mediaType).put("tmdbId", payload.tmdbId)
-            .put("via", if (compat) "dlna-compat" else "dlna")
+            .put("via", via)
         if (payload.season != null && payload.episode != null) body.put("season", payload.season).put("episode", payload.episode)
         payload.resumeSeconds?.let { body.put("resumeSeconds", it) }
         val res = runCatching {
@@ -215,7 +242,8 @@ object LocalDlna {
         val subtitle = res.optString("subtitle").takeIf { it.isNotBlank() && it != "null" }
         return Link(
             url = res.getString("url"),
-            httpUrl = res.optString("httpUrl").takeIf { it.startsWith("http://") },
+            httpUrls = (res.optJSONArray("lanUrls")?.let { a -> List(a.length()) { a.optString(it) } }.orEmpty() + res.optString("httpUrl"))
+                .filter { it.startsWith("http://") },
             mime = res.optString("contentType").takeIf { it.startsWith("video/") } ?: "video/mp4",
             label = if (subtitle != null) "$title — $subtitle" else title,
             poster = res.optString("posterUrl").takeIf { it.startsWith("https://") },
@@ -223,7 +251,7 @@ object LocalDlna {
             durationSec = res.optDouble("durationSec", 0.0),
             sizeBytes = res.optLong("sizeBytes", 0L).takeIf { it > 0 },
             progressId = res.optString("progressSessionId").takeIf { it.isNotBlank() && it != "null" },
-            stream = res.optBoolean("stream", compat),
+            stream = res.optBoolean("stream", via != "dlna"),
         )
     }
 
@@ -240,7 +268,7 @@ object LocalDlna {
         // Un lecteur occupé refuse parfois une nouvelle URL : on l'arrête d'abord, sans tenir compte d'un refus.
         soap(screen, "Stop", "")
         val meta = didl(target, link.label, mime, link.poster, link.stream, link.durationSec, if (link.stream) null else link.sizeBytes)
-        soap(screen, "SetAVTransportURI", "<CurrentURI>${esc(target)}</CurrentURI><CurrentURIMetaData>${esc(meta)}</CurrentURIMetaData>") ?: return false
+        soap(screen, "SetAVTransportURI", "<CurrentURI>${esc(target)}</CurrentURI><CurrentURIMetaData>${esc(meta)}</CurrentURIMetaData>", slowTv) ?: return false
         // Certains téléviseurs démarrent seuls et répondent une erreur à Play (701) : sans importance.
         soap(screen, "Play", "<Speed>1</Speed>")
         val begin = System.currentTimeMillis()
@@ -268,11 +296,12 @@ object LocalDlna {
                 else -> {
                     playingReadings = 0
                     lastRel = null
-                    // Toujours à l'arrêt : on relance Play deux fois (2,5 s puis 5 s), puis refus après 14 s.
+                    // Toujours à l'arrêt : on relance Play deux fois (2,5 s puis 5 s), puis refus après 14 s
+                    // (22 s sur LG : son lecteur de médias met du temps à s'ouvrir).
                     if ((replays == 0 && elapsed > 2_500) || (replays == 1 && elapsed > 5_000)) {
                         replays++
                         soap(screen, "Play", "<Speed>1</Speed>")
-                    } else if (elapsed > 14_000) return false
+                    } else if (elapsed > if (screen.lg) 22_000 else 14_000) return false
                 }
             }
         }
@@ -295,14 +324,15 @@ object LocalDlna {
      */
     suspend fun castTo(baseUrl: String, screen: DlnaScreen, payload: CastPayload, onStage: (String) -> Unit = {}): Result = withContext(Dispatchers.IO) {
         onStage("Préparation…")
-        val first = requestLink(baseUrl, payload, compat = false)
+        val first = requestLink(baseUrl, payload, "dlna")
         if (first == "local") return@withContext Result.LOCAL_FILE_REQUIRED
         if (first !is Link) return@withContext Result.FAILED
         // Une seule lecture à la fois : l'écran précédent (DLNA ou Google Cast) s'arrête.
         stopActive()
         LocalCast.stopActive()
         var link: Link = first
-        var url = link.url
+        // LG webOS refuse le HTTPS : HTTP tout de suite. Les autres gardent le lien public, le HTTP en dernier recours.
+        var url = (if (screen.lg) plainUrl(screen, link) else null) ?: link.url
         var ok = false
         var open: String? = link.progressId
         try {
@@ -311,13 +341,13 @@ object LocalDlna {
             if (!ok && !link.stream) {
                 onStage("Format refusé, conversion en cours…")
                 closeProgress(baseUrl, open); open = null
-                val second = requestLink(baseUrl, payload, compat = true)
+                val second = requestLink(baseUrl, payload, if (screen.lg) "dlna-compat-ts" else "dlna-compat")
                 if (second is Link) {
-                    link = second; url = link.url; open = link.progressId
+                    link = second; url = (if (screen.lg) plainUrl(screen, link) else null) ?: link.url; open = link.progressId
                     ok = loadAndConfirm(screen, link, url, link.startSec, 35_000L, onStage)
                 }
             }
-            val http = link.httpUrl
+            val http = if (!ok && url.startsWith("https://")) plainUrl(screen, link) else null
             if (!ok && http != null) {
                 onStage("Nouvel essai sans chiffrement…")
                 url = http
@@ -328,6 +358,7 @@ object LocalDlna {
             if (!ok) withContext(NonCancellable) {
                 closeProgress(baseUrl, open)
                 soap(screen, "Stop", "")
+                DlnaRelay.stop()
             }
         }
         if (!ok) return@withContext Result.REFUSED
@@ -428,6 +459,7 @@ object LocalDlna {
     private fun finish(completed: Boolean) {
         val c = current ?: return
         current = null
+        DlnaRelay.stop()
         c.poll?.cancel()
         _device.value = null
         val id = c.link.progressId ?: return
@@ -450,10 +482,10 @@ object LocalDlna {
     // ── UPnP AVTransport ─────────────────────────────────────────────────
 
     /** Réponse SOAP, ou null si le téléviseur refuse ou ne répond pas. */
-    private fun soap(s: DlnaScreen, action: String, args: String): String? = runCatching {
+    private fun soap(s: DlnaScreen, action: String, args: String, client: OkHttpClient = tv): String? = runCatching {
         val envelope = "<?xml version=\"1.0\" encoding=\"utf-8\"?><s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\">" +
             "<s:Body><u:$action xmlns:u=\"${s.serviceType}\"><InstanceID>0</InstanceID>$args</u:$action></s:Body></s:Envelope>"
-        tv.newCall(
+        client.newCall(
             Request.Builder().url(s.controlUrl)
                 .header("SOAPAction", "\"${s.serviceType}#$action\"")
                 .post(envelope.toRequestBody(xml))
@@ -488,8 +520,10 @@ object LocalDlna {
         // UPnP 1.0 : URLBase, si présente, sert de base aux URL relatives.
         val base = tag(xml, "URLBase")?.takeIf { it.startsWith("http") } ?: location
         val url = runCatching { URL(URL(base), control).toString() }.getOrNull() ?: return null
-        val samsung = (tag(xml, "manufacturer") ?: "").contains("samsung", ignoreCase = true)
-        return DlnaScreen(udn, name, url, type, samsung)
+        val maker = tag(xml, "manufacturer") ?: ""
+        // « LG Electronics », « LG Electronics. », « LGE »…
+        val lg = Regex("""(?i)^\s*LG(E|\b)""").containsMatchIn(maker) || name.contains("webOS", ignoreCase = true)
+        return DlnaScreen(udn, name, url, type, maker.contains("samsung", ignoreCase = true), lg)
     }
 
     private fun tag(xml: String, name: String): String? =

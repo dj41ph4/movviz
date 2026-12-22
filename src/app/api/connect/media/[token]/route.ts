@@ -45,7 +45,8 @@ async function serve(req: NextRequest, context: Ctx, head: boolean) {
   if (media.mode === "direct") {
     const bounds = rangeBounds(req.headers.get("range"), stat.size);
     if (!bounds) return new NextResponse(null, { status: 416, headers: { "content-range": `bytes */${stat.size}` } });
-    const partial = bounds.start !== 0 || bounds.end !== stat.size - 1;
+    // Toute plage demandée reçoit un 206, même « bytes=0- » : des téléviseurs en déduisent que l'on peut naviguer.
+    const partial = !!req.headers.get("range");
     // Les téléviseurs Samsung attendent « video/x-mkv » et refusent « video/x-matroska ».
     const samsung = /samsung|sec_hhp|tizen/i.test(req.headers.get("user-agent") ?? "");
     const type = contentTypeFor(media.path);
@@ -67,7 +68,7 @@ async function serve(req: NextRequest, context: Ctx, head: boolean) {
 
   // Flux continu (aucune plage d'octets) : un téléviseur DLNA en repli doit le savoir (OP=00).
   const headers = {
-    "content-type": "video/mp4", "cache-control": "no-store", "accept-ranges": "none", ...CORS,
+    "content-type": media.container === "ts" ? "video/mp2t" : "video/mp4", "cache-control": "no-store", "accept-ranges": "none", ...CORS,
     "transferMode.dlna.org": "Streaming", "contentFeatures.dlna.org": "DLNA.ORG_OP=00;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=01700000000000000000000000000000",
   };
   if (head) return new NextResponse(null, { status: 200, headers });

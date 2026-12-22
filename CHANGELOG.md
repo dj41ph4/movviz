@@ -1,3 +1,12 @@
+## v1.29.60 — 22 décembre 2026
+
+### Lire sur…
+
+- Android : l'envoi vers un téléviseur LG (webOS) en DLNA passe maintenant en HTTP, car ces téléviseurs refusent l'adresse HTTPS du serveur. Chez soi, le téléviseur lit directement sur l'adresse locale du serveur ; ailleurs, le téléphone lui transmet la vidéo, même écran verrouillé, tant qu'il reste sur le même Wi-Fi.
+- LG : si le téléviseur refuse le fichier d'origine, la vidéo convertie lui est envoyée en MPEG-TS. Les autres téléviseurs DLNA essaient aussi le HTTP en dernier recours.
+- Android : un téléviseur DLNA trouvé à la fois par le serveur et par le téléphone n'affiche « Lecture envoyée » que lorsque la vidéo a vraiment démarré.
+- Un téléphone ou un navigateur éloigné ne peut plus lancer une vidéo sur un écran situé ailleurs : les téléviseurs avec l'app Movviz restés à la maison ne sont plus proposés, et le serveur refuse l'ordre. Une lecture déjà en cours reste pilotable.
+
 ## v1.29.59 — 16 décembre 2026
 
 ### Lecture

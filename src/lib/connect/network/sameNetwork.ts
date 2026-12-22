@@ -62,6 +62,31 @@ export function isSameNetwork(rawClient: string | null, server: ServerAddresses)
   return server.v6Prefixes.includes(prefix);
 }
 
+/** Chez soi à coup sûr (et non « dans le doute »). */
+function surelyHome(ip: string, server: ServerAddresses): boolean {
+  if (ip.includes(".")) return isPrivateV4(ip) || (!!server.publicV4 && ip === server.publicV4);
+  const prefix = v6Prefix64(ip);
+  return isPrivateV6(ip) || (!!prefix && server.v6Prefixes.includes(prefix));
+}
+
+/**
+ * Deux appareils sont-ils au même endroit ? Un téléphone en déplacement ne doit
+ * pas lancer un film sur la TV restée à la maison. false = ailleurs à coup sûr ;
+ * dans le doute (adresse inconnue, IPv4 contre IPv6), true.
+ */
+export function isSamePlace(rawA: string | null, rawB: string | null, server: ServerAddresses): boolean {
+  if (!rawA || !rawB) return true;
+  const a = strip(rawA), b = strip(rawB);
+  const homeA = surelyHome(a, server), homeB = surelyHome(b, server);
+  if (homeA && homeB) return true;
+  if (homeA) return isSameNetwork(b, server);
+  if (homeB) return isSameNetwork(a, server);
+  if (a.includes(".") !== b.includes(".")) return true;
+  if (a.includes(".")) return a === b;
+  const pa = v6Prefix64(a), pb = v6Prefix64(b);
+  return !pa || !pb || pa === pb;
+}
+
 // ── Adresses du serveur (réseau « host ») ──────────────────────────────────
 
 const holder = globalThis as typeof globalThis & { __movvizPublicV4?: { value: string | null; at: number; pending: Promise<void> | null } };

@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   const raw = (body as { model?: unknown } | null)?.model;
   const model = typeof raw === "string" ? raw.replace(/[^\w .+-]/g, "").slice(0, 80) : null;
   const rawVia = (body as { via?: unknown } | null)?.via;
-  const via = rawVia === "dlna" || rawVia === "dlna-compat" ? rawVia : "cast";
+  const via = rawVia === "dlna" || rawVia === "dlna-compat" || rawVia === "dlna-compat-ts" ? rawVia : "cast";
   // L'écran est à côté de l'appareil : hors du réseau du serveur, le film passe par l'envoi de la box.
   const remote = !(await isRequestOnServerNetwork(req).catch(() => true));
   const result = await createCastLink(user.id, command, publicBase(req), model, via, remote);

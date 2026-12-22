@@ -1,5 +1,6 @@
 import { resolveConnectPlay } from "@/lib/connect/resolve";
 import { castProfileFor, contentTypeFor, createCastMedia } from "@/lib/connect/castMedia";
+import { lanHttpBases } from "@/lib/connect/network/lanAddress";
 import { castToneMapAllowed } from "@/lib/connect/castPolicy";
 import { resolveEpisodePlayback, resolveMoviePlayback } from "@/lib/playback/sourceResolver";
 import { getOrProbeMediaDescriptor } from "@/lib/playback/engine/mediaProbeCache";
@@ -29,6 +30,8 @@ export interface CastLink {
   sizeBytes: number | null;
   /** Même lien en HTTP (MOVVIZ_PUBLIC_HTTP_URL) : dernier recours des téléviseurs DLNA qui refusent le HTTPS. */
   httpUrl: string | null;
+  /** Même lien en HTTP sur le réseau local (DLNA, chez soi) : l'appareil garde celui qui répond. */
+  lanUrls: string[];
 }
 
 /** Au-delà, un fichier tel quel ne passe pas par l'envoi d'une box ordinaire : flux léger d'emblée. */
@@ -58,7 +61,8 @@ export async function createCastLink(
    */
   // « dlna-compat » : repli si le téléviseur refuse le fichier (vieux modèle, 4K/HDR) :
   // flux H.264 1080p + AAC (profil sûr), non navigable, un saut recharge à « ?t= ».
-  via: "cast" | "dlna" | "dlna-compat" = "cast",
+  // « dlna-compat-ts » : même repli en MPEG-TS, que les LG webOS lisent mieux qu'un MP4 fragmenté.
+  via: "cast" | "dlna" | "dlna-compat" | "dlna-compat-ts" = "cast",
   /** L'appareil (donc l'écran à côté de lui) n'est pas sur le réseau du serveur. */
   remote = false,
 ): Promise<{ ok: true; link: CastLink } | { ok: false; error: string }> {
@@ -88,9 +92,10 @@ export async function createCastLink(
   const video = direct ? null : heavy
     ? { ...(profile.video ?? { width: Math.min(1920, width || 1920), toneMap: false, preset: width > 1920 ? "ultrafast" as const : "veryfast" as const, ...(width > 1920 ? { fastDecode: true } : {}) }), maxRateMbps: 12 }
     : profile.video;
+  const container = via === "dlna-compat-ts" ? "ts" as const : "mp4" as const;
   const token = createCastMedia({
     userId, path, mode: direct ? "direct" : "remux", title: subtitle ? `${t.title} — ${subtitle}` : t.title,
-    transcodeAudio: !direct && (profile.transcodeAudio || heavy), video, durationSec: durationSec || null,
+    transcodeAudio: !direct && (profile.transcodeAudio || heavy), video, container, durationSec: durationSec || null,
   });
   let progressSessionId: string | null = null;
   try {
@@ -103,7 +108,7 @@ export async function createCastLink(
     ok: true,
     link: {
       url: `${publicBase.replace(/\/$/, "")}/api/connect/media/${token}`,
-      contentType: direct ? contentTypeFor(path) : "video/mp4",
+      contentType: direct ? contentTypeFor(path) : container === "ts" ? "video/mp2t" : "video/mp4",
       title: t.title,
       subtitle,
       posterUrl: posterUrl(t.posterPath),
@@ -113,6 +118,7 @@ export async function createCastLink(
       stream: !direct,
       sizeBytes: direct && descriptor?.size ? descriptor.size : null,
       httpUrl: via !== "cast" && httpBase() ? `${httpBase()}/api/connect/media/${token}` : null,
+      lanUrls: via !== "cast" && !remote ? lanHttpBases().map((base) => `${base}/api/connect/media/${token}`) : [],
     },
   };
 }

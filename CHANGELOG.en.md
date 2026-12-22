@@ -1,3 +1,12 @@
+## v1.29.60 — December 22, 2026
+
+### Play on…
+
+- Android: sending to an LG (webOS) TV over DLNA now uses HTTP, because these TVs refuse the server's HTTPS address. At home, the TV reads directly from the server's local address; elsewhere, the phone passes the video on to it, even with the screen locked, as long as it stays on the same Wi-Fi.
+- LG: if the TV refuses the original file, the converted video is sent as MPEG-TS. Other DLNA TVs also try HTTP as a last resort.
+- Android: a DLNA TV found by both the server and the phone only shows “Playback sent” once the video has really started.
+- A phone or browser that is away can no longer start a video on a screen located elsewhere: TVs running the Movviz app back home are no longer offered, and the server refuses the command. Playback already in progress can still be controlled.
+
 ## v1.29.59 — December 16, 2026
 
 ### Playback

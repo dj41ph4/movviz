@@ -9,6 +9,8 @@ interface Entry {
   receiver: boolean;
   lastSeen: number;
   state: ReceiverState | null;
+  /** Adresse vue à la dernière déclaration (jamais envoyée aux autres appareils). */
+  ip: string | null;
 }
 
 const KEY = "__movvizConnectRegistry";
@@ -77,7 +79,7 @@ export function attachStream(userId: string, id: string): () => void {
   };
 }
 
-export function registerDevice(userId: string, reg: { id: string; name: string; kind: DeviceKind; receiver: boolean }): void {
+export function registerDevice(userId: string, reg: { id: string; name: string; kind: DeviceKind; receiver: boolean }, ip: string | null = null): void {
   const now = Date.now();
   sweep(now);
   const known = devices.get(reg.id);
@@ -85,7 +87,7 @@ export function registerDevice(userId: string, reg: { id: string; name: string; 
   const mine = known && known.userId === userId ? known : null;
   const wasOnline = !!mine && isOnline(mine, now);
   const changed = !mine || mine.name !== reg.name || mine.receiver !== reg.receiver || !wasOnline;
-  devices.set(reg.id, { ...reg, userId, lastSeen: now, state: mine ? mine.state : null });
+  devices.set(reg.id, { ...reg, userId, lastSeen: now, state: mine ? mine.state : null, ip });
   if (changed) eventBus.emit({ type: "connect_roster", userId });
 }
 
@@ -114,6 +116,12 @@ export function listDevices(userId: string): ConnectDevice[] {
       state: d.state,
     }))
     .sort((a, b) => Number(b.receiver) - Number(a.receiver) || a.name.localeCompare(b.name));
+}
+
+/** Adresse d'où l'appareil s'est déclaré, ou null. */
+export function deviceIp(userId: string, id: string): string | null {
+  const d = devices.get(id);
+  return d && d.userId === userId ? d.ip : null;
 }
 
 export function getDevice(userId: string, id: string): ConnectDevice | null {

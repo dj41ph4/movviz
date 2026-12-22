@@ -1,3 +1,12 @@
+## v1.29.60 — 22 dicembre 2026
+
+### Riproduci su…
+
+- Android: l'invio a un televisore LG (webOS) in DLNA passa ora in HTTP, perché questi televisori rifiutano l'indirizzo HTTPS del server. A casa, il televisore legge direttamente dall'indirizzo locale del server; altrove, è il telefono a trasmettergli il video, anche con lo schermo bloccato, finché resta sullo stesso Wi-Fi.
+- LG: se il televisore rifiuta il file originale, il video convertito gli viene inviato in MPEG-TS. Anche gli altri televisori DLNA provano l'HTTP come ultima risorsa.
+- Android: un televisore DLNA trovato sia dal server sia dal telefono conferma l'invio solo quando il video è davvero partito.
+- Un telefono o un browser lontano non può più avviare un video su uno schermo che si trova altrove: i televisori con l'app Movviz rimasti a casa non sono più proposti e il server rifiuta il comando. Una riproduzione già in corso resta controllabile.
+
 ## v1.29.59 — 16 dicembre 2026
 
 ### Riproduzione
