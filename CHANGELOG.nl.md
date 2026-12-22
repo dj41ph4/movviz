@@ -1,3 +1,11 @@
+## v1.29.61 — 22 december 2026
+
+### Startpagina
+
+- Android TV en Android: „Hors ligne · contenu enregistré” (offline, opgeslagen inhoud) verschijnt niet meer door één mislukte of trage aanvraag. De app controleert eerst drie keer na elkaar of de server antwoordt, en nooit op de achtergrond.
+- Android TV en Android: de melding verdwijnt zodra de server antwoordt, en een startpagina met opgeslagen inhoud laadt zichzelf opnieuw.
+- Android TV en Android: de melding staat onderaan in het midden, in plaats van over de grote afbeelding van de startpagina.
+
 ## v1.29.60 — 22 december 2026
 
 ### Afspelen op…

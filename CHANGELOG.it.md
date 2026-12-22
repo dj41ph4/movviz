@@ -1,3 +1,11 @@
+## v1.29.61 — 22 dicembre 2026
+
+### Home
+
+- Android TV e Android: « Hors ligne · contenu enregistré » (offline, contenuti salvati) non appare più per una sola richiesta fallita o troppo lenta. L'app verifica prima se il server risponde, tre volte di seguito, e mai in background.
+- Android TV e Android: il messaggio scompare appena il server risponde e la home rimasta sui contenuti salvati si ricarica da sola.
+- Android TV e Android: il messaggio appare in basso al centro, invece di coprire la grande immagine della home.
+
 ## v1.29.60 — 22 dicembre 2026
 
 ### Riproduci su…

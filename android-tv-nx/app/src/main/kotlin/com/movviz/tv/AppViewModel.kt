@@ -72,7 +72,6 @@ data class HomeUiState(
     val snapshot: HomeSnapshot? = null,
     val hasUsableContent: Boolean = false,
     val refreshing: Boolean = false,
-    val offline: Boolean = false,
     val bootProgress: Int = 0,
     val bootMessage: String = "Préparation de ton cinéma…",
 )
@@ -116,6 +115,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var pendingHomeP1: PendingHomeP1? = null
     private var homeFirstFrameDrawn = false
     private var homeLibraryLoaded = false
+    /** Rechargements de l'accueil tentés d'affilée après une requête ratée. */
+    private var homeRetries = 0
+    /** Une requête a échoué : à vérifier avant de parler de panne (voir [watchConnection]). */
+    private val _connectionDoubt = MutableStateFlow(false)
+    val connectionDoubt: StateFlow<Boolean> = _connectionDoubt.asStateFlow()
+    /** Serveur injoignable, confirmé par trois vérifications de suite. */
+    private val _offline = MutableStateFlow(false)
+    val offline: StateFlow<Boolean> = _offline.asStateFlow()
     private val homeSnapshotWriteLock = Mutex()
     private var queuePollingJob: Job? = null
     /** La file a été démarrée pour cette session (profil actif). */
@@ -1203,6 +1210,9 @@ suspend fun login(username: String, password: String): ApiResult<MovvizUserDto> 
         // repeupler l'accueil du suivant après une bascule rapide.
         homeBootstrapJob?.cancel()
         homeBootstrapJob = null
+        homeRetries = 0
+        _connectionDoubt.value = false
+        _offline.value = false
         homeP1Job?.cancel()
         homeP1Job = null
         pendingHomeP1 = null
@@ -1303,7 +1313,7 @@ suspend fun login(username: String, password: String): ApiResult<MovvizUserDto> 
                 is ApiResult.Failure -> if (_activeProfile.value?.id == profile.id) {
                     // Une panne n'efface jamais le cache du profil : il reste
                     // consultable hors-ligne et sera réconcilié au retour.
-                    _homeUiState.value = _homeUiState.value.copy(offline = true)
+                    _connectionDoubt.value = true
                 }
             }
         }
@@ -1389,7 +1399,7 @@ suspend fun login(username: String, password: String): ApiResult<MovvizUserDto> 
             } else {
                 _homeUiState.value = HomeUiState(refreshing = true, bootProgress = 25, bootMessage = "Chargement de la bibliothèque…")
             }
-            _homeUiState.value = _homeUiState.value.copy(refreshing = true, offline = false, bootProgress = if (local == null) 45 else 100, bootMessage = if (local == null) "Connexion au serveur…" else "Accueil prêt")
+            _homeUiState.value = _homeUiState.value.copy(refreshing = true, bootProgress = if (local == null) 45 else 100, bootMessage = if (local == null) "Connexion au serveur…" else "Accueil prêt")
             val repo = repository ?: return@launch
             Log.d("TV-PERF", "SERVER_REFRESH_START ${SystemClock.elapsedRealtime() - started} ms")
             val emptySnapshot = HomeSnapshot(
@@ -1417,6 +1427,7 @@ suspend fun login(username: String, password: String): ApiResult<MovvizUserDto> 
                 return@launch
             }
             if (fast.serverAnswered) {
+                _offline.value = false
                 val base = currentHomeSnapshot() ?: emptySnapshot
                 val headData = (fast.head as? ApiResult.Success)?.data
                 if (headData != null) recentCursor = headData.recentEpisodesNextCursor
@@ -1456,6 +1467,7 @@ suspend fun login(username: String, password: String): ApiResult<MovvizUserDto> 
                     recentEpisodes = compact.recentEpisodes.orEmpty().mapNotNull { it?.toRecentEpisodeOrNull() }.sortedByDescending { it.addedAt },
                 )
                 homeLibraryLoaded = true
+                homeRetries = 0
                 publishHomeSnapshot(fresh)
                 _homeUiState.value = _homeUiState.value.copy(hasUsableContent = hasHomeContent(fresh), refreshing = true, bootProgress = 100, bootMessage = "Accueil prêt")
                 Log.d("TV-PERF", "HOME_FIRST_CONTENT ${SystemClock.elapsedRealtime() - started} ms")
@@ -1468,17 +1480,18 @@ suspend fun login(username: String, password: String): ApiResult<MovvizUserDto> 
                 // passé avant cette vague : P1 peut démarrer tout de suite.
                 if (homeFirstFrameDrawn) onHomeFirstFrameDrawn()
             } else if (local != null) {
-                // Serveur indisponible : il serait contre-productif de
-                // relancer les endpoints historiques. Le snapshot complet
+                // Requête ratée ou trop lente : il serait contre-productif de
+                // relancer les endpoints historiques. Ce n'est pas encore une
+                // panne : watchConnection() vérifie, puis recharge. Le snapshot complet
                 // vient déjà d'être rendu et reste navigable hors ligne.
                 val current = currentHomeSnapshot() ?: local
                 _homeUiState.value = HomeUiState(
                     snapshot = current,
                     hasUsableContent = hasHomeContent(current),
-                    offline = true,
                     bootProgress = 100,
-                    bootMessage = "Accueil disponible hors ligne",
+                    bootMessage = "Accueil prêt",
                 )
+                _connectionDoubt.value = true
                 Log.d("TV-PERF", "OFFLINE_CACHE_READY ${SystemClock.elapsedRealtime() - started} ms")
             } else {
                 // Compatibilité serveur ancien : aucun cache à préserver,
@@ -1492,6 +1505,40 @@ suspend fun login(username: String, password: String): ApiResult<MovvizUserDto> 
                 )
             }
         }
+    }
+
+    /**
+     * Après une requête ratée : vérifie si le serveur répond, tant que l'accueil
+     * est affiché (jamais en arrière-plan, où Android coupe le réseau). « Hors
+     * ligne » seulement après trois échecs de suite, et retiré dès la première
+     * réponse, avec un rechargement de l'accueil s'il était resté sur le cache.
+     */
+    suspend fun watchConnection() {
+        var misses = if (_offline.value) 3 else 0
+        while (!serverAnswers()) {
+            if (++misses >= 3) _offline.value = true
+            delay(if (misses < 3) 4_000L else 10_000L)
+        }
+        _offline.value = false
+        homeBootstrapJob?.join()
+        if (!homeLibraryLoaded && homeRetries < 3) {
+            // Le serveur répond mais l'accueil a échoué (redémarrage en cours…) : essais espacés.
+            delay(3_000L * (homeRetries + 1))
+            homeRetries++
+            _connectionDoubt.value = false
+            bootstrapHome()
+        } else {
+            _connectionDoubt.value = false
+        }
+    }
+
+    /** Toute réponse du serveur compte ; une erreur 5xx sans version est celle d'un proxy sans serveur derrière. */
+    private suspend fun serverAnswers(): Boolean = withContext(Dispatchers.IO) {
+        val url = _serverUrl.value ?: return@withContext true
+        runCatching {
+            val request = okhttp3.Request.Builder().url("${url.trim().trimEnd('/')}/api/healthz").build()
+            ApiClient.httpClient().newCall(request).execute().use { it.code < 500 || it.body?.string().orEmpty().contains("\"version\"") }
+        }.getOrDefault(false)
     }
 
     /** Hero complet (recommandations et bandes-annonces), publié dès qu'il arrive. */

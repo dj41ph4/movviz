@@ -1,3 +1,11 @@
+## v1.29.61 — 22 décembre 2026
+
+### Accueil
+
+- Android TV et Android : « Hors ligne · contenu enregistré » ne s'affiche plus pour une seule requête ratée ou trop lente. L'app vérifie d'abord si le serveur répond, trois fois de suite, et jamais en arrière-plan.
+- Android TV et Android : le message disparaît dès que le serveur répond, et l'accueil resté sur le contenu enregistré se recharge tout seul.
+- Android TV et Android : le message s'affiche en bas au centre, au lieu de recouvrir la grande affiche de l'accueil.
+
 ## v1.29.60 — 22 décembre 2026
 
 ### Lire sur…

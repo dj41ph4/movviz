@@ -116,6 +116,7 @@ import com.movviz.nx.mobile.ui.theme.tvPointerClick
 import com.movviz.nx.mobile.ui.theme.tvPointerClickWithLongPress
 import com.movviz.nx.mobile.ui.theme.hapticClickable
 import com.movviz.nx.mobile.ui.theme.withTvPrefetchDisabled
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -259,6 +260,14 @@ fun HomeScreen(
     val streamedDashboardLayout by viewModel.dashboardLayout.collectAsState()
     val heroLogos by viewModel.heroLogos.collectAsState()
     val homeUiState by viewModel.homeUiState.collectAsState()
+    val offline by viewModel.offline.collectAsState()
+    val connectionDoubt by viewModel.connectionDoubt.collectAsState()
+    val homeLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(connectionDoubt, homeLifecycle) {
+        if (connectionDoubt) homeLifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            if (viewModel.connectionDoubt.value) viewModel.watchConnection()
+        }
+    }
     // Rail "Plateformes" en tête de l'accueil portrait (esquisse mobile
     // section 8) — même source que le rail homonyme de Découverte
     // (DiscoverScreen.kt), déclenchée ici aussi si pas déjà chargée.
@@ -935,10 +944,12 @@ fun HomeScreen(
             }
         }
         // Signal passif : le cache reste pleinement navigable, sans modal ni
-        // focus supplémentaire qui perturberait la télécommande.
-        if (homeUiState.offline && (showHero || visibleSections.isNotEmpty())) {
+        // focus supplémentaire qui perturberait la télécommande. En bas, au
+        // centre (au-dessus du dock en portrait) : jamais par-dessus le hero ni ses boutons.
+        if (offline && (showHero || visibleSections.isNotEmpty())) {
             Box(
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 132.dp, end = 48.dp)
+                modifier = Modifier.align(Alignment.BottomCenter)
+                    .navigationBarsPadding().padding(bottom = if (compactPortrait) 92.dp else 16.dp)
                     .clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = .72f)),
             ) {
                 Text(

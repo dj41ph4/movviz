@@ -136,6 +136,7 @@ import com.movviz.tv.ui.theme.movvizImageZoom
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -337,6 +338,14 @@ fun HomeScreen(
     val streamedDashboardLayout by viewModel.dashboardLayout.collectAsState()
     val heroLogos by viewModel.heroLogos.collectAsState()
     val homeUiState by viewModel.homeUiState.collectAsState()
+    val offline by viewModel.offline.collectAsState()
+    val connectionDoubt by viewModel.connectionDoubt.collectAsState()
+    val homeLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(connectionDoubt, homeLifecycle) {
+        if (connectionDoubt) homeLifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            if (viewModel.connectionDoubt.value) viewModel.watchConnection()
+        }
+    }
     // Tuiles "Plateformes" de l'accueil — même liste curated que Discover
     // (GET /api/metadata/logos?kind=watchProvider), chargée via
     // loadDiscoverLogos() ci-dessous. Vide tant que le serveur n'a pas
@@ -1139,10 +1148,11 @@ fun HomeScreen(
             )
         }
         // Signal passif : le cache reste pleinement navigable, sans modal ni
-        // focus supplémentaire qui perturberait la télécommande.
-        if (homeUiState.offline && (showHero || visibleSections.isNotEmpty())) {
+        // focus supplémentaire qui perturberait la télécommande. En bas, au
+        // centre : jamais par-dessus le hero ni ses boutons.
+        if (offline && (showHero || visibleSections.isNotEmpty())) {
             Box(
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 99.dp, end = 36.dp)
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 27.dp)
                     .clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = .72f)),
             ) {
                 Text(
