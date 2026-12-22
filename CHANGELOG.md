@@ -1,3 +1,12 @@
+## v1.29.62 — 22 décembre 2026
+
+### Lire sur…
+
+- Android : un film envoyé sur un téléviseur DLNA (LG, Samsung…) reprend là où tu en étais, au lieu de repartir du début. L'app vérifie que le téléviseur est arrivé au bon endroit et insiste s'il charge encore.
+- Android : si le téléviseur ignore le saut, le serveur lui envoie une vidéo qui commence directement à la bonne position. Cette vidéo de secours n'a pas de sous-titres et utilise la première piste audio.
+- Android : avancer et reculer depuis le téléphone profite de la même vérification.
+- Navigateur : la reprise sur un téléviseur DLNA est redemandée tant que le téléviseur ne l'a pas suivie, cinq fois au plus.
+
 ## v1.29.61 — 22 décembre 2026
 
 ### Accueil

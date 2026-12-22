@@ -1,3 +1,12 @@
+## v1.29.62 — 22. Dezember 2026
+
+### Abspielen auf…
+
+- Android: Ein an einen DLNA-Fernseher (LG, Samsung…) gesendeter Film wird an deiner letzten Position fortgesetzt, statt von vorn zu beginnen. Die App prüft, ob der Fernseher die richtige Stelle erreicht hat, und versucht es erneut, wenn er noch lädt.
+- Android: Ignoriert der Fernseher den Sprung, sendet der Server ein Video, das direkt an der richtigen Stelle beginnt. Dieses Ersatzvideo hat keine Untertitel und nutzt die erste Tonspur.
+- Android: Vor- und Zurückspringen vom Telefon aus nutzt dieselbe Prüfung.
+- Browser: Das Fortsetzen auf einem DLNA-Fernseher wird höchstens fünfmal angefordert, bis der Fernseher folgt.
+
 ## v1.29.61 — 22. Dezember 2026
 
 ### Startseite

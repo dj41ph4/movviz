@@ -1,3 +1,12 @@
+## v1.29.62 — December 22, 2026
+
+### Play on…
+
+- Android: a movie sent to a DLNA TV (LG, Samsung…) resumes where you left off instead of starting over. The app checks that the TV reached the right position and tries again if it is still loading.
+- Android: if the TV ignores the jump, the server sends it a video that starts directly at the right position. This fallback video has no subtitles and uses the first audio track.
+- Android: skipping forward and back from the phone uses the same check.
+- Browser: resuming on a DLNA TV is requested again until the TV follows it, five times at most.
+
 ## v1.29.61 — December 22, 2026
 
 ### Home

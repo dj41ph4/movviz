@@ -1,3 +1,12 @@
+## v1.29.62 — 22 december 2026
+
+### Afspelen op…
+
+- Android: een film die naar een DLNA-tv (LG, Samsung…) wordt gestuurd, gaat verder waar je gebleven was in plaats van opnieuw te beginnen. De app controleert of de tv op de juiste plek is en probeert het opnieuw als hij nog laadt.
+- Android: als de tv de sprong negeert, stuurt de server een video die direct op de juiste plek begint. Deze reservevideo heeft geen ondertitels en gebruikt het eerste audiospoor.
+- Android: vooruit- en terugspoelen vanaf de telefoon gebruikt dezelfde controle.
+- Browser: hervatten op een DLNA-tv wordt opnieuw gevraagd tot de tv volgt, hoogstens vijf keer.
+
 ## v1.29.61 — 22 december 2026
 
 ### Startpagina

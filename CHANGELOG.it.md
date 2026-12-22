@@ -1,3 +1,12 @@
+## v1.29.62 — 22 dicembre 2026
+
+### Riproduci su…
+
+- Android: un film inviato a un televisore DLNA (LG, Samsung…) riprende da dove eri rimasto, invece di ricominciare da capo. L'app verifica che il televisore sia arrivato al punto giusto e riprova se sta ancora caricando.
+- Android: se il televisore ignora il salto, il server gli invia un video che inizia direttamente nel punto giusto. Questo video di riserva non ha sottotitoli e usa la prima traccia audio.
+- Android: andare avanti e indietro dal telefono usa la stessa verifica.
+- Browser: la ripresa su un televisore DLNA viene richiesta di nuovo finché il televisore non la esegue, al massimo cinque volte.
+
 ## v1.29.61 — 22 dicembre 2026
 
 ### Home

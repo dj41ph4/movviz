@@ -34,6 +34,9 @@ export interface CastLink {
   lanUrls: string[];
 }
 
+export const CAST_LINK_VIAS = ["cast", "dlna", "dlna-compat", "dlna-compat-ts", "dlna-resume-ts"] as const;
+export type CastLinkVia = (typeof CAST_LINK_VIAS)[number];
+
 /** Au-delà, un fichier tel quel ne passe pas par l'envoi d'une box ordinaire : flux léger d'emblée. */
 const REMOTE_DIRECT_MAX_BPS = 25_000_000;
 
@@ -62,7 +65,9 @@ export async function createCastLink(
   // « dlna-compat » : repli si le téléviseur refuse le fichier (vieux modèle, 4K/HDR) :
   // flux H.264 1080p + AAC (profil sûr), non navigable, un saut recharge à « ?t= ».
   // « dlna-compat-ts » : même repli en MPEG-TS, que les LG webOS lisent mieux qu'un MP4 fragmenté.
-  via: "cast" | "dlna" | "dlna-compat" | "dlna-compat-ts" = "cast",
+  // « dlna-resume-ts » : le téléviseur lit le fichier mais ignore les sauts ; même image
+  // (copie) dans un flux qui commence à « ?t= ».
+  via: CastLinkVia = "cast",
   /** L'appareil (donc l'écran à côté de lui) n'est pas sur le réseau du serveur. */
   remote = false,
 ): Promise<{ ok: true; link: CastLink } | { ok: false; error: string }> {
@@ -91,11 +96,14 @@ export async function createCastLink(
   const width = descriptor?.video.width ?? 0;
   const video = direct ? null : heavy
     ? { ...(profile.video ?? { width: Math.min(1920, width || 1920), toneMap: false, preset: width > 1920 ? "ultrafast" as const : "veryfast" as const, ...(width > 1920 ? { fastDecode: true } : {}) }), maxRateMbps: 12 }
+    : via === "dlna-resume-ts" && ["h264", "hevc"].includes((descriptor?.video.codec ?? "").toLowerCase()) ? null
     : profile.video;
-  const container = via === "dlna-compat-ts" ? "ts" as const : "mp4" as const;
+  const container = via === "dlna-compat-ts" || via === "dlna-resume-ts" ? "ts" as const : "mp4" as const;
   const token = createCastMedia({
     userId, path, mode: direct ? "direct" : "remux", title: subtitle ? `${t.title} — ${subtitle}` : t.title,
-    transcodeAudio: !direct && (profile.transcodeAudio || heavy), video, container, durationSec: durationSec || null,
+    transcodeAudio: !direct && (heavy || (via === "dlna-resume-ts"
+      ? !["aac", "mp3", "ac3", "eac3"].includes((descriptor?.audioTracks[0]?.codec ?? "").toLowerCase())
+      : profile.transcodeAudio)), video, container, durationSec: durationSec || null,
   });
   let progressSessionId: string | null = null;
   try {

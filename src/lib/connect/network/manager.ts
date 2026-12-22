@@ -170,6 +170,19 @@ async function castLoad(s: NetSession, startSec: number) {
   await cast.load(url, { title: s.title, posterUrl: null, contentType: "video/mp4", durationSec: s.durationSec ? Math.max(0, s.durationSec - startSec) : null });
 }
 
+/** Reprise vérifiée : un téléviseur qui charge encore ignore souvent le premier saut. */
+async function dlnaResume(s: NetSession, r: DlnaRenderer, start: number) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 2500 : 4000));
+    if (s.ended) return;
+    const st = await dlnaStatus(r).catch(() => null);
+    if (attempt > 0 && st && st.position >= start - 30) return;
+    // Encore à l'arrêt ou en chargement : on attend le relevé suivant.
+    if (attempt > 0 && st?.state === "idle") continue;
+    await dlnaSeek(r, start).catch(() => {});
+  }
+}
+
 export interface NetworkPlayResult { ok: true }
 
 /** « Lire » sur un écran réseau : fichier local, URL signée, chargement, suivi de l'état. */
@@ -228,7 +241,7 @@ export async function networkPlay(userId: string, deviceId: string, command: Ext
     } else {
       const r = target.info;
       await dlnaLoad(r, mediaUrl, label, contentTypeFor(path), null);
-      if (start > 0) setTimeout(() => { void dlnaSeek(r, start).catch(() => {}); }, 2500);
+      if (start > 0) void dlnaResume(s, r, start);
       s.poll = setInterval(() => {
         void dlnaStatus(r).then((st) => {
           if (st.state === "idle" && s.state.status !== "loading") { endSession(s, s.durationSec > 0 && s.state.position >= s.durationSec - 30); return; }

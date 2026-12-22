@@ -65,6 +65,9 @@ internal object WifiNet {
  * elle existe, sinon le téléphone relaie la vidéo (DlnaRelay).
  *
  * LG webOS : HTTP dès le premier essai, et repli en MPEG-TS.
+ *
+ * Reprise : le téléviseur lit d'abord le fichier puis reçoit l'ordre de sauter.
+ * S'il l'ignore, le serveur lui envoie un flux qui COMMENCE à cette position.
  */
 object LocalDlna {
     const val DEVICE_ID = "dlna_local"
@@ -111,7 +114,7 @@ object LocalDlna {
         val startSec: Double, val durationSec: Double, val sizeBytes: Long?, val progressId: String?, val stream: Boolean,
     )
 
-    private class Current(val baseUrl: String, val screen: DlnaScreen, val payload: CastPayload, val link: Link, val url: String) {
+    private class Current(val baseUrl: String, val screen: DlnaScreen, val payload: CastPayload, @Volatile var link: Link, @Volatile var url: String) {
         /** Flux continu : position = début du flux + RelTime. */
         var offset = 0.0
         /** Dernière position sûre (null tant que le téléviseur n'en a donné aucune). */
@@ -121,6 +124,8 @@ object LocalDlna {
         var lastBeat = 0L
         var poll: Job? = null
         @Volatile var reloading = false
+        /** Numéro du dernier saut demandé (appuis rapides sur ±10 s : seul le dernier compte). */
+        @Volatile var seeks = 0
     }
     @Volatile private var current: Current? = null
 
@@ -286,7 +291,6 @@ object LocalDlna {
                     playingReadings++
                     // Preuve : la position avance (ou, sans position fournie, trois relevés PLAYING de suite).
                     if ((rel != null && lastRel != null && rel > lastRel) || (rel == null && playingReadings >= 3)) {
-                        if (!link.stream && startSec > 5) seekVerified(screen, startSec)
                         return true
                     }
                     lastRel = rel
@@ -308,14 +312,53 @@ object LocalDlna {
         return false
     }
 
-    /** Aller à la position de reprise, vérifié (certains Samsung ignorent le premier Seek). */
-    private suspend fun seekVerified(screen: DlnaScreen, target: Double) {
-        repeat(3) {
-            soap(screen, "Seek", "<Unit>REL_TIME</Unit><Target>${hms(target)}</Target>")
-            delay(1_500L)
-            val pos = status(screen)?.second
-            if (pos == null || abs(pos - target) < 20) return
+    /**
+     * Aller à une position, vérifié : vrai seulement si le téléviseur y est à deux
+     * relevés de suite (certains annoncent la cible puis reviennent au début).
+     * Trois ordres de 5 s, car un téléviseur qui charge encore ignore le premier ;
+     * le deuxième en ABS_TIME, seule unité acceptée par certains modèles.
+     * [replaced] : un saut plus récent a pris la main, on n'insiste plus.
+     */
+    internal suspend fun seekVerified(screen: DlnaScreen, target: Double, replaced: () -> Boolean = { false }): Boolean {
+        var accepted = false
+        var positionKnown = false
+        for (unit in listOf("REL_TIME", "ABS_TIME", "REL_TIME")) {
+            if (soap(screen, "Seek", "<Unit>$unit</Unit><Target>${hms(target)}</Target>") != null) accepted = true
+            var good = 0
+            for (reading in 1..5) {
+                delay(1_000L)
+                if (replaced()) return true
+                val pos = status(screen)?.takeIf { it.first != "idle" }?.second
+                if (pos != null) positionKnown = true
+                good = if (pos != null && abs(pos - target) < 30) good + 1 else 0
+                if (good >= 2) return true
+            }
         }
+        // Téléviseur qui ne donne jamais sa position : on se fie à son accord.
+        return accepted && !positionKnown
+    }
+
+    /** Adresse à donner au téléviseur : LG webOS refuse le HTTPS, HTTP tout de suite. */
+    private suspend fun urlFor(screen: DlnaScreen, link: Link, plain: Boolean = screen.lg): String =
+        (if (plain) plainUrl(screen, link) else null) ?: link.url
+
+    /**
+     * Le téléviseur lit le fichier mais ignore les sauts : flux du serveur qui commence
+     * à [startSec] (image d'origine copiée, sinon version convertie). Null si aucun ne passe.
+     */
+    private suspend fun streamFrom(baseUrl: String, screen: DlnaScreen, payload: CastPayload, startSec: Double, plain: Boolean, stage: (String) -> Unit): Pair<Link, String>? {
+        for (via in listOf("dlna-resume-ts", if (screen.lg) "dlna-compat-ts" else "dlna-compat")) {
+            val link = requestLink(baseUrl, payload, via) as? Link ?: continue
+            var ok = false
+            try {
+                val url = urlFor(screen, link, plain)
+                ok = loadAndConfirm(screen, link, url, startSec, 35_000L, stage)
+                if (ok) return link to url
+            } finally {
+                if (!ok) closeProgress(baseUrl, link.progressId)
+            }
+        }
+        return null
     }
 
     /**
@@ -332,8 +375,9 @@ object LocalDlna {
         LocalCast.stopActive()
         var link: Link = first
         // LG webOS refuse le HTTPS : HTTP tout de suite. Les autres gardent le lien public, le HTTP en dernier recours.
-        var url = (if (screen.lg) plainUrl(screen, link) else null) ?: link.url
+        var url = urlFor(screen, link)
         var ok = false
+        var start = link.startSec
         var open: String? = link.progressId
         try {
             onStage("Connexion au téléviseur…")
@@ -343,7 +387,7 @@ object LocalDlna {
                 closeProgress(baseUrl, open); open = null
                 val second = requestLink(baseUrl, payload, if (screen.lg) "dlna-compat-ts" else "dlna-compat")
                 if (second is Link) {
-                    link = second; url = (if (screen.lg) plainUrl(screen, link) else null) ?: link.url; open = link.progressId
+                    link = second; url = urlFor(screen, link); open = link.progressId
                     ok = loadAndConfirm(screen, link, url, link.startSec, 35_000L, onStage)
                 }
             }
@@ -352,6 +396,23 @@ object LocalDlna {
                 onStage("Nouvel essai sans chiffrement…")
                 url = http
                 ok = loadAndConfirm(screen, link, url, link.startSec, 30_000L, onStage)
+            }
+            if (ok && !link.stream && start > 5) {
+                onStage("Reprise à ${hms(start)}…")
+                if (!seekVerified(screen, start)) {
+                    ok = false
+                    val resumed = streamFrom(baseUrl, screen, payload, start, plain = url.startsWith("http://"), onStage)
+                    if (resumed != null) {
+                        closeProgress(baseUrl, open)
+                        link = resumed.first; url = resumed.second; open = link.progressId
+                        ok = true
+                    } else {
+                        // Aucun flux ne passe : le fichier, qui marchait, plutôt que rien.
+                        url = urlFor(screen, link, plain = url.startsWith("http://"))
+                        ok = loadAndConfirm(screen, link, url, 0.0, 25_000L, onStage)
+                        start = 0.0
+                    }
+                }
             }
         } finally {
             // Abandon (refus ou panneau fermé) : la session d'avancement ne reste jamais ouverte.
@@ -363,8 +424,8 @@ object LocalDlna {
         }
         if (!ok) return@withContext Result.REFUSED
         val c = Current(baseUrl, screen, payload, link, url)
-        c.offset = if (link.stream) link.startSec else 0.0
-        c.position = link.startSec
+        c.offset = if (link.stream) start else 0.0
+        c.position = start
         c.status = "playing"
         current = c
         publish(c)
@@ -386,7 +447,7 @@ object LocalDlna {
                     if (++idle < 2) continue
                     // Fin seulement près de la vraie fin (même règle que Google Cast).
                     val pos = c.position
-                    finish(link.durationSec > 0 && pos != null && pos >= link.durationSec - 120)
+                    finish(c.link.durationSec > 0 && pos != null && pos >= c.link.durationSec - 120)
                     break
                 }
                 idle = 0
@@ -422,7 +483,28 @@ object LocalDlna {
                     }
                     ok
                 } else {
-                    soap(s, "Seek", "<Unit>REL_TIME</Unit><Target>${hms(target)}</Target>")?.also { c.position = target; publish(c) } != null
+                    c.reloading = true
+                    val before = c.position
+                    val wasPaused = c.status == "paused"
+                    val mine = ++c.seeks
+                    c.status = "buffering"; c.position = target; publish(c)
+                    var ok = false
+                    try {
+                        ok = seekVerified(s, target) { c.seeks != mine || current !== c }
+                        if (!ok) streamFrom(c.baseUrl, s, c.payload, target, c.url.startsWith("http://")) {}?.let { (link, url) ->
+                            closeProgress(c.baseUrl, c.link.progressId)
+                            c.link = link; c.url = url; c.offset = target
+                            ok = true
+                        }
+                    } finally {
+                        if (c.seeks == mine && current === c) {
+                            if (!ok) c.position = before
+                            c.status = if (wasPaused && !c.link.stream) "paused" else "playing"
+                            publish(c)
+                            c.reloading = false
+                        }
+                    }
+                    ok
                 }
             }
             "stop" -> { soap(s, "Stop", ""); finish(false); true }
