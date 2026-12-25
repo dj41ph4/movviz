@@ -1,3 +1,11 @@
+## v1.29.65 — 25 december 2026
+
+### Android mobiel
+
+- x265-video's in 10 bit tot 1080p spelen nu rechtstreeks af op tablets en telefoons waarvan de videochip dit formaat weigert, zoals de Galaxy Tab A8. Het toestel decodeert ze zelf in plaats van de server te laten transcoderen.
+- De videochip wordt altijd eerst geprobeerd. Kan het toestel het niet bijhouden, dan neemt de server het vanzelf over op dezelfde plek.
+- Op deze toestellen lopen x265-video's in 10 bit in 4K of HDR nog via de server.
+
 ## v1.29.64 — 22 december 2026
 
 ### Afspelen op…

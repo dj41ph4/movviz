@@ -1,3 +1,11 @@
+## v1.29.65 — December 25, 2026
+
+### Android mobile
+
+- 10-bit x265 videos up to 1080p now play directly on tablets and phones whose video chip rejects this format, such as the Galaxy Tab A8. The device decodes them itself instead of asking the server to transcode.
+- The video chip is always tried first. If the device cannot keep up, playback returns to the server on its own, at the same position.
+- On these devices, 10-bit x265 videos in 4K or HDR still go through the server.
+
 ## v1.29.64 — December 22, 2026
 
 ### Play on…

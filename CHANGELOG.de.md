@@ -1,3 +1,11 @@
+## v1.29.65 — 25. Dezember 2026
+
+### Android mobil
+
+- x265-Videos mit 10 Bit bis 1080p laufen jetzt direkt auf Tablets und Smartphones, deren Videochip dieses Format ablehnt, etwa dem Galaxy Tab A8. Das Gerät dekodiert sie selbst, statt den Server transkodieren zu lassen.
+- Der Videochip wird immer zuerst versucht. Kommt das Gerät nicht mit, übernimmt der Server von selbst an derselben Stelle.
+- Auf diesen Geräten laufen x265-Videos mit 10 Bit in 4K oder HDR weiterhin über den Server.
+
 ## v1.29.64 — 22. Dezember 2026
 
 ### Abspielen auf…

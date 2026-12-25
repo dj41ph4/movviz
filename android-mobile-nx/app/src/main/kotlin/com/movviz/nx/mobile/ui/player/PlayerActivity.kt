@@ -95,6 +95,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -538,8 +539,8 @@ private fun hasPlatformAudioDecoder(mimeType: String?): Boolean {
  *  PCM (son décodé par le boîtier), jamais le passthrough HDMI. Contexte non transmis
  *  au DefaultAudioSink exprès : avec un contexte, Media3 relit les capacités réelles
  *  de la sortie HDMI et remplacerait ce choix. */
-private fun pcmOnlyRenderersFactory(context: Context): DefaultRenderersFactory =
-    object : DefaultRenderersFactory(context) {
+private fun pcmOnlyRenderersFactory(context: Context, softwareVideo: SoftwareVideoState): DefaultRenderersFactory =
+    object : SoftwareVideoRenderersFactory(context, softwareVideo) {
         override fun buildAudioSink(
             context: Context,
             enableFloatOutput: Boolean,
@@ -750,6 +751,7 @@ private fun PlayerScreen(
     val pipeSourceFactory = remember(upstream) {
         ProgressiveMediaSource.Factory(upstream).setLoadErrorHandlingPolicy(PipeStreamLoadErrorPolicy)
     }
+    val softwareVideo = remember { SoftwareVideoState() }
     val exoPlayer = remember {
         val dataSourceFactory = CacheDataSource.Factory()
             .setCache((context.applicationContext as com.movviz.nx.mobile.MovvizNxMobileApplication).videoCache())
@@ -763,7 +765,10 @@ private fun PlayerScreen(
             .setBufferDurationsMs(30_000, 120_000, 2_500, 5_000)
             .setTargetBufferBytes(64 * 1024 * 1024)
             .build()
-(if (passthroughEnabled) ExoPlayer.Builder(context) else ExoPlayer.Builder(context, pcmOnlyRenderersFactory(context)))
+        ExoPlayer.Builder(
+            context,
+            if (passthroughEnabled) SoftwareVideoRenderersFactory(context, softwareVideo) else pcmOnlyRenderersFactory(context, softwareVideo),
+        )
             .setLoadControl(loadControl)
             .setMediaSourceFactory(mediaSourceFactory)
             .build()
@@ -1013,6 +1018,7 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         networkRetryCount = 0
         fallbackLevel = 0
         fallbackNotice = null
+        softwareVideo.forced = false
         val localEpisode = current.localKey != null && current.seasonNumber > 0 && current.episodeNumber > 0
         val localEpisodeData = if (localEpisode) {
             (repository.localEpisodeInfo(current.localKey!!, current.seasonNumber, current.episodeNumber) as? ApiResult.Success)?.data
@@ -1220,6 +1226,18 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                     }
                     return
                 }
+                // La puce vidéo a refusé un x265 qu'elle annonçait savoir lire : la même
+                // source est relue par le décodeur logiciel, avant tout transcodage.
+                val failedVideo = (error as? ExoPlaybackException)
+                    ?.takeIf { it.type == ExoPlaybackException.TYPE_RENDERER }?.rendererFormat
+                if (kind == PlayerErrorKind.UNSUPPORTED && !softwareVideo.forced && softwareVideo.available && softwareVideoAllowed(failedVideo)) {
+                    softwareVideo.forced = true
+                    val resumePos = timelinePos()
+                    val item = queue[currentIndex]
+                    Log.i(TAG, "Décodage x265 logiciel pour ${item.ratingKey} à ${resumePos}ms (puce vidéo en échec)")
+                    load(item, resumePos, level = fallbackLevel, autoplay = wasPlayWhenReady)
+                    return
+                }
                 // Format/codec non décodable nativement par ce boîtier : le
                 // serveur sait déjà transcoder (voir transcode/route.ts), donc
                 // avant d'afficher une erreur définitive on bascule au niveau
@@ -1232,7 +1250,8 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                 // Jamais de boucle : une seule tentative par niveau et par
                 // item, le transcodage peut échouer lui aussi.
                 if (kind == PlayerErrorKind.UNSUPPORTED && fallbackLevel < 2) {
-                    fallbackLevel += 1
+                    // Puce ET processeur en échec : le niveau 1 recopie la même vidéo, inutile.
+                    fallbackLevel = if (softwareVideo.forced) 2 else fallbackLevel + 1
                     val resumePos = timelinePos()
                     val item = queue[currentIndex]
                     Log.i(TAG, "Repli transcodage niveau $fallbackLevel pour ${item.ratingKey} à ${resumePos}ms (direct-play non décodable)")
@@ -1254,10 +1273,43 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         }
     }
 
+    // Décodage x265 par le processeur : surveillé, et rendu au serveur s'il ne suit pas.
+    val watchdog = remember { SoftwareVideoWatchdog() }
+    var softwareDecoding by remember { mutableStateOf(false) }
+    fun leaveSoftwareVideo() {
+        softwareDecoding = false
+        val item = queue[currentIndex]
+        val resumePos = timelinePos()
+        Log.w(TAG, "Décodage logiciel trop lent pour ${item.ratingKey} à ${resumePos}ms : transcodage serveur")
+        fallbackLevel = 2
+        fallbackNotice = "Compatibilité optimisée…"
+        load(item, resumePos, level = 2, autoplay = exoPlayer.playWhenReady)
+    }
+    LaunchedEffect(softwareDecoding) {
+        while (softwareDecoding) {
+            delay(1_000)
+            if (softwareDecoding && fallbackLevel < 2 && watchdog.onProgress(
+                    android.os.SystemClock.elapsedRealtime(), exoPlayer.currentPosition, exoPlayer.totalBufferedDuration,
+                    playing = exoPlayer.playWhenReady && exoPlayer.playbackState != Player.STATE_ENDED,
+                    speed = exoPlayer.playbackParameters.speed,
+                )
+            ) leaveSoftwareVideo()
+        }
+    }
+
     // Ce que reçoit vraiment la sortie audio : un encodage compressé (DTS, Dolby…) veut dire
     // que le son part tel quel vers l'ampli ; du PCM, que l'appareil l'a décodé lui-même.
     DisposableEffect(exoPlayer) {
         val audioPath = object : AnalyticsListener {
+            override fun onVideoDecoderInitialized(eventTime: AnalyticsListener.EventTime, decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long) {
+                softwareDecoding = decoderName.startsWith("ffmpeg", ignoreCase = true)
+                watchdog.reset()
+                Log.i(TAG, "Décodeur vidéo : $decoderName")
+            }
+            override fun onDroppedVideoFrames(eventTime: AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
+                if (!softwareDecoding || fallbackLevel >= 2 || !watchdog.onDroppedFrames(droppedFrames, elapsedMs)) return
+                leaveSoftwareVideo()
+            }
             override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
                 audioPassthroughActive = !Util.isEncodingLinearPcm(audioTrackConfig.encoding) && !audioTrackConfig.offload
             }

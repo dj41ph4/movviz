@@ -1,3 +1,11 @@
+## v1.29.65 — 25 dicembre 2026
+
+### Android mobile
+
+- I video x265 a 10 bit fino a 1080p si riproducono direttamente sui tablet e telefoni il cui chip video rifiuta questo formato, come il Galaxy Tab A8. Il dispositivo li decodifica da solo invece di chiedere una transcodifica al server.
+- Il chip video viene sempre provato per primo. Se il dispositivo non tiene il passo, la riproduzione torna da sola al server, nello stesso punto.
+- Su questi dispositivi, i video x265 a 10 bit in 4K o HDR passano ancora dal server.
+
 ## v1.29.64 — 22 dicembre 2026
 
 ### Riproduci su…

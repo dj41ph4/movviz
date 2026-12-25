@@ -1,3 +1,11 @@
+## v1.29.65 — 25 décembre 2026
+
+### Android mobile
+
+- Les vidéos x265 en 10 bits jusqu'en 1080p se lisent en direct sur les tablettes et téléphones dont la puce vidéo refuse ce format, comme la Galaxy Tab A8. L'appareil les décode lui-même au lieu de demander un transcodage au serveur.
+- La puce vidéo reste toujours essayée en premier. Si l'appareil n'arrive pas à suivre, la lecture repasse au serveur toute seule, au même endroit.
+- Sur ces appareils, les vidéos x265 10 bits en 4K ou en HDR passent encore par le serveur.
+
 ## v1.29.64 — 22 décembre 2026
 
 ### Lire sur…
