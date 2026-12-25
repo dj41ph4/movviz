@@ -5,11 +5,16 @@ import android.os.Handler
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.decoder.DecoderInputBuffer
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.FormatHolder
 import androidx.media3.exoplayer.ForwardingRenderer
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.RendererCapabilities
+import androidx.media3.exoplayer.RendererConfiguration
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.SampleStream
 import androidx.media3.exoplayer.video.VideoRendererEventListener
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegLibrary
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegVideoRenderer
@@ -20,31 +25,79 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegVideoRenderer
  * gamme). La puce reste toujours prioritaire ; le serveur ne transcode que si
  * les deux échouent.
  */
-internal const val SOFTWARE_VIDEO_MAX_LONG_SIDE = 1920
-internal const val SOFTWARE_VIDEO_MAX_SHORT_SIDE = 1088
+internal const val SOFTWARE_VIDEO_MAX_LONG_SIDE = 4096
+internal const val SOFTWARE_VIDEO_MAX_SHORT_SIDE = 2304
 
-/** Limites volontaires : au-delà du 1080p un processeur de tablette ne tient pas
- *  le temps réel, et le HDR sortirait délavé (aucune conversion de couleurs).
- *  Ces cas gardent le transcodage serveur. Une taille inconnue est refusée. */
-internal fun softwareVideoAllowed(mime: String?, width: Int, height: Int, colorTransfer: Int?, colorSpace: Int? = null): Boolean {
-    if (mime != MimeTypes.VIDEO_H265) return false
-    if (width <= 0 || height <= 0) return false
-    if (maxOf(width, height) > SOFTWARE_VIDEO_MAX_LONG_SIDE || minOf(width, height) > SOFTWARE_VIDEO_MAX_SHORT_SIDE) return false
-    // Couleurs HDR sans courbe indiquée : traité comme du HDR.
-    val transferUnknown = colorTransfer == null || colorTransfer == Format.NO_VALUE
-    if (colorSpace == C.COLOR_SPACE_BT2020 && transferUnknown) return false
-    return colorTransfer != C.COLOR_TRANSFER_ST2084 && colorTransfer != C.COLOR_TRANSFER_HLG
-}
+private val DOLBY_VISION_READABLE = Regex("^(dvhe|dvh1)\\.0[78]\\b")
+
+/** Dolby Vision 7 et 8 contiennent une image x265 lisible telle quelle. Le profil 5
+ *  n'en a pas (image verte et violette) : il reste au serveur. */
+private fun softwareReadable(mime: String?, codecs: String?): Boolean =
+    mime == MimeTypes.VIDEO_H265 ||
+        (mime == MimeTypes.VIDEO_DOLBY_VISION && codecs != null && DOLBY_VISION_READABLE.containsMatchIn(codecs))
+
+/** Le HDR est affiché tel quel, sans conversion de couleurs (choix assumé : image plus
+ *  terne, mais aucun transcodage). Une taille inconnue est refusée, comme la 4K à plus
+ *  de 30 images par seconde. */
+internal fun softwareVideoAllowed(mime: String?, width: Int, height: Int, codecs: String? = null, frameRate: Float = -1f): Boolean =
+    softwareReadable(mime, codecs) && width > 0 && height > 0 &&
+        maxOf(width, height) <= SOFTWARE_VIDEO_MAX_LONG_SIDE && minOf(width, height) <= SOFTWARE_VIDEO_MAX_SHORT_SIDE &&
+        !(softwareVideoHeavy(width, height) && frameRate > 31f)
 
 internal fun softwareVideoAllowed(format: Format?): Boolean =
     format != null && format.drmInitData == null &&
-        softwareVideoAllowed(format.sampleMimeType, format.width, format.height, format.colorInfo?.colorTransfer, format.colorInfo?.colorSpace)
+        softwareVideoAllowed(format.sampleMimeType, format.width, format.height, format.codecs, format.frameRate)
+
+/** Au-delà du 1080p, le processeur est à la limite de ce qu'il peut faire. */
+internal fun softwareVideoHeavy(width: Int, height: Int): Boolean = maxOf(width, height) > 1920 || minOf(width, height) > 1088
+
+private fun Format.isHdr(): Boolean = sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION ||
+    colorInfo?.colorSpace == C.COLOR_SPACE_BT2020 ||
+    colorInfo?.colorTransfer == C.COLOR_TRANSFER_ST2084 || colorInfo?.colorTransfer == C.COLOR_TRANSFER_HLG
+
+/** 4K ou HDR : cas où une bonne puce est irremplaçable, donc toujours réessayée d'abord. */
+internal fun softwareVideoSensitive(format: Format?): Boolean =
+    format != null && (softwareVideoHeavy(format.width, format.height) || format.isHdr())
+
+internal enum class PlaybackRecovery { SOFTWARE, REMUX, LIGHTER_VERSION, TRANSCODE, GIVE_UP }
+
+/**
+ * Suite à donner quand l'appareil n'a pas su lire le flux.
+ * - Son en échec : seul le son est converti, jamais la vidéo.
+ * - 4K/HDR que la puce annonce savoir lire : remux d'abord (panne passagère), comme avant
+ *   l'arrivée du décodeur logiciel. Sinon, décodeur logiciel tout de suite.
+ * - Le transcodage vidéo vient toujours en dernier, après une version 1080p déjà présente.
+ */
+internal fun nextRecovery(
+    level: Int,
+    audioFailed: Boolean,
+    softwareAllowed: Boolean,
+    softwareTried: Boolean,
+    sensitive: Boolean,
+    chipClaimsSupport: Boolean,
+    lighterAvailable: Boolean,
+): PlaybackRecovery {
+    if (level >= 2) return PlaybackRecovery.GIVE_UP
+    if (audioFailed) return if (level == 0) PlaybackRecovery.REMUX else PlaybackRecovery.TRANSCODE
+    val last = if (lighterAvailable) PlaybackRecovery.LIGHTER_VERSION else PlaybackRecovery.TRANSCODE
+    // Puce ET processeur en échec : le remux recopie la même vidéo, inutile.
+    if (softwareTried) return last
+    if (level == 0 && sensitive && chipClaimsSupport) return PlaybackRecovery.REMUX
+    if (softwareAllowed) return PlaybackRecovery.SOFTWARE
+    // 4K que ni la puce ni le processeur ne tiennent : la version 1080p sans détour.
+    if (sensitive && !chipClaimsSupport && lighterAvailable) return PlaybackRecovery.LIGHTER_VERSION
+    return if (level == 0) PlaybackRecovery.REMUX else last
+}
 
 /** État partagé avec le lecteur : `forced` est posé quand la puce a annoncé
  *  savoir lire le fichier puis a échoué. Lu par le thread de lecture. */
 internal class SoftwareVideoState {
     @Volatile
     var forced: Boolean = false
+
+    /** Faux quand cet appareil a déjà montré qu'il ne tient pas la 4K. */
+    @Volatile
+    var heavyAllowed: Boolean = true
 
     val available: Boolean by lazy { runCatching { FfmpegLibrary.isAvailable() }.getOrDefault(false) }
 }
@@ -57,24 +110,38 @@ internal class SoftwareVideoWatchdog {
     private var windowStartMs = -1L
     private var windowStartPosMs = 0L
     private var lastPosMs = 0L
+    private var preparingSinceMs = -1L
 
     fun reset() {
         strikes = 0
+        restartWindow()
+    }
+
+    private fun restartWindow() {
         windowStartMs = -1L
+        preparingSinceMs = -1L
     }
 
     /** Appelé chaque seconde. true = sur 10 s, moins de 80 % du temps réel a été joué.
-     *  Pause, réserve réseau faible ou saut dans la vidéo font repartir la mesure. */
-    fun onProgress(nowMs: Long, positionMs: Long, bufferedAheadMs: Long, playing: Boolean, speed: Float = 1f): Boolean {
-        if (!playing || bufferedAheadMs < 3_000L) {
-            windowStartMs = -1L
+     *  Pause, attente du réseau ou saut dans la vidéo font repartir la mesure. [ready] = faux
+     *  tant que l'image n'est pas prête : après un saut, le décodeur a 15 s pour rattraper. */
+    fun onProgress(
+        nowMs: Long, positionMs: Long, bufferedAheadMs: Long, playing: Boolean, speed: Float = 1f,
+        ready: Boolean = true, waitingForNetwork: Boolean = false,
+    ): Boolean {
+        if (!playing || waitingForNetwork || bufferedAheadMs < 3_000L) {
+            restartWindow()
+            lastPosMs = positionMs
             return false
         }
         val jumped = positionMs < lastPosMs || positionMs - lastPosMs > 4_000L * speed
-        if (windowStartMs < 0L || jumped) {
+        if (jumped) restartWindow()
+        if (windowStartMs < 0L) {
+            lastPosMs = positionMs
+            if (preparingSinceMs < 0L) preparingSinceMs = nowMs
+            if (!ready && nowMs - preparingSinceMs < 15_000L) return false
             windowStartMs = nowMs
             windowStartPosMs = positionMs
-            lastPosMs = positionMs
             return false
         }
         lastPosMs = positionMs
@@ -86,10 +153,11 @@ internal class SoftwareVideoWatchdog {
         return tooSlow
     }
 
-    /** true = abandonner le décodage logiciel. */
-    fun onDroppedFrames(dropped: Int, elapsedMs: Long): Boolean {
+    /** true = abandonner le décodage logiciel. En 4K, une image moins fluide est tolérée
+     *  plus longtemps : c'est le prix d'une lecture sans transcodage. */
+    fun onDroppedFrames(dropped: Int, elapsedMs: Long, heavy: Boolean = false): Boolean {
         if (dropped < DefaultRenderersFactory.MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY) return false
-        strikes = if (dropped * 1000L / elapsedMs.coerceAtLeast(1L) >= 4L) strikes + 1 else 0
+        strikes = if (dropped * 1000L / elapsedMs.coerceAtLeast(1L) >= (if (heavy) 8L else 4L)) strikes + 1 else 0
         return strikes >= 2
     }
 }
@@ -110,7 +178,7 @@ internal open class SoftwareVideoRenderersFactory(
         out: ArrayList<Renderer>,
     ) {
         val selector = MediaCodecSelector { mimeType, secure, tunneling ->
-            if (state.forced && mimeType == MimeTypes.VIDEO_H265) emptyList()
+            if (state.forced && (mimeType == MimeTypes.VIDEO_H265 || mimeType == MimeTypes.VIDEO_DOLBY_VISION)) emptyList()
             else mediaCodecSelector.getDecoderInfos(mimeType, secure, tunneling)
         }
         super.buildVideoRenderers(
@@ -138,7 +206,9 @@ private class LimitedSoftwareVideoRenderer(renderer: Renderer, state: SoftwareVi
         override fun getTrackType() = inner.trackType
         override fun supportsFormat(format: Format): Int = when {
             !softwareVideoAllowed(format) -> RendererCapabilities.create(C.FORMAT_UNSUPPORTED_TYPE)
-            state.forced -> inner.supportsFormat(format)
+            !state.forced && !state.heavyAllowed && softwareVideoHeavy(format.width, format.height) ->
+                RendererCapabilities.create(C.FORMAT_UNSUPPORTED_TYPE)
+            state.forced -> inner.supportsFormat(format.asHevc())
             else -> RendererCapabilities.create(C.FORMAT_EXCEEDS_CAPABILITIES)
         }
         override fun supportsMixedMimeTypeAdaptation() = inner.supportsMixedMimeTypeAdaptation()
@@ -147,4 +217,32 @@ private class LimitedSoftwareVideoRenderer(renderer: Renderer, state: SoftwareVi
     }
 
     override fun getCapabilities(): RendererCapabilities = limited
+
+    override fun enable(
+        configuration: RendererConfiguration, formats: Array<Format>, stream: SampleStream, positionUs: Long,
+        joining: Boolean, mayRenderStartOfStream: Boolean, startPositionUs: Long, offsetUs: Long, mediaPeriodId: MediaSource.MediaPeriodId,
+    ) = super.enable(
+        configuration, formats.asHevc(), HevcSampleStream(stream), positionUs,
+        joining, mayRenderStartOfStream, startPositionUs, offsetUs, mediaPeriodId,
+    )
+
+    override fun replaceStream(formats: Array<Format>, stream: SampleStream, startPositionUs: Long, offsetUs: Long, mediaPeriodId: MediaSource.MediaPeriodId) =
+        super.replaceStream(formats.asHevc(), HevcSampleStream(stream), startPositionUs, offsetUs, mediaPeriodId)
+
+    /** ExoPlayer compare les flux par identité : il doit retrouver celui qu'il a donné. */
+    override fun getStream(): SampleStream? = super.getStream().let { (it as? HevcSampleStream)?.source ?: it }
+}
+
+/** FFmpeg ne connaît pas « Dolby Vision » : l'image de base lui est présentée comme du x265. */
+private fun Format.asHevc(): Format =
+    if (sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION) buildUpon().setSampleMimeType(MimeTypes.VIDEO_H265).setCodecs(null).build() else this
+
+private fun Array<Format>.asHevc(): Array<Format> = Array(size) { this[it].asHevc() }
+
+private class HevcSampleStream(val source: SampleStream) : SampleStream by source {
+    override fun readData(formatHolder: FormatHolder, buffer: DecoderInputBuffer, readFlags: Int): Int {
+        val result = source.readData(formatHolder, buffer, readFlags)
+        if (result == C.RESULT_FORMAT_READ) formatHolder.format = formatHolder.format?.asHevc()
+        return result
+    }
 }

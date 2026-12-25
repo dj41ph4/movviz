@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "movviz-nx-mobile"
-include(":app")
+include(":app", ":softvideo")

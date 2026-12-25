@@ -164,6 +164,9 @@ interface MovvizApiService {
     @POST("api/stream/{ratingKey}/stop")
     suspend fun streamStop(@Path("ratingKey") ratingKey: String): Response<Map<String, Any?>>
 
+    @POST("api/perf/playback")
+    suspend fun playbackTelemetry(@Body body: PlaybackTelemetryRequest): Response<Map<String, Any?>>
+
     @POST("api/playback/sessions")
     suspend fun playbackSession(@Body body: PlaybackSessionRequest): Response<PlaybackSessionResponse>
 

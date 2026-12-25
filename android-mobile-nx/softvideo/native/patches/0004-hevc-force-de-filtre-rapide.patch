@@ -1,0 +1,41 @@
+--- a/libavcodec/hevc/filter.c
++++ b/libavcodec/hevc/filter.c
+@@ -23,6 +23,7 @@
+  */
+ 
+ #include "libavutil/common.h"
++#include "libavutil/intreadwrite.h"
+ #include "libavutil/internal.h"
+ 
+ #include "hevcdec.h"
+@@ -675,8 +676,8 @@
+     }
+ }
+ 
+-static int boundary_strength(const HEVCContext *s, const MvField *curr, const MvField *neigh,
+-                             const RefPicList *neigh_refPicList)
++static int boundary_strength_diff(const HEVCContext *s, const MvField *curr, const MvField *neigh,
++                                  const RefPicList *neigh_refPicList)
+ {
+     if (curr->pred_flag == PF_BI &&  neigh->pred_flag == PF_BI) {
+         // same L0 and L1
+@@ -739,6 +740,19 @@
+     return 1;
+ }
+ 
++/* Most neighbouring blocks share exactly the same motion: strength is then 0. */
++static av_always_inline int boundary_strength(const HEVCContext *s, const MvField *curr,
++                                              const MvField *neigh,
++                                              const RefPicList *neigh_refPicList)
++{
++    if (AV_RN64(curr->mv) == AV_RN64(neigh->mv) &&
++        AV_RN16(curr->ref_idx) == AV_RN16(neigh->ref_idx) &&
++        curr->pred_flag == neigh->pred_flag &&
++        neigh_refPicList == s->cur_frame->refPicList)
++        return 0;
++    return boundary_strength_diff(s, curr, neigh, neigh_refPicList);
++}
++
+ void ff_hevc_deblocking_boundary_strengths(HEVCLocalContext *lc, const HEVCLayerContext *l,
+                                            const HEVCPPS *pps,
+                                            int x0, int y0, int log2_trafo_size)

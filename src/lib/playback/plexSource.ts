@@ -9,6 +9,7 @@
 import { loadPlexConfig } from "@/lib/plex/store";
 import { safePlexUrl } from "@/lib/plex/safeUrl";
 import { plexClientHeaders } from "@/lib/player/plexStream";
+import { pickPlexMedia } from "@/lib/player/plexMedia";
 
 export interface PlexAudioStreamRef {
   /** Index de la piste dans la liste des pistes audio de ce Part (ordre = -map 0:a:<index> ffmpeg) */
@@ -65,7 +66,9 @@ export interface PlexPartRef {
 
 export async function resolvePlexPartUrl(
   ratingKey: string,
-  userId: string
+  userId: string,
+  /** Autre version du même titre ; absent = la première. */
+  mediaId?: string | null
 ): Promise<PlexPartRef | null> {
   const cfg = loadPlexConfig();
   if (!cfg.hostname || !cfg.adminToken) return null;
@@ -82,7 +85,7 @@ export async function resolvePlexPartUrl(
     if (!metaRes.ok) return null;
     const data = await metaRes.json();
     const metadata = data?.MediaContainer?.Metadata?.[0];
-    const media = metadata?.Media?.[0];
+    const media = mediaId ? pickPlexMedia(metadata?.Media, mediaId) : metadata?.Media?.[0];
     const part = media?.Part?.[0];
     if (!part?.id && !part?.key) return null;
 

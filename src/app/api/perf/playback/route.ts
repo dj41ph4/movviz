@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
         ...(typeof e.diag === "string" && e.diag ? { diag: str(e.diag, 480) } : {}),
       });
     } else if (e.type === "sample") {
-      recordSample(base);
+      recordSample({ ...base, ...(typeof e.diag === "string" && e.diag ? { diag: str(e.diag, 120) } : {}) });
     }
   }
   return NextResponse.json({ ok: true });

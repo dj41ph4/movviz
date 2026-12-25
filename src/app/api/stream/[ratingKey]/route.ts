@@ -4,6 +4,7 @@ import { loadPlexConfig } from "@/lib/plex/store";
 import { safePlexUrl } from "@/lib/plex/safeUrl";
 import { getStreamCacheTtl } from "@/lib/settings/betaPlayer";
 import { plexClientHeaders } from "@/lib/player/plexStream";
+import { pickPlexMedia, type PlexMediaLike } from "@/lib/player/plexMedia";
 
 export const dynamic = "force-dynamic";
 
@@ -59,9 +60,10 @@ export async function GET(req: NextRequest, context: Ctx) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
 
-    const media = metadata.Media?.[0];
+    // `mediaId` : autre version du même titre (relais 1080p). Absent : la première.
+    const media = pickPlexMedia(metadata.Media as PlexMediaLike[] | undefined, req.nextUrl.searchParams.get("mediaId"));
     const part = media?.Part?.[0];
-    if (!part?.id && !part?.key) {
+    if (!media || (!part?.id && !part?.key)) {
       return NextResponse.json({ error: "no_media_part" }, { status: 404 });
     }
 

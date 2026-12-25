@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth/guard";
 import { loadPlexConfig } from "@/lib/plex/store";
 import { safePlexUrl } from "@/lib/plex/safeUrl";
 import { plexClientHeaders } from "@/lib/player/plexStream";
+import { lighterPlexMedia, type PlexMediaLike } from "@/lib/player/plexMedia";
 import { isFfmpegAvailable } from "@/lib/playback/ffmpeg/remuxSession";
 import { isSubtitleToTextCodec } from "@/lib/playback/plexSource";
 import { getPlaybackMarkers } from "@/lib/playback/markers/store";
@@ -68,7 +69,7 @@ export async function GET(req: NextRequest, context: Ctx) {
       (streams.find((s) => s.streamType === 2) as { codec?: string } | undefined)?.codec ?? null;
 
     // Audio + subtitle stream lists for the player menu (#5)
-    const audioStreams = streams
+    const audioTracks = (list: Array<Record<string, unknown>>) => list
       .filter((s) => s.streamType === 2)
       .map((s) => ({
         id: String(s.id ?? ""),
@@ -80,6 +81,17 @@ export async function GET(req: NextRequest, context: Ctx) {
         title: String(s.title ?? ""),
         selected: Boolean(s.selected),
       }));
+    const audioStreams = audioTracks(streams);
+    // Version 1080p du même titre, proposée en relais aux appareils qui ne tiennent pas la 4K.
+    const lighter = lighterPlexMedia(metadata?.Media as PlexMediaLike[] | undefined, metadata?.duration);
+    const alternative = lighter
+      ? {
+          mediaId: String(lighter.id),
+          height: lighter.height ?? null,
+          videoCodec: lighter.videoCodec ?? null,
+          audioStreams: audioTracks((lighter.Part?.[0]?.Stream ?? []) as Array<Record<string, unknown>>),
+        }
+      : null;
     const subtitleStreams = streams
       .filter((s) => s.streamType === 3)
       .map((s) => ({
@@ -117,6 +129,7 @@ export async function GET(req: NextRequest, context: Ctx) {
         audioStreams,
         subtitleStreams,
         ffmpegAvailable,
+        alternative,
         // Durée réelle Plex (ms) — le moteur ffmpeg pipe un MP4 fragmenté
         // (`empty_moov`), le <video> natif ne connaît donc jamais la durée
         // totale à l'avance et son `.duration` reste bloqué sur la fenêtre

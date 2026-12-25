@@ -1,3 +1,16 @@
+## v1.29.66 — 25. Dezember 2026
+
+### Android mobil
+
+- x265-Videos mit 10 Bit in 4K und HDR werden jetzt vom Gerät selbst dekodiert, wenn der Videochip sie ablehnt, statt immer vom Server transkodiert zu werden. HDR wird unverändert angezeigt, das Bild kann daher matter wirken.
+- Dolby Vision Profile 7 und 8: Das Basisbild wird auf dieselbe Weise abgespielt. Profil 5 bleibt beim Server und führt nicht mehr zu einem schwarzen Bild.
+- Der Decoder ist jetzt in die App integriert und für ARM-Prozessoren optimiert: 4K benötigt deutlich weniger Rechenleistung, und die App ist rund ein Drittel kleiner.
+- Ist das Gerät etwas zu langsam, wird das Bild weniger flüssig, statt stehen zu bleiben, und normalisiert sich so bald wie möglich.
+- Ohne HDR stimmen jetzt die Farben von HD- und 4K-Videos, die das Gerät selbst dekodiert. Die letzten Bilder eines Films werden nicht mehr abgeschnitten.
+- Schafft das Gerät 4K nicht, läuft die Wiedergabe an derselben Stelle mit der 1080p-Version des Titels weiter, sofern Plex eine in derselben Sprache hat. Transkodiert wird nur als letzte Möglichkeit.
+- Wenn nur der Ton Probleme macht, wird das Video nicht mehr unnötig transkodiert.
+- Diagnose: Die Dekodiergeschwindigkeit des Geräts (angezeigte und verlorene Bilder pro Sekunde) wird mit den Wiedergabemessungen gespeichert, ohne den abgespielten Titel.
+
 ## v1.29.65 — 25. Dezember 2026
 
 ### Android mobil

@@ -772,6 +772,14 @@ data class PlaybackMarkerDto(
     val final: Boolean = false,
 )
 
+/** Version 1080p du même titre, déjà présente sur le serveur. */
+data class StreamAlternativeDto(
+    val mediaId: String,
+    val height: Int? = null,
+    val videoCodec: String? = null,
+    val audioStreams: List<StreamAudioTrackDto> = emptyList(),
+)
+
 data class StreamInfoDto(
     val videoCodec: String? = null,
     val audioCodec: String? = null,
@@ -785,6 +793,8 @@ data class StreamInfoDto(
     // copier la vidéo (tv=0 ignoré, prouvé en investigation) même quand c'est
     // demandé correctement ; le remux local ne dépend pas de cette décision.
     val ffmpegAvailable: Boolean = false,
+    // Relais 1080p quand cet appareil ne tient pas la 4K ; absent d'un serveur plus ancien.
+    val alternative: StreamAlternativeDto? = null,
     // Markers intro/credits synchronisés par le backend (store Movviz).
     // Défaut emptyList = compatible avec un backend plus ancien qui ne
     // renvoie pas le champ — aucun crash Moshi possible.
@@ -819,6 +829,21 @@ data class ProgressRequest(
     val offset: Long,
     val state: String,
 )
+
+/** Mesure de lecture : appareil et vitesse de décodage, jamais le titre lu. */
+@JsonClass(generateAdapter = true)
+data class PlaybackTelemetryEvent(
+    val type: String,
+    val mode: String,
+    val device: String,
+    val bufAhead: Double,
+    val pos: Double,
+    val sid: String,
+    val diag: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class PlaybackTelemetryRequest(val events: List<PlaybackTelemetryEvent>)
 
 @JsonClass(generateAdapter = true)
 data class PlaybackSessionRequest(

@@ -1,0 +1,40 @@
+--- a/libavcodec/hevc/dsp_template.c
++++ b/libavcodec/hevc/dsp_template.c
+@@ -421,14 +421,14 @@
+ //
+ ////////////////////////////////////////////////////////////////////////////////
+ #define QPEL_FILTER(src, stride)                                               \
+-    (filter[0] * src[x - 3 * stride] +                                         \
+-     filter[1] * src[x - 2 * stride] +                                         \
+-     filter[2] * src[x -     stride] +                                         \
+-     filter[3] * src[x             ] +                                         \
+-     filter[4] * src[x +     stride] +                                         \
+-     filter[5] * src[x + 2 * stride] +                                         \
+-     filter[6] * src[x + 3 * stride] +                                         \
+-     filter[7] * src[x + 4 * stride])
++    (filter[0] * (int16_t)src[x - 3 * stride] +                                         \
++     filter[1] * (int16_t)src[x - 2 * stride] +                                         \
++     filter[2] * (int16_t)src[x -     stride] +                                         \
++     filter[3] * (int16_t)src[x             ] +                                         \
++     filter[4] * (int16_t)src[x +     stride] +                                         \
++     filter[5] * (int16_t)src[x + 2 * stride] +                                         \
++     filter[6] * (int16_t)src[x + 3 * stride] +                                         \
++     filter[7] * (int16_t)src[x + 4 * stride])
+ 
+ static void FUNC(put_hevc_qpel_bi_h)(uint8_t *_dst, ptrdiff_t _dststride, const uint8_t *_src, ptrdiff_t _srcstride,
+                                      const int16_t *src2,
+@@ -626,10 +626,10 @@
+ //
+ ////////////////////////////////////////////////////////////////////////////////
+ #define EPEL_FILTER(src, stride)                                               \
+-    (filter[0] * src[x - stride] +                                             \
+-     filter[1] * src[x]          +                                             \
+-     filter[2] * src[x + stride] +                                             \
+-     filter[3] * src[x + 2 * stride])
++    (filter[0] * (int16_t)src[x - stride] +                                             \
++     filter[1] * (int16_t)src[x]          +                                             \
++     filter[2] * (int16_t)src[x + stride] +                                             \
++     filter[3] * (int16_t)src[x + 2 * stride])
+ 
+ static void FUNC(put_hevc_epel_bi_h)(uint8_t *_dst, ptrdiff_t _dststride,
+                                      const uint8_t *_src, ptrdiff_t _srcstride, const int16_t *src2,

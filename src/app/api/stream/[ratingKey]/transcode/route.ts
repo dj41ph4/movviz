@@ -5,6 +5,7 @@ import { safePlexUrl } from "@/lib/plex/safeUrl";
 import { getStreamCacheTtl } from "@/lib/settings/betaPlayer";
 import { registerSession } from "@/lib/player/transcodeSessions";
 import { logTranscode } from "@/lib/player/transcodeLogs";
+import { pickPlexMedia, type PlexMediaLike } from "@/lib/player/plexMedia";
 import {
   PLEX_UNIVERSAL_BASE,
   plexWebHeaders,
@@ -224,9 +225,17 @@ export async function GET(req: NextRequest, context: Ctx) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
 
-  const media = metadata?.Media?.[0];
-  const height = parseSourceHeight(media ?? {});
   const sp = req.nextUrl.searchParams;
+  // `mediaId` : une autre version du même titre (relais 1080p). Sans lui, la première, comme toujours.
+  const mediaId = sp.get("mediaId");
+  const mediaList = metadata?.Media as PlexMediaLike[] | undefined;
+  const picked = mediaId ? pickPlexMedia(mediaList, mediaId) : null;
+  if (mediaId && !picked) {
+    return NextResponse.json({ error: "media_not_found" }, { status: 404 });
+  }
+  const mediaIndex = picked ? mediaList!.indexOf(picked) : 0;
+  const media = metadata?.Media?.[mediaIndex];
+  const height = parseSourceHeight(media ?? {});
   const audioStreamID = sp.get("audioStreamID");
   const subtitleStreamID = sp.get("subtitleStreamID");
   const videoCodec = (media?.videoCodec as string)?.toLowerCase() ?? "";
@@ -316,7 +325,7 @@ export async function GET(req: NextRequest, context: Ctx) {
   // directStream=1 allows bitstream copy when codecs already match the target.
   const qs = new URLSearchParams({
     path: `/library/metadata/${ratingKey}`,
-    mediaIndex: "0",
+    mediaIndex: String(mediaIndex),
     partIndex: "0",
     protocol: fmt === "dash" ? "dash" : "hls",
     videoCodec: transcodeVideoCodec,

@@ -67,7 +67,8 @@ export async function GET(req: NextRequest, context: Ctx) {
     return NextResponse.json({ error: "ffmpeg_unavailable" }, { status: 502 });
   }
 
-  const ref = (await resolvePlexPartUrl(ratingKey, user.id)) ?? (await resolveLocalPartRef(ratingKey));
+  const mediaId = req.nextUrl.searchParams.get("mediaId");
+  const ref = (await resolvePlexPartUrl(ratingKey, user.id, mediaId)) ?? (mediaId ? null : await resolveLocalPartRef(ratingKey));
   if (!ref) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }

@@ -38,6 +38,8 @@ export interface PlaybackSample {
   pos: number;
   net: string | null;
   sid: string | null;
+  /** Décodage par le processeur (Android) : images affichées et perdues par seconde. */
+  diag?: string;
 }
 
 /** Démarrage d'un flux ffmpeg côté serveur : délais avant la première donnée et débit de lecture du fichier. */

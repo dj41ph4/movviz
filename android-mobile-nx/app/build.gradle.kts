@@ -22,7 +22,7 @@ val desktopVersionCode: Int = (project.findProperty("movvizVersionCode") as Stri
 
 android {
     namespace = "com.movviz.nx.mobile"
-    compileSdk = 36 // exigé par nextlib ; targetSdk reste à 35
+    compileSdk = 35
 
     defaultConfig {
         // Variante expérimentale indépendante : elle s'installe à côté de
@@ -123,8 +123,7 @@ dependencies {
     // DASH — repli audio/vidéo servi par le transcodage FFmpeg/Plex.
     implementation(libs.media3.exoplayer.dash)
     // Décodeur x265 logiciel (FFmpeg, GPL-3 comme Movviz) — voir SoftwareVideoFallback.kt.
-    // Non transitive : sinon elle ferait monter Media3 en 1.11.
-    implementation(libs.nextlib.media3ext) { isTransitive = false }
+    implementation(project(":softvideo"))
 
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.moshi)

@@ -258,7 +258,8 @@ class MovvizRepository(private val baseUrl: String) {
      *  octets vidéo avec support des requêtes range (voir la route serveur),
      *  exactement ce qu'attend ExoPlayer. Le cookie de session posé au login
      *  s'applique automatiquement (même OkHttpClient/CookieJar partagé). */
-    fun streamUrl(plexRatingKey: String): String = "$baseUrl/api/stream/$plexRatingKey"
+    fun streamUrl(plexRatingKey: String, mediaId: String? = null): String =
+        "$baseUrl/api/stream/$plexRatingKey" + if (mediaId != null) "?mediaId=$mediaId" else ""
 
     /** Direct local playback selected by the Movviz library resolver. */
     fun localMovieUrl(movvizId: String): String = "$baseUrl/api/stream/local/${java.net.URLEncoder.encode(movvizId, "UTF-8")}"
@@ -278,8 +279,8 @@ class MovvizRepository(private val baseUrl: String) {
      *  transcodée à ce niveau, ffmpeg ne s'occupe que du son. Le client
      *  bascule sur ce niveau dès qu'un codec non décodable est détecté
      *  (pré-décision) ou qu'ExoPlayer signale une erreur de décodage. */
-    fun transcodeUrl(plexRatingKey: String, audioStreamID: String? = null): String =
-        "$baseUrl/api/stream/$plexRatingKey/transcode?tv=0&ta=1&fmt=dash" + audioStreamQuery(audioStreamID)
+    fun transcodeUrl(plexRatingKey: String, audioStreamID: String? = null, mediaId: String? = null): String =
+        "$baseUrl/api/stream/$plexRatingKey/transcode?tv=0&ta=1&fmt=dash" + audioStreamQuery(audioStreamID) + mediaQuery(mediaId)
 
     /** Repli "audio-seul" par remux ffmpeg LOCAL au serveur — même route que
      *  le desktop (src/app/api/playback-ffmpeg/[ratingKey]/route.ts) :
@@ -293,13 +294,14 @@ class MovvizRepository(private val baseUrl: String) {
      *  desktop utilise cette route EN PREMIER, avant tout transcode Plex —
      *  Android doit faire pareil dès que le serveur l'expose
      *  (StreamInfoDto.ffmpegAvailable). */
-    fun ffmpegRemuxUrl(plexRatingKey: String, audioStreamID: String? = null, seekToSec: Long = 0L): String {
+    fun ffmpegRemuxUrl(plexRatingKey: String, audioStreamID: String? = null, seekToSec: Long = 0L, mediaId: String? = null): String {
         // `seekTo` (secondes) : le flux ffmpeg est un MP4 fragmenté en tuyau, sans
         // index — la seule façon de démarrer plus loin est de le demander au
         // serveur (même paramètre que le desktop).
         val params = buildList {
             if (audioStreamID != null) add("audioStreamID=$audioStreamID")
             if (seekToSec > 0L) add("seekTo=$seekToSec")
+            if (mediaId != null) add("mediaId=$mediaId")
         }
         val qs = if (params.isEmpty()) "" else "?" + params.joinToString("&")
         return "$baseUrl/api/playback-ffmpeg/$plexRatingKey$qs"
@@ -310,8 +312,10 @@ class MovvizRepository(private val baseUrl: String) {
      *  (h264/aac) servi en HLS — réservé aux boîtiers qui ne décodent même
      *  pas la vidéo copiée (AV1 par exemple). Voir transcode/route.ts pour
      *  toute la logique de décision copy/transcode. */
-    fun transcodeFullUrl(plexRatingKey: String, audioStreamID: String? = null): String =
-        "$baseUrl/api/stream/$plexRatingKey/transcode?tv=1&ta=1" + audioStreamQuery(audioStreamID)
+    fun transcodeFullUrl(plexRatingKey: String, audioStreamID: String? = null, mediaId: String? = null): String =
+        "$baseUrl/api/stream/$plexRatingKey/transcode?tv=1&ta=1" + audioStreamQuery(audioStreamID) + mediaQuery(mediaId)
+
+    private fun mediaQuery(mediaId: String?): String = mediaId?.let { "&mediaId=$it" }.orEmpty()
 
     private fun audioStreamQuery(audioStreamID: String?): String =
         audioStreamID?.takeIf { it.isNotBlank() }?.let { "&audioStreamID=$it" }.orEmpty()
@@ -335,6 +339,10 @@ class MovvizRepository(private val baseUrl: String) {
 
     suspend fun reportStop(plexRatingKey: String) {
         runCatching { api.streamStop(plexRatingKey) }
+    }
+
+    suspend fun reportSoftwareDecoding(event: PlaybackTelemetryEvent) {
+        runCatching { api.playbackTelemetry(PlaybackTelemetryRequest(listOf(event))) }
     }
 
     suspend fun openPlaybackSession(ratingKey: String, durationMs: Long, tmdbId: Int, title: String, mediaType: String = "movie", seasonNumber: Int? = null, episodeNumber: Int? = null): PlaybackSessionResponse? =

@@ -507,14 +507,23 @@ private fun audioMimeType(codec: String?): String? = when {
     codec == null -> null
     codec.contains("aac") || codec.contains("mp4a") -> MimeTypes.AUDIO_AAC
     codec.contains("mp3") || codec.contains("mpga") || codec.contains("mpeg") -> MimeTypes.AUDIO_MPEG
-    codec.contains("ac3") || codec.contains("ac-3") -> MimeTypes.AUDIO_AC3
     codec.contains("eac3") || codec.contains("ec-3") || codec.contains("e-ac3") -> MimeTypes.AUDIO_E_AC3
+    codec.contains("ac3") || codec.contains("ac-3") -> MimeTypes.AUDIO_AC3
     codec.contains("dts") || codec.contains("dca") -> if (codec.contains("hd")) MimeTypes.AUDIO_DTS_HD else MimeTypes.AUDIO_DTS
     codec.contains("truehd") || codec.contains("mlp") -> MimeTypes.AUDIO_TRUEHD
     codec.contains("opus") -> MimeTypes.AUDIO_OPUS
     codec.contains("flac") -> MimeTypes.AUDIO_FLAC
     codec.contains("vorbis") -> MimeTypes.AUDIO_VORBIS
     else -> null
+}
+
+/** La piste de même langue dans une autre version du titre, de préférence avec autant de
+ *  canaux. null = langue absente : mieux vaut transcoder que changer de langue. */
+internal fun matchingAudioTrack(current: StreamAudioTrackDto?, candidates: List<StreamAudioTrackDto>): StreamAudioTrackDto? {
+    if (current == null) return candidates.firstOrNull { it.selected } ?: candidates.firstOrNull()
+    val same = candidates.filter { it.language.equals(current.language, ignoreCase = true) }
+    return same.firstOrNull { it.title.orEmpty() == current.title.orEmpty() && it.channels == current.channels }
+        ?: same.firstOrNull { it.channels == current.channels } ?: same.firstOrNull()
 }
 
 /** Ce boîtier possède-t-il un décodeur audio pour ce codec ? DÉTECTION
@@ -726,6 +735,15 @@ private fun PlayerScreen(
     // pas être la source de la liste.
     var serverAudioStreams by remember { mutableStateOf<List<StreamAudioTrackDto>>(emptyList()) }
     var chosenAudioStreamId by remember { mutableStateOf<String?>(null) }
+    // Version 1080p du titre : proposée par le serveur, puis lue à la place de la 4K.
+    var lighterVersion by remember { mutableStateOf<com.movviz.nx.mobile.data.StreamAlternativeDto?>(null) }
+    var activeMediaId by remember { mutableStateOf<String?>(null) }
+    // Clé Plex du titre courant : null sans liaison Plex, donc sans transcodage serveur possible.
+    var plexKey by remember { mutableStateOf<String?>(null) }
+    // Pistes de la version principale : c'est elle que lit un écran distant, même après le relais.
+    var mainAudioStreams by remember { mutableStateOf<List<StreamAudioTrackDto>>(emptyList()) }
+    // Piste à sélectionner dans la version 1080p dès que le lecteur en connaît les pistes.
+    var relayAudioIndex by remember { mutableStateOf(-1) }
     fun activeAudioStreamId(): String? = chosenAudioStreamId
         ?: preferredServerAudioTrack(
             serverAudioStreams,
@@ -868,6 +886,8 @@ private fun PlayerScreen(
         errorKind = null
         lastError = null
         val metadata = mediaMetadata(item)
+        // Après le relais, tout passe par la clé Plex du titre : jamais par le fichier 4K local.
+        val relayKey = plexKey.takeIf { activeMediaId != null }
         val mediaItem = when (level) {
             1 -> if (level1FfmpegAvailable) {
                 // Remux ffmpeg LOCAL au serveur — même route que le desktop,
@@ -880,14 +900,14 @@ private fun PlayerScreen(
                 // progressif simple (video/mp4) : pas de manifeste, le
                 // ProgressiveMediaSource par défaut suffit, inférence MIME
                 // normale suffisante ici (contrairement à DASH/HLS ci-dessous).
-                val url = repository.ffmpegRemuxUrl(level1RemuxKey ?: item.ratingKey, activeAudioStreamId(), seekToSec = resumeMs / 1000L)
+                val url = repository.ffmpegRemuxUrl(relayKey ?: level1RemuxKey ?: item.ratingKey, activeAudioStreamId(), seekToSec = resumeMs / 1000L, mediaId = activeMediaId)
                 Log.i(TAG, "load() remux ffmpeg local (audio-seul): $url (resumeMs=$resumeMs)")
                 MediaItem.Builder()
                     .setUri(url)
                     .setMediaMetadata(metadata)
                     .build()
             } else {
-                val url = repository.transcodeUrl(item.ratingKey, activeAudioStreamId())
+                val url = repository.transcodeUrl(relayKey ?: item.ratingKey, activeAudioStreamId(), activeMediaId)
                 // Repli audio seul, toujours en DASH (fMP4) quel que soit le
                 // codec source — le seul format où Plex honore le copy
                 // bitstream vidéo (voir MovvizRepository.transcodeUrl). Le
@@ -905,7 +925,7 @@ private fun PlayerScreen(
                     .build()
             }
             2 -> {
-                val url = repository.transcodeFullUrl(item.ratingKey, activeAudioStreamId())
+                val url = repository.transcodeFullUrl(relayKey ?: item.ratingKey, activeAudioStreamId(), activeMediaId)
                 Log.i(TAG, "load() transcode complet HLS: $url (resumeMs=$resumeMs)")
                 MediaItem.Builder()
                     .setUri(url)
@@ -914,7 +934,8 @@ private fun PlayerScreen(
                     .build()
             }
             else -> MediaItem.Builder()
-                .setUri(if (item.localKey != null && item.seasonNumber > 0 && item.episodeNumber > 0)
+                .setUri(if (relayKey != null) repository.streamUrl(relayKey, activeMediaId)
+                else if (item.localKey != null && item.seasonNumber > 0 && item.episodeNumber > 0)
                     repository.localEpisodeUrl(item.localKey, item.seasonNumber, item.episodeNumber)
                 else if (item.localKey != null) repository.localMovieUrl(item.localKey)
                 else repository.streamUrl(item.ratingKey))
@@ -997,6 +1018,8 @@ private fun PlayerScreen(
         if (!exoPlayer.playWhenReady) return
         exoPlayer.pause()
         isPlaying = false
+        // En arrière-plan, Android peut fermer l'application sans que la 4K y soit pour rien.
+        com.movviz.nx.mobile.data.SoftwareVideoPrefs.setRunning(context, false)
         val id = playbackSessionId
         val position = timelinePos()
         val item = queue[currentIndex]
@@ -1019,6 +1042,11 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         fallbackLevel = 0
         fallbackNotice = null
         softwareVideo.forced = false
+        lighterVersion = null
+        activeMediaId = null
+        plexKey = null
+        relayAudioIndex = -1
+        com.movviz.nx.mobile.data.SoftwareVideoPrefs.setRunning(context, false)
         val localEpisode = current.localKey != null && current.seasonNumber > 0 && current.episodeNumber > 0
         val localEpisodeData = if (localEpisode) {
             (repository.localEpisodeInfo(current.localKey!!, current.seasonNumber, current.episodeNumber) as? ApiResult.Success)?.data
@@ -1031,6 +1059,9 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         val localInfo = localEpisodeData ?: localMovieData
         chosenAudioStreamId = null
         serverAudioStreams = localInfo?.audioStreams?.takeIf { it.isNotEmpty() } ?: plexInfo?.audioStreams.orEmpty()
+        mainAudioStreams = serverAudioStreams
+        plexKey = if (plexInfo != null) current.ratingKey else localInfo?.plexRatingKey
+        softwareVideo.heavyAllowed = com.movviz.nx.mobile.data.SoftwareVideoPrefs.heavyAllowed(context, onlyOption = plexKey == null)
         // Markers du média — store local Movviz. Absence = [] = player
         // strictement identique à avant, aucun message, aucune requête.
         markers = (localInfo?.markers ?: plexInfo?.markers).orEmpty()
@@ -1038,6 +1069,7 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         // Local info currently exposes availability/markers; codec and duration
         // probing remains a Plex/Media3 concern and is optional for local direct play.
         val info = plexInfo
+        lighterVersion = plexInfo?.alternative
         val knownDuration = plexInfo?.durationMs
         val playbackSession = knownDuration?.takeIf { it > 0 }?.let {
             repository.openPlaybackSession(
@@ -1124,6 +1156,44 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
             episodeNumber = current.episodeNumber.takeIf { it >= 0 },
         ) ?: 0L
         load(current, resume, level = startLevel)
+        // Épisode lu depuis la bibliothèque : sa version 1080p se demande après le départ, sans le
+        // retarder. Un changement d'épisode annule cet effet, donc aussi cette demande.
+        val episodeKey = plexKey
+        if (plexInfo == null && episodeKey != null) {
+            val found = (repository.streamInfo(episodeKey) as? ApiResult.Success)?.data
+            if (activeMediaId == null && fallbackLevel < 2) {
+                lighterVersion = found?.alternative
+                if (remuxDurationMs <= 0L) remuxDurationMs = found?.durationMs ?: 0L
+            }
+        }
+    }
+
+    /** Relais : la version 1080p du titre, à la même position et dans la même langue. */
+    fun lighterAudioTrack(): StreamAudioTrackDto? {
+        // Fichier de la bibliothèque d'une autre durée que dans Plex : autre montage, pas de relais.
+        val played = timelineDur()
+        if (queue[currentIndex].localKey != null && played > 0L && remuxDurationMs > 0L && kotlin.math.abs(played - remuxDurationMs) > 5_000L) return null
+        val current = serverAudioStreams.firstOrNull { it.id == activeAudioStreamId() }
+        return matchingAudioTrack(current, lighterVersion?.audioStreams.orEmpty())
+    }
+    fun playLighterVersion(autoplay: Boolean) {
+        val version = lighterVersion ?: return
+        val audio = lighterAudioTrack() ?: return
+        val resumePos = timelinePos()
+        val item = queue[currentIndex]
+        lighterVersion = null
+        activeMediaId = version.mediaId
+        serverAudioStreams = version.audioStreams
+        chosenAudioStreamId = audio.id
+        relayAudioIndex = version.audioStreams.indexOf(audio)
+        softwareVideo.forced = false
+        val mime = audioMimeType(audio.codec)
+        val audioDecodable = mime == null || hasPlatformAudioDecoder(mime) || (passthroughEnabled && hasAudioPassthrough(context, mime, audio.channels))
+        // Le remux choisit la piste ; en direct, elle est sélectionnée à l'arrivée des pistes.
+        fallbackLevel = if (audioDecodable || !level1FfmpegAvailable) 0 else 1
+        Log.i(TAG, "Relais ${version.height ?: "?"}p (${version.videoCodec}) pour ${item.ratingKey} à ${resumePos}ms, niveau $fallbackLevel")
+        fallbackNotice = "Version 1080p"
+        load(item, resumePos, level = fallbackLevel, autoplay = autoplay)
     }
 
     DisposableEffect(exoPlayer) {
@@ -1226,44 +1296,73 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                     }
                     return
                 }
-                // La puce vidéo a refusé un x265 qu'elle annonçait savoir lire : la même
-                // source est relue par le décodeur logiciel, avant tout transcodage.
-                val failedVideo = (error as? ExoPlaybackException)
-                    ?.takeIf { it.type == ExoPlaybackException.TYPE_RENDERER }?.rendererFormat
-                if (kind == PlayerErrorKind.UNSUPPORTED && !softwareVideo.forced && softwareVideo.available && softwareVideoAllowed(failedVideo)) {
-                    softwareVideo.forced = true
+                // Format non lisible tel quel : le décodeur logiciel, puis un remux, puis une version
+                // 1080p déjà présente ; le transcodage vidéo complet seulement en dernier recours.
+                // Jamais de boucle : chaque étape n'est tentée qu'une fois par titre.
+                if (kind == PlayerErrorKind.UNSUPPORTED) {
+                    val renderer = (error as? ExoPlaybackException)?.takeIf { it.type == ExoPlaybackException.TYPE_RENDERER }
+                    val failed = renderer?.rendererFormat
+                    val audioFailed = failed?.sampleMimeType?.let(MimeTypes::isAudio) == true
+                    val heavy = failed != null && softwareVideoHeavy(failed.width, failed.height)
                     val resumePos = timelinePos()
                     val item = queue[currentIndex]
-                    Log.i(TAG, "Décodage x265 logiciel pour ${item.ratingKey} à ${resumePos}ms (puce vidéo en échec)")
-                    load(item, resumePos, level = fallbackLevel, autoplay = wasPlayWhenReady)
-                    return
-                }
-                // Format/codec non décodable nativement par ce boîtier : le
-                // serveur sait déjà transcoder (voir transcode/route.ts), donc
-                // avant d'afficher une erreur définitive on bascule au niveau
-                // de repli suivant, à la même position — quasi instantané
-                // (pas d'attente artificielle). Niveau 1 : ffmpeg audio seul
-                // (la vidéo reste copiée en bitstream — c'est l'audio, très
-                // souvent DTS/AC3/TrueHD, qui n'était pas décodable). Niveau
-                // 2 : transcodage complet h264/aac en HLS, dernier recours
-                // (boîtier qui ne décode même pas la vidéo copiée, ex. AV1).
-                // Jamais de boucle : une seule tentative par niveau et par
-                // item, le transcodage peut échouer lui aussi.
-                if (kind == PlayerErrorKind.UNSUPPORTED && fallbackLevel < 2) {
-                    // Puce ET processeur en échec : le niveau 1 recopie la même vidéo, inutile.
-                    fallbackLevel = if (softwareVideo.forced) 2 else fallbackLevel + 1
-                    val resumePos = timelinePos()
-                    val item = queue[currentIndex]
-                    Log.i(TAG, "Repli transcodage niveau $fallbackLevel pour ${item.ratingKey} à ${resumePos}ms (direct-play non décodable)")
-                    fallbackNotice = "Compatibilité optimisée…"
-                    load(item, resumePos, level = fallbackLevel, autoplay = wasPlayWhenReady)
-                    return
+                    val next = nextRecovery(
+                        level = fallbackLevel,
+                        audioFailed = audioFailed,
+                        softwareAllowed = !audioFailed && !softwareVideo.forced && softwareVideo.available && softwareVideoAllowed(failed) &&
+                            (!heavy || com.movviz.nx.mobile.data.SoftwareVideoPrefs.heavyAllowed(context, onlyOption = plexKey == null)),
+                        softwareTried = softwareVideo.forced,
+                        sensitive = softwareVideoSensitive(failed),
+                        chipClaimsSupport = renderer?.rendererFormatSupport == C.FORMAT_HANDLED,
+                        lighterAvailable = lighterAudioTrack() != null,
+                    )
+                    Log.i(TAG, "Lecture impossible au niveau $fallbackLevel pour ${item.ratingKey} à ${resumePos}ms : $next")
+                    when (next) {
+                        PlaybackRecovery.SOFTWARE -> {
+                            softwareVideo.forced = true
+                            load(item, resumePos, level = fallbackLevel, autoplay = wasPlayWhenReady)
+                            return
+                        }
+                        PlaybackRecovery.LIGHTER_VERSION -> {
+                            playLighterVersion(wasPlayWhenReady)
+                            return
+                        }
+                        PlaybackRecovery.REMUX, PlaybackRecovery.TRANSCODE -> {
+                            fallbackLevel = if (next == PlaybackRecovery.REMUX) 1 else 2
+                            fallbackNotice = "Compatibilité optimisée…"
+                            load(item, resumePos, level = fallbackLevel, autoplay = wasPlayWhenReady)
+                            return
+                        }
+                        PlaybackRecovery.GIVE_UP -> Unit
+                    }
                 }
                 errorKind = kind
                 errorMessage = messageFor(kind)
             }
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
                 tracksVersion++
+                // Relais 1080p en lecture directe : la langue écoutée jusque-là, même choisie à la main.
+                if (relayAudioIndex >= 0 && tracks.containsType(C.TRACK_TYPE_AUDIO)) {
+                    val groups = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+                    if (fallbackLevel == 0 && groups.size == serverAudioStreams.size) {
+                        groups.getOrNull(relayAudioIndex)?.takeIf { it.isTrackSupported(0) && !it.isSelected }
+                            ?.let { applyTrackOverride(exoPlayer, C.TRACK_TYPE_AUDIO, it) }
+                    }
+                    relayAudioIndex = -1
+                }
+                // Image qu'aucun décodeur de l'appareil n'accepte (Dolby Vision profil 5…) : Media3
+                // ne signale aucune erreur et joue le son sur un écran noir.
+                if (fallbackLevel < 2 && tracks.containsType(C.TRACK_TYPE_VIDEO) && !tracks.isTypeSupported(C.TRACK_TYPE_VIDEO, true)) {
+                    val resumePos = timelinePos()
+                    Log.w(TAG, "Image illisible sur cet appareil à ${resumePos}ms : autre version ou serveur")
+                    if (lighterAudioTrack() != null) {
+                        playLighterVersion(exoPlayer.playWhenReady)
+                    } else {
+                        fallbackLevel = 2
+                        fallbackNotice = "Compatibilité optimisée…"
+                        load(queue[currentIndex], resumePos, level = 2, autoplay = exoPlayer.playWhenReady)
+                    }
+                }
             }
         }
         exoPlayer.addListener(listener)
@@ -1276,8 +1375,47 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
     // Décodage x265 par le processeur : surveillé, et rendu au serveur s'il ne suit pas.
     val watchdog = remember { SoftwareVideoWatchdog() }
     var softwareDecoding by remember { mutableStateOf(false) }
+    var softwareHeavy by remember { mutableStateOf(false) }
+    var steadySeconds by remember { mutableStateOf(0) }
+    // Vitesse réelle du décodage logiciel, visible dans Diagnostics : seule une vraie tablette la donne.
+    var speedFrames by remember { mutableStateOf(0) }
+    var speedDropped by remember { mutableStateOf(0) }
+    var speedAtMs by remember { mutableStateOf(0L) }
+    var speedSession by remember { mutableStateOf("") }
+    fun reportSoftwareSpeed(final: Boolean) {
+        val counters = exoPlayer.videoDecoderCounters ?: return
+        val now = android.os.SystemClock.elapsedRealtime()
+        val seconds = (now - speedAtMs) / 1000.0
+        if (speedAtMs > 0L && seconds >= 1.0) {
+            val shown = (counters.renderedOutputBufferCount - speedFrames).coerceAtLeast(0) / seconds
+            val lost = (counters.droppedBufferCount - speedDropped).coerceAtLeast(0) / seconds
+            val event = com.movviz.nx.mobile.data.PlaybackTelemetryEvent(
+                type = "sample",
+                mode = "LOGICIEL ${exoPlayer.videoFormat?.let { minOf(it.width, it.height) } ?: "?"}p",
+                device = "${android.os.Build.MODEL} (Android ${android.os.Build.VERSION.RELEASE})",
+                bufAhead = exoPlayer.totalBufferedDuration / 1000.0,
+                pos = timelinePos() / 1000.0,
+                sid = speedSession + if (final) "-abandon" else "",
+                diag = String.format(java.util.Locale.ROOT, "%.1f i/s affichées, %.1f perdues", shown, lost) + if (final) ", abandon" else "",
+            )
+            Log.i(TAG, "${event.mode} : ${event.diag}")
+            scope.launch { repository.reportSoftwareDecoding(event) }
+        }
+        speedFrames = counters.renderedOutputBufferCount
+        speedDropped = counters.droppedBufferCount
+        speedAtMs = now
+    }
     fun leaveSoftwareVideo() {
+        // Sans liaison Plex, personne ne prend le relais : une image moins fluide vaut mieux qu'une erreur.
+        if (plexKey == null) return
+        reportSoftwareSpeed(final = true)
         softwareDecoding = false
+        if (softwareHeavy) com.movviz.nx.mobile.data.SoftwareVideoPrefs.recordTooSlow(context)
+        if (lighterAudioTrack() != null) {
+            Log.w(TAG, "Décodage logiciel trop lent : version 1080p")
+            playLighterVersion(exoPlayer.playWhenReady)
+            return
+        }
         val item = queue[currentIndex]
         val resumePos = timelinePos()
         Log.w(TAG, "Décodage logiciel trop lent pour ${item.ratingKey} à ${resumePos}ms : transcodage serveur")
@@ -1286,12 +1424,27 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         load(item, resumePos, level = 2, autoplay = exoPlayer.playWhenReady)
     }
     LaunchedEffect(softwareDecoding) {
+        var seconds = 0
+        speedAtMs = 0L
+        speedSession = java.util.UUID.randomUUID().toString().take(8)
         while (softwareDecoding) {
             delay(1_000)
+            // Une mesure toutes les 30 s ; une pause la fait repartir de zéro.
+            if (!exoPlayer.playWhenReady) speedAtMs = 0L
+            else if (speedAtMs == 0L || ++seconds % 30 == 0) reportSoftwareSpeed(final = false)
+            // 30 s de lecture sans que l'application soit tuée : la mémoire tient.
+            if (softwareHeavy) {
+                if (exoPlayer.isPlaying) steadySeconds++
+                com.movviz.nx.mobile.data.SoftwareVideoPrefs.setRunning(context, exoPlayer.playWhenReady && steadySeconds < 30)
+            }
             if (softwareDecoding && fallbackLevel < 2 && watchdog.onProgress(
                     android.os.SystemClock.elapsedRealtime(), exoPlayer.currentPosition, exoPlayer.totalBufferedDuration,
                     playing = exoPlayer.playWhenReady && exoPlayer.playbackState != Player.STATE_ENDED,
                     speed = exoPlayer.playbackParameters.speed,
+                    ready = exoPlayer.playbackState == Player.STATE_READY,
+                    // Un décodeur trop lent fait aussi « charger » le lecteur, mais avec une réserve pleine.
+                    waitingForNetwork = exoPlayer.playbackState == Player.STATE_BUFFERING && exoPlayer.isLoading &&
+                        exoPlayer.totalBufferedDuration < 5_500L,
                 )
             ) leaveSoftwareVideo()
         }
@@ -1306,8 +1459,14 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                 watchdog.reset()
                 Log.i(TAG, "Décodeur vidéo : $decoderName")
             }
+            // La taille n'est connue qu'ici, juste après l'ouverture du décodeur.
+            override fun onVideoInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?) {
+                softwareHeavy = softwareDecoding && softwareVideoHeavy(format.width, format.height)
+                steadySeconds = 0
+                com.movviz.nx.mobile.data.SoftwareVideoPrefs.setRunning(context, softwareHeavy)
+            }
             override fun onDroppedVideoFrames(eventTime: AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
-                if (!softwareDecoding || fallbackLevel >= 2 || !watchdog.onDroppedFrames(droppedFrames, elapsedMs)) return
+                if (!softwareDecoding || fallbackLevel >= 2 || !watchdog.onDroppedFrames(droppedFrames, elapsedMs, softwareHeavy)) return
                 leaveSoftwareVideo()
             }
             override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
@@ -1315,7 +1474,10 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
             }
         }
         exoPlayer.addAnalyticsListener(audioPath)
-        onDispose { exoPlayer.removeAnalyticsListener(audioPath) }
+        onDispose {
+            exoPlayer.removeAnalyticsListener(audioPath)
+            com.movviz.nx.mobile.data.SoftwareVideoPrefs.setRunning(context, false)
+        }
     }
 
     // Une piste texte n'est restaurée qu'après que Media3 a exposé les
@@ -2011,7 +2173,9 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                         resumeSeconds = (timelinePos() / 1000.0).coerceAtLeast(0.0),
                         // La piste entendue ici, choisie à la main ou non : la TV joue la même.
                         audioTrack = serverAudioTrackOptions(exoPlayer, serverAudioStreams, activeAudioStreamId())
-                            .takeIf { serverAudioStreams.isNotEmpty() }?.indexOfFirst { it.selected }?.takeIf { it >= 0 },
+                            .takeIf { serverAudioStreams.isNotEmpty() }?.indexOfFirst { it.selected }
+                            ?.let { if (activeMediaId == null) it else mainAudioStreams.indexOf(matchingAudioTrack(serverAudioStreams.getOrNull(it), mainAudioStreams)) }
+                            ?.takeIf { it >= 0 },
                     )
                 },
             )
