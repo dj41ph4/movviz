@@ -11,7 +11,7 @@ foreach ($directory in @('stage\runtime', 'stage\service', 'stage\app', 'stage\u
 foreach ($file in @('runtime\node.exe', 'service\movviz-service.exe', 'app\server.js', 'updater\movviz-updater.exe')) {
     [IO.File]::WriteAllText((Join-Path $fixture "stage\$file"), 'COMPILE TEST ONLY')
 }
-foreach ($file in @('movviz-updater.xml', 'register-updater.ps1', 'update-service.ps1', 'update-worker.ps1')) {
+foreach ($file in @('movviz-updater.xml', 'register-updater.ps1', 'update-service.ps1', 'update-worker.ps1', 'payload.ps1', 'apply-update.ps1')) {
     Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $fixture 'stage\updater')
 }
 & (Join-Path $source 'make-icon.ps1') -OutFile (Join-Path $fixture 'movviz.ico')

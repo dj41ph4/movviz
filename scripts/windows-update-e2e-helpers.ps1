@@ -27,6 +27,24 @@ function Wait-MovvizServicesReady([string]$Version, [int]$TimeoutSeconds = 120, 
     throw "Movviz startup verification failed after $TimeoutSeconds seconds: $($states -join ', '); HTTP: $lastHealth. See Windows-update-diagnostics."
 }
 
+function Remove-MovvizTestInstallation {
+    # Leaves a disposable runner as it was, for the next real installation.
+    if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Restricted to disposable GitHub Actions runners' }
+    $install = Join-Path $env:ProgramFiles 'Movviz'
+    foreach ($name in 'MovvizUpdate', 'Movviz') {
+        Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
+        & "$env:SystemRoot\System32\sc.exe" delete $name | Out-Null
+    }
+    Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$install\*" } | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 3
+    foreach ($folder in $install, (Join-Path $env:ProgramData 'Movviz'), (Join-Path $env:ProgramData 'MovvizUpdater')) {
+        if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+    }
+    Remove-Item 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{7C3F2A10-9E4B-4F8A-A1D2-4B6E0C9F1A22}_is1' -Recurse -Force -ErrorAction SilentlyContinue
+    if (Get-Service -Name Movviz, MovvizUpdate -ErrorAction SilentlyContinue) { throw 'Test services are still registered' }
+    Write-Host 'Test installation removed.'
+}
+
 function Save-MovvizUpdateDiagnostics(
     [string]$Destination,
     [string]$DataRoot = $env:ProgramData,

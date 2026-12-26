@@ -16,7 +16,8 @@ import { usePendingRequests } from "@/lib/requests/usePendingRequests";
 import { usePendingUsers } from "@/lib/auth/usePendingUsers";
 import { useActiveDownloads } from "@/lib/downloads/useActiveDownloads";
 import { useAutoUpdate } from "@/lib/settings/useAutoUpdate";
-import { installSystemUpdate } from "@/lib/updates/installSystemUpdate";
+import { startSystemUpdate, useSystemUpdate } from "@/lib/updates/useSystemUpdate";
+import { updateFailureText, updateStepText } from "@/lib/updates/updateText";
 import { SidebarReleaseFooter, isNewerVersion, type SidebarUpdateInfo } from "./SidebarReleaseFooter";
 import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList } from "lucide-react";
 import "./sidebar-premium.css";
@@ -192,23 +193,17 @@ export function Sidebar({ version }: { version: string }) {
   }, [pendingRequests, pendingUsers, activeDownloads]);
   useEffect(() => { if (!pulseBadge) return; const timeout = window.setTimeout(() => setPulseBadge(null), 2000); return () => window.clearTimeout(timeout); }, [pulseBadge]);
   const { data: updateInfo } = useSWR<SidebarUpdateInfo>(user?.role === "admin" ? `/api/system/update?running=${version}` : null, fetcher, { refreshInterval: 60 * 60 * 1000, revalidateOnFocus: false });
-  const [installing, setInstalling] = useState(false);
-  const installingRef = useRef(false);
+  const systemUpdate = useSystemUpdate(updateInfo);
   const autoUpdate = useAutoUpdate(); const globalState = globalThis as typeof globalThis & { __movvizAutoUpdateTriggered?: boolean };
   const triggerUpdate = async (automatic = false) => {
-    if (installingRef.current) return;
-    installingRef.current = true;
-    setInstalling(true);
-    try {
-      await installSystemUpdate(automatic);
-    } catch (error) { toast("error", t("update.failed", { error: error instanceof Error ? error.message : "unknown" })); }
-    finally { installingRef.current = false; setInstalling(false); }
+    const failure = await startSystemUpdate(updateInfo?.latestVersion ?? undefined, automatic);
+    if (failure) toast("error", updateFailureText(t, failure));
   };
   useEffect(() => {
-    if (updateInfo?.updateAvailable && isNewerVersion(updateInfo.latestVersion, version) && (updateInfo.platform === "win32" || (updateInfo.platform === "darwin" && updateInfo.oneClickSupported === true)) && autoUpdate.enabled && !globalState.__movvizAutoUpdateTriggered) { const timeout = window.setTimeout(() => { if (claimAutomaticUpdate()) void triggerUpdate(true); }, 2000); return () => window.clearTimeout(timeout); }
+    if (updateInfo?.updateAvailable && isNewerVersion(updateInfo.latestVersion, version) && (updateInfo.platform === "win32" || (updateInfo.platform === "darwin" && updateInfo.oneClickSupported === true)) && autoUpdate.enabled && (!systemUpdate.failure || systemUpdate.failure.code === "download_failed") && !globalState.__movvizAutoUpdateTriggered) { const timeout = window.setTimeout(() => { if (claimAutomaticUpdate()) void triggerUpdate(true); }, 2000); return () => window.clearTimeout(timeout); }
   // triggerUpdate deliberately stays out: it is recreated every render.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [updateInfo?.updateAvailable, updateInfo?.platform, updateInfo?.oneClickSupported, autoUpdate.enabled]);
+  }, [updateInfo?.updateAvailable, updateInfo?.platform, updateInfo?.oneClickSupported, autoUpdate.enabled, systemUpdate.failure]);
   const toggleCollapsed = () => { const next = !collapsed; preferenceRef.current = true; window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next)); setCollapsed(next); };
   const visibleNav = NAV.filter((item) => !item.adminOnly || user?.role === "admin");
   const settingsItem = visibleNav.find((item) => item.href === "/settings");
@@ -225,12 +220,12 @@ export function Sidebar({ version }: { version: string }) {
       {/* Collapse/expand toggle, just above the profile divider: right edge when expanded, on the icon column when collapsed. */}
       <button type="button" onClick={toggleCollapsed} aria-expanded={!collapsed} aria-label={t(collapsed ? "sidebar.expand" : "sidebar.collapse")} title={t(collapsed ? "sidebar.expand" : "sidebar.collapse")} className={cn("flex h-8 w-8 items-center justify-center rounded-lg text-ink-dim ring-focus transition-colors duration-150 hover:bg-white/5 hover:text-ink", collapsed ? "ml-3" : "ml-auto mr-1")}>{collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}</button>
       {user && <div className="mt-2 border-t border-white/10 pt-2"><Link href="/profile" aria-label={user.username} className={cn("group flex h-11 items-center rounded-lg ring-focus transition-colors duration-150 hover:bg-white/[0.04]", collapsed ? "justify-center" : "gap-2.5 px-2")}><span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full brand-gradient text-xs font-black text-white">{effectiveAvatar(user) ? <img src={effectiveAvatar(user)!} alt="" className="h-full w-full object-cover" /> : user.username.slice(0, 2).toUpperCase()}</span>{!collapsed && <span className="min-w-0 leading-tight"><span className="block truncate text-sm font-semibold text-ink">{user.username}</span><span className="block truncate text-[11px] font-medium text-ink-dim">{user.role === "admin" ? t("auth.admin") : t("auth.user")}</span></span>}</Link></div>}
-      <SidebarReleaseFooter version={version} collapsed={collapsed} updateInfo={user?.role === "admin" ? updateInfo : undefined} installing={installing} onInstall={() => void triggerUpdate()} labels={{
+      <SidebarReleaseFooter version={version} collapsed={collapsed} updateInfo={user?.role === "admin" ? updateInfo : undefined} installing={systemUpdate.step !== null} failure={systemUpdate.failure ? updateFailureText(t, systemUpdate.failure) : undefined} onInstall={() => void triggerUpdate()} labels={{
         currentVersion: t("update.currentVersion", { version }),
         available: t("update.available", { version: updateInfo?.latestVersion ?? "..." }),
         availableShort: t("update.availableShort", { version: updateInfo?.latestVersion ?? "..." }),
         install: t("update.installNow", { version: updateInfo?.latestVersion ?? "..." }),
-        inProgress: t("update.inProgress"), upToDate: t("update.upToDate"),
+        inProgress: systemUpdate.step ? updateStepText(t, systemUpdate.step) : t("update.inProgress"), retry: t("update.failedRetry"), upToDate: t("update.upToDate"),
       }} />
     </footer>
   </aside>;

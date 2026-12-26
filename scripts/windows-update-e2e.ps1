@@ -12,6 +12,8 @@ if ($setup.ExitCode -ne 0) { throw "Bootstrap installer failed: $($setup.ExitCod
 Write-Host 'Bootstrap installation completed.'
 Wait-MovvizServicesReady -Version $Version
 Write-Host "Bootstrap services and HTTP version $Version verified."
+function Get-UpdaterScripts { (Get-ChildItem -LiteralPath (Join-Path $installRoot 'updater') -Filter '*.ps1' | Sort-Object Name | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName).Hash }) -join ',' }
+$updaterScripts = Get-UpdaterScripts
 $updaterPid = (Get-CimInstance Win32_Service -Filter "Name='MovvizUpdate'").ProcessId
 # Simulate older installed metadata, then restart to invalidate the app's
 # cached version. The update below downloads and runs the real published EXE.
@@ -29,7 +31,7 @@ $deadline = [DateTime]::UtcNow.AddMinutes(15)
 $lastStatus = ''
 do {
     Start-Sleep -Seconds 3
-    if ((Get-Service -Name MovvizUpdate).Status -ne 'Running') { throw 'Movviz Update was stopped during installation' }
+    $updaterStopped = (Get-Service -Name MovvizUpdate).Status -ne 'Running'
     if (Test-Path -LiteralPath (Join-Path $state 'status.json')) {
         try { $status = Get-Content -LiteralPath (Join-Path $state 'status.json') -Raw | ConvertFrom-Json } catch { continue }
         if ($status.status -ne $lastStatus) { Write-Host "Updater status: $($status.status)"; $lastStatus = $status.status }
@@ -39,10 +41,17 @@ do {
             if (-not $health.ok -or $health.version -cne $Version) { throw 'Wrong running version after update' }
             if ((Get-Service -Name Movviz).Status -ne 'Running') { throw 'Movviz service did not recover' }
             if ((Get-CimInstance Win32_Service -Filter "Name='Movviz'").ProcessId -eq $oldMovvizPid) { throw 'Movviz was not actually restarted' }
-            if ((Get-CimInstance Win32_Service -Filter "Name='MovvizUpdate'").ProcessId -ne $updaterPid) { throw 'Updater was killed or restarted during installation' }
-            Write-Host "PASS: published $Version installed by Movviz Update, same updater PID $updaterPid, Movviz running and correct HTTP version."
+            if ((Get-UpdaterScripts) -cne $updaterScripts) {
+                # It has received other scripts: once its work is done, and only
+                # then, it starts again with them.
+                Start-Sleep -Seconds 20
+                if ((Get-Service -Name MovvizUpdate).Status -ne 'Running') { throw 'Movviz Update did not start again with its new scripts' }
+                $updaterPid = 'renewed'
+            } elseif ((Get-CimInstance Win32_Service -Filter "Name='MovvizUpdate'").ProcessId -ne $updaterPid) { throw 'Updater was killed or restarted during installation' }
+            Write-Host "PASS: published $Version installed by Movviz Update, updater PID $updaterPid, Movviz running and correct HTTP version."
             exit 0
         }
     }
+    if ($updaterStopped) { throw 'Movviz Update was stopped during installation' }
 } while ([DateTime]::UtcNow -lt $deadline)
 throw 'Timed out waiting for real Windows update'

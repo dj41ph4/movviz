@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { requireAdmin } from "@/lib/auth/guard";
-import { queueWindowsUpdate, readWindowsUpdateProgress } from "@/lib/updates/windowsUpdateService";
+import { queueWindowsUpdate, readWindowsUpdateProgress, wakeWindowsUpdateService, windowsUpdateAlreadyFailed } from "@/lib/updates/windowsUpdateService";
 import { isAutoUpdateEnabled } from "@/lib/settings/autoUpdate";
 
 const REPO_OWNER = "dj41ph4";
@@ -110,6 +110,7 @@ export async function GET(req: NextRequest) {
     oneClickSupported,
     releaseNotes: latest.body,
     downloadUrl: installerAsset?.browser_download_url ?? null,
+    ...(process.platform === "win32" ? { progress: readWindowsUpdateProgress() } : {}),
     releaseUrl: latest.html_url,
   });
 }
@@ -127,8 +128,19 @@ async function updateWindows(latestVersion: string, latest: NonNullable<Awaited<
     return NextResponse.json({ error: "invalid_installer_name" }, { status: 400 });
   }
 
-  queueWindowsUpdate(latestVersion);
-  return NextResponse.json({ accepted: true, version: latestVersion }, { status: 202 });
+  await wakeWindowsUpdateService();
+  // The page recognises the new states by comparison with this one, on the
+  // server's own clock.
+  const previous = readWindowsUpdateProgress().updatedAt ?? null;
+  try {
+    queueWindowsUpdate(latestVersion);
+  } catch (error) {
+    // Another tab or the automatic mode was faster: follow that update.
+    if (!(error instanceof Error) || error.message !== "update_already_running") throw error;
+    const running = readWindowsUpdateProgress();
+    return NextResponse.json({ accepted: true, version: running.version ?? latestVersion }, { status: 202 });
+  }
+  return NextResponse.json({ accepted: true, version: latestVersion, previous }, { status: 202 });
 }
 
 // Downloads the pre-built tarball (linux-release-build.yml, or
@@ -228,9 +240,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "already_latest" }, { status: 400 });
   }
 
+  if (isWindows && options?.automatic === true && windowsUpdateAlreadyFailed(latestVersion)) {
+    return NextResponse.json({ error: "previous_attempt_failed" }, { status: 409 });
+  }
+
   try {
     return isWindows ? await updateWindows(latestVersion, latest) : await updateTarball(tarballAsset!, latestVersion, latest);
   } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
 }

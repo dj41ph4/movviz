@@ -1,3 +1,15 @@
+## v1.29.67 — 26 december 2026
+
+### Windows
+
+- De update met één klik slaagt nu ook als een Movviz-bestand nog heel even in gebruik is, als er iets wordt afgespeeld of als het Windows-venster "Services" openstaat. In die gevallen kon de update eindeloos blijven draaien en de pc zonder Movviz achterlaten.
+- Movviz blijft werken terwijl de nieuwe bestanden worden gekopieerd. Het stopt alleen voor de overstap naar de nieuwe versie.
+- Als de nieuwe versie niet kan worden geïnstalleerd of niet start, wordt de vorige versie automatisch teruggezet en opnieuw gestart, ook na een stroomstoring.
+- De pagina toont het downloadpercentage en de huidige stap. Mislukt de update, dan staat de reden erbij en kun je het opnieuw proberen. De status blijft zichtbaar na het herladen van de pagina.
+- Een onderbroken download wordt automatisch opnieuw geprobeerd.
+- Een met de hand gewijzigde poort in de Movviz-service blijft bij updates behouden.
+- Is Movviz na een eerdere mislukte update van de pc verdwenen, dan volstaat het om het installatieprogramma één keer uit te voeren. Het account en de instellingen blijven behouden.
+
 ## v1.29.66 — 25 december 2026
 
 ### Android mobiel

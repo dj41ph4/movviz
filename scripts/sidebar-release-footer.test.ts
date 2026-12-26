@@ -18,7 +18,7 @@ vm.runInNewContext(compiled, { module: componentModule, exports: componentModule
 const Footer = componentModule.exports.SidebarReleaseFooter;
 const base: SidebarReleaseFooterProps = {
   version: "1.25.166", collapsed: false, installing: false, onInstall: () => {},
-  labels: { currentVersion: "Version actuelle : 1.25.166", available: "Mise à jour 1.25.167 disponible", availableShort: "Mise à jour v1.25.167", install: "Installer 1.25.167", inProgress: "Mise à jour en cours", upToDate: "À jour" },
+  labels: { currentVersion: "Version actuelle : 1.25.166", available: "Mise à jour 1.25.167 disponible", availableShort: "Mise à jour v1.25.167", install: "Installer 1.25.167", inProgress: "Mise à jour en cours", retry: "Réessayer", upToDate: "À jour" },
 };
 const render = (props: Partial<SidebarReleaseFooterProps> = {}) => renderToStaticMarkup(createElement(Footer, { ...base, ...props }));
 
@@ -54,6 +54,16 @@ test("compact update action remains accessible and installation disables duplica
   assert.match(html, /<button[^>]*disabled=""/);
   assert.match(html, /aria-label="Mise à jour en cours"/);
   assert.match(html, /animate-spin/);
+});
+
+test("a failed update keeps its reason visible and offers another attempt", () => {
+  const updateInfo = { platform: "win32", oneClickSupported: true, latestVersion: "1.25.167", updateAvailable: true };
+  const html = render({ failure: "Un fichier est utilisé.", updateInfo });
+  assert.match(html, /aria-label="Réessayer"/);
+  assert.match(html, />Un fichier est utilisé\.<\/p>/);
+  assert.doesNotMatch(html, /disabled=""/);
+  assert.doesNotMatch(render({ failure: "Un fichier est utilisé.", installing: true, updateInfo }), /Un fichier est utilisé/);
+  assert.match(render({ failure: "Un fichier est utilisé.", collapsed: true, updateInfo }), /title="Un fichier est utilisé\."/);
 });
 
 test("unavailable release checks never falsely report up to date", () => {

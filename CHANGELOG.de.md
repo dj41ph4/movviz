@@ -1,3 +1,15 @@
+## v1.29.67 — 26. Dezember 2026
+
+### Windows
+
+- Das Update mit einem Klick gelingt jetzt auch dann, wenn eine Movviz-Datei noch kurz verwendet wird, gerade etwas abgespielt wird oder das Windows-Fenster „Dienste“ geöffnet ist. In diesen Fällen konnte es endlos laufen und den PC ohne Movviz zurücklassen.
+- Movviz läuft weiter, während die neuen Dateien kopiert werden. Es wird nur für den Wechsel der Version angehalten.
+- Lässt sich die neue Version nicht installieren oder startet sie nicht, wird die vorherige Version automatisch wiederhergestellt und neu gestartet, auch nach einem Stromausfall.
+- Die Seite zeigt den Fortschritt des Downloads in Prozent und den aktuellen Schritt an. Bei einem Fehler nennt sie den Grund und bietet einen neuen Versuch an. Der Status bleibt nach dem Neuladen der Seite erhalten.
+- Ein unterbrochener Download wird automatisch wiederholt.
+- Ein von Hand geänderter Port im Movviz-Dienst bleibt bei Updates erhalten.
+- Ist Movviz nach einem früheren fehlgeschlagenen Update vom PC verschwunden, genügt es, das Installationsprogramm einmal auszuführen. Konto und Einstellungen bleiben erhalten.
+
 ## v1.29.66 — 25. Dezember 2026
 
 ### Android mobil

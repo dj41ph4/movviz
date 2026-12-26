@@ -42,8 +42,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ArchitecturesAllowed=x64compatible
 PrivilegesRequired=admin
 SetupLogging=yes
-; We explicitly stop Movviz in ssInstall. Restart Manager must never stop the
-; independent updater that is currently executing this installer.
+; updater\apply-update.ps1 stops Movviz itself, once every file is copied. Restart
+; Manager must never stop the independent updater executing this installer.
 CloseApplications=no
 RestartApplications=no
 ; --- Data/settings live outside Program Files, like any pro app ---
@@ -62,26 +62,24 @@ Name: "{commonappdata}\{#AppName}"; Permissions: users-modify
 Name: "{commonappdata}\{#AppName}\logs"; Permissions: users-modify
 
 [InstallDelete]
-; Wipe the app + service payload before recopying on every install/update, so
-; a version that drops a dependency doesn't leave stale files behind. Runs
-; after the service is already stopped (see the CurStepChanged handler in the
-; [Code] section), so nothing is locked. User data in ProgramData is untouched.
-Type: filesandordirs; Name: "{app}\app"
-Type: filesandordirs; Name: "{app}\runtime"
-Type: filesandordirs; Name: "{app}\service"
+; Only the staging folders of an earlier attempt. The installed program itself
+; is never deleted here: Movviz keeps running while the new files are copied,
+; and updater\apply-update.ps1 swaps the two afterwards, reversibly.
+Type: filesandordirs; Name: "{app}\new"
+Type: filesandordirs; Name: "{app}\new.next"
 
 [Files]
 ; Bundled Node runtime.
-Source: "stage\runtime\*"; DestDir: "{app}\runtime"; Flags: recursesubdirs ignoreversion
-; Service manager (NSSM).
-Source: "stage\service\*"; DestDir: "{app}\service"; Flags: recursesubdirs ignoreversion
+Source: "stage\runtime\*"; DestDir: "{app}\new\runtime"; Flags: recursesubdirs ignoreversion
+; Service manager (WinSW).
+Source: "stage\service\*"; DestDir: "{app}\new\service"; Flags: recursesubdirs ignoreversion
+; The application (Next.js standalone server + assets).
+Source: "stage\app\*"; DestDir: "{app}\new\app"; Flags: recursesubdirs ignoreversion createallsubdirs
 ; Separate service: never delete its directory or replace its running wrapper.
 ; PowerShell uses the Windows runtime, independent from app/runtime payloads.
 Source: "stage\updater\movviz-updater.exe"; DestDir: "{app}\updater"; Flags: onlyifdoesntexist
 Source: "stage\updater\*.xml"; DestDir: "{app}\updater"; Flags: ignoreversion
 Source: "stage\updater\*.ps1"; DestDir: "{app}\updater"; Flags: ignoreversion
-; The application (Next.js standalone server + assets).
-Source: "stage\app\*"; DestDir: "{app}\app"; Flags: recursesubdirs ignoreversion createallsubdirs
 ; Icon + web shortcut.
 Source: "movviz.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Movviz.url"; DestDir: "{app}"; Flags: ignoreversion
@@ -104,14 +102,29 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; support CreateInputOptionPage/CreateCustomPage (only the installer does),
 ; which crashed the uninstaller with "Cannot call CreateInputOptionPage".
 [CustomMessages]
+ApplyStatus=Starting the new version of Movviz...
+ApplyRestored=The new version could not be installed. Your previous version of Movviz has been put back and is running again.%n%nDetails: %1
+ApplyFailed=Movviz could not be started. Restart Windows, then run this installer again.%n%nDetails: %1
 DataDeleteWarnText=All your personal data (libraries, history, downloads, settings) will be permanently deleted. Continue?
 
+french.ApplyStatus=Démarrage de la nouvelle version de Movviz...
+french.ApplyRestored=La nouvelle version n'a pas pu être installée. Votre version précédente de Movviz a été remise en place et fonctionne de nouveau.%n%nDétails : %1
+french.ApplyFailed=Movviz n'a pas pu démarrer. Redémarrez Windows, puis relancez cet installeur.%n%nDétails : %1
 french.DataDeleteWarnText=Toutes vos données personnelles (bibliothèques, historique, téléchargements, réglages) seront définitivement supprimées. Continuer ?
 
+italian.ApplyStatus=Avvio della nuova versione di Movviz...
+italian.ApplyRestored=Non è stato possibile installare la nuova versione. La versione precedente di Movviz è stata ripristinata ed è di nuovo in funzione.%n%nDettagli: %1
+italian.ApplyFailed=Impossibile avviare Movviz. Riavvia Windows, poi esegui di nuovo questo programma di installazione.%n%nDettagli: %1
 italian.DataDeleteWarnText=Tutti i tuoi dati personali (librerie, cronologia, download, impostazioni) verranno eliminati definitivamente. Continuare?
 
+dutch.ApplyStatus=De nieuwe versie van Movviz wordt gestart...
+dutch.ApplyRestored=De nieuwe versie kon niet worden geïnstalleerd. Uw vorige versie van Movviz is teruggezet en werkt weer.%n%nDetails: %1
+dutch.ApplyFailed=Movviz kon niet worden gestart. Start Windows opnieuw op en voer dit installatieprogramma opnieuw uit.%n%nDetails: %1
 dutch.DataDeleteWarnText=Al uw persoonlijke gegevens (bibliotheken, geschiedenis, downloads, instellingen) worden definitief verwijderd. Doorgaan?
 
+german.ApplyStatus=Die neue Version von Movviz wird gestartet...
+german.ApplyRestored=Die neue Version konnte nicht installiert werden. Ihre vorherige Movviz-Version wurde wiederhergestellt und läuft wieder.%n%nDetails: %1
+german.ApplyFailed=Movviz konnte nicht gestartet werden. Starten Sie Windows neu und führen Sie dieses Installationsprogramm erneut aus.%n%nDetails: %1
 german.DataDeleteWarnText=Alle Ihre persönlichen Daten (Bibliotheken, Verlauf, Downloads, Einstellungen) werden endgültig gelöscht. Fortfahren?
 
 [Code]
@@ -152,48 +165,56 @@ begin
   Sleep(500);
 end;
 
-{ Runs before any file is copied. If a previous install's service is still
-  running, stop and unregister it now — otherwise the running node.exe and
-  its loaded files would be locked and the update's file copy could fail
-  partway through. Safe to call on a fresh install too: FileExists guards it,
-  and stopping/uninstalling an already-absent service is a harmless no-op. }
-procedure StopAndRemoveExistingService();
 var
-  ServiceExe: String;
+  { 0: installed. 20: previous version put back. Anything else: not usable. }
+  ApplyResult: Integer;
+
+function RunUpdaterScript(Script, Parameters: String): Integer;
+var
   ResultCode: Integer;
 begin
-  ServiceExe := ExpandConstant('{app}\service\movviz-service.exe');
-  if FileExists(ServiceExe) then
-  begin
-    Exec(ServiceExe, 'stop', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    Exec(ServiceExe, 'uninstall', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  end;
-  KillMovvizNodeProcesses();
+  if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\updater\') + Script + '"' + Parameters,
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Result := ResultCode
+  else
+    Result := 21;
+  Log(Format('%s: exit code %d', [Script, Result]));
+end;
+
+{ The reason written by apply-update.ps1, for the person or the support. }
+function ApplyDetails(): String;
+var
+  Content: AnsiString;
+begin
+  Result := '';
+  if LoadStringFromFile(ExpandConstant('{commonappdata}\MovvizUpdater\last-install.json'), Content) then
+    Result := String(Content);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
-var
-  ResultCode: Integer;
-  ServiceExe: String;
 begin
-  if CurStep = ssInstall then
-    StopAndRemoveExistingService();
   if CurStep = ssPostInstall then
   begin
-    if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-      '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\updater\register-updater.ps1') + '"',
-      '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-      RaiseException('Cannot launch Movviz Update registration');
-    if ResultCode <> 0 then
-      RaiseException('Cannot register or start Movviz Update. See setup log.');
-    ServiceExe := ExpandConstant('{app}\service\movviz-service.exe');
-    if not Exec(ServiceExe, 'install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-      RaiseException('Cannot register Movviz');
-    if ResultCode <> 0 then RaiseException('Movviz service registration failed');
-    if not Exec(ServiceExe, 'start', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-      RaiseException('Cannot start Movviz');
-    if ResultCode <> 0 then RaiseException('Movviz service start failed');
+    WizardForm.StatusLabel.Caption := CustomMessage('ApplyStatus');
+    ApplyResult := RunUpdaterScript('apply-update.ps1', ' -Version {#AppVersion}');
+    Log('Apply report: ' + ApplyDetails());
+    { Movviz itself comes first: a problem with the update service must not
+      leave the computer without it. }
+    if RunUpdaterScript('register-updater.ps1', '') <> 0 then
+      Log('Movviz Update could not be registered or started');
+    if ApplyResult = 20 then
+      SuppressibleMsgBox(FmtMessage(CustomMessage('ApplyRestored'), [ApplyDetails()]), mbError, MB_OK, IDOK)
+    else if ApplyResult <> 0 then
+      SuppressibleMsgBox(FmtMessage(CustomMessage('ApplyFailed'), [ApplyDetails()]), mbCriticalError, MB_OK, IDOK);
   end;
+end;
+
+{ Raising an exception after the files are copied would still end with exit
+  code 0: the update service needs to know that the version was refused. }
+function GetCustomSetupExitCode(): Integer;
+begin
+  Result := ApplyResult;
 end;
 
 { Data removal at uninstall: the app deliberately keeps user data (libraries,
@@ -223,7 +244,7 @@ begin
 end;
 
 [Run]
-; Service installation/start is checked in ssPostInstall above.
+; Service installation/start is done and checked in ssPostInstall above.
 ; Offer to open Movviz in the browser after install.
 Filename: "{app}\Movviz.url"; Description: "Open Movviz"; \
   Flags: postinstall shellexec skipifsilent nowait
@@ -238,4 +259,11 @@ Filename: "{app}\service\movviz-service.exe"; Parameters: "uninstall"; \
   Flags: runhidden waituntilterminated; RunOnceId: "RemoveMovvizService"
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{app}\app\.next\cache"
+; Moved into place after the copy, so the uninstall log does not know them.
+Type: filesandordirs; Name: "{app}\app"
+Type: filesandordirs; Name: "{app}\runtime"
+Type: filesandordirs; Name: "{app}\service"
+Type: filesandordirs; Name: "{app}\new"
+Type: filesandordirs; Name: "{app}\new.next"
+Type: filesandordirs; Name: "{app}\old"
+Type: files; Name: "{app}\swap.json"

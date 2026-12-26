@@ -38,6 +38,8 @@ jobs:
       - name: Verify Windows updater
         shell: powershell
         run: |
+          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts\windows-update-payload.test.ps1
+          if ($LASTEXITCODE -ne 0) { throw "Reversible replacement tests failed" }
           powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts\windows-update-worker.test.ps1
           if ($LASTEXITCODE -ne 0) { throw "Updater worker tests failed" }
           powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts\windows-update-e2e-helpers.test.ps1
@@ -70,6 +72,27 @@ jobs:
         with:
           name: Movviz-Setup
           path: dist\Movviz-Setup-*.exe
+
+      # An installer that cannot update the version people have must never be
+      # published: real services, real files, from the latest published setup.
+      - name: Verify the update from the published version
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        timeout-minutes: 20
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $published = gh release list --limit 30 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' |
+            Where-Object { $_ -match '^v\d+\.\d+\.\d+$' -and [version]$_.Substring(1) -lt [version]$version } |
+            Sort-Object { [version]$_.Substring(1) } -Descending
+          foreach ($tag in $published) {
+            gh release download $tag --pattern "Movviz-Setup-*.exe" --dir published
+            if ($LASTEXITCODE -eq 0) { $from = $tag.Substring(1); break }
+          }
+          if (-not $from) { throw 'No published installer to update from' }
+          & scripts\windows-update-real.ps1 -Installer (Resolve-Path "published\Movviz-Setup-$from.exe") -From $from -Candidate (Resolve-Path "dist\Movviz-Setup-$version.exe") -CandidateVersion $version -Direct -Cleanup
+          if ($LASTEXITCODE -ne 0) { throw "Update from $from failed" }
 
       - name: Extract release notes
         run: node scripts/extract-changelog.mjs

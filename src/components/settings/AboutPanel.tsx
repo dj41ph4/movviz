@@ -11,7 +11,10 @@ import { toast } from "@/components/ui/Toast";
 import { RefreshCcw, Download, Loader2, CheckCircle2, ExternalLink, Sparkles, RotateCcw } from "lucide-react";
 import { useVersion } from "@/lib/version/VersionContext";
 import { useAutoUpdate } from "@/lib/settings/useAutoUpdate";
-import { installSystemUpdate } from "@/lib/updates/installSystemUpdate";
+import { startSystemUpdate, useSystemUpdate } from "@/lib/updates/useSystemUpdate";
+import { updateFailureText, updateStepText } from "@/lib/updates/updateText";
+import type { WindowsUpdateProgress } from "@/lib/updates/windowsUpdateService";
+import { SystemUpdateFailed, SystemUpdateProgress } from "@/components/system/SystemUpdateStatus";
 import { LegalLinks } from "@/components/legal/PrivacyConsent";
 
 interface UpdateCheck {
@@ -23,6 +26,7 @@ interface UpdateCheck {
   downloadUrl: string | null;
   releaseNotes: string | null;
   releaseUrl: string;
+  progress?: WindowsUpdateProgress;
 }
 
 function fetcher(url: string) {
@@ -34,7 +38,7 @@ export function AboutPanel() {
   const version = useVersion();
   const { data, mutate, isLoading } = useSWR<UpdateCheck>("/api/system/update", fetcher);
   const [checking, setChecking] = useState(false);
-  const [installing, setInstalling] = useState(false);
+  const { step, failure } = useSystemUpdate(data);
   const autoUpdate = useAutoUpdate();
 
   const checkNow = async () => {
@@ -47,14 +51,8 @@ export function AboutPanel() {
   };
 
   const installNow = async () => {
-    setInstalling(true);
-    try {
-      await installSystemUpdate();
-    } catch (error) {
-      toast("error", t("update.failed", { error: error instanceof Error ? error.message : "unknown" }));
-    } finally {
-      setInstalling(false);
-    }
+    const failed = await startSystemUpdate(data?.latestVersion ?? undefined);
+    if (failed) toast("error", updateFailureText(t, failed));
   };
 
   return (
@@ -170,22 +168,22 @@ export function AboutPanel() {
           )}
 
           <AnimatePresence>
-            {data?.updateAvailable && data.oneClickSupported && (
+            {data?.updateAvailable && data.oneClickSupported && !failure && (
               <motion.button
                 initial={{ opacity: 0, scale: 0.9, y: -8 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.9 }}
                 transition={{ type: "spring", stiffness: 400, damping: 28 }}
                 onClick={installNow}
-                disabled={installing}
+                disabled={step !== null}
                 className={cn(
                   "flex h-10 items-center gap-2 rounded-xl brand-gradient px-4 text-sm font-bold text-white",
                   "disabled:opacity-70",
                   "animate-pulse-glow"
                 )}
               >
-                {installing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                {installing ? t("update.inProgress") : t("update.installNow", { version: data.latestVersion ?? "" })}
+                {step ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                {step ? updateStepText(t, step) : t("update.installNow", { version: data.latestVersion ?? "" })}
               </motion.button>
             )}
           </AnimatePresence>
@@ -208,6 +206,8 @@ export function AboutPanel() {
             )}
           </AnimatePresence>
         </div>
+        {step && <SystemUpdateProgress step={step} />}
+        {!step && failure && <SystemUpdateFailed failure={failure} onRetry={() => void installNow()} downloadUrl={data?.downloadUrl} />}
       </div>
     </div>
   );

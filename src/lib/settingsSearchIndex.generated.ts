@@ -808,8 +808,6 @@ export const SETTINGS_SEARCH_KEYS: Record<string, string[]> = {
     "settings.smartConfigSmart",
     "settings.smartConfigTitle",
     "update.available",
-    "update.failed",
-    "update.inProgress",
     "update.installNow",
   ],
 };

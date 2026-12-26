@@ -13,37 +13,71 @@ Les demandes manuelles restent disponibles indépendamment de ce réglage.
 L'API administrateur dépose uniquement une version dans
 `%ProgramData%\MovvizUpdater`, accessible en écriture à SYSTEM et aux
 administrateurs. Le service récupère la release officielle correspondante,
-refuse les rétrogradations, vérifie la taille et l'empreinte SHA256 GitHub,
-puis exécute l'installateur silencieux depuis son propre arbre de processus.
-Il utilise PowerShell Windows ; la suppression de `app`, `runtime` et `service`
-pendant l'installation ne touche donc pas son exécution.
+refuse les rétrogradations, vérifie la taille et l'empreinte SHA256 GitHub
+(trois tentatives), puis exécute l'installateur silencieux depuis son propre
+arbre de processus. Si le service est arrêté, Movviz le relance au clic.
+
+## Un remplacement réversible
+
+L'installateur n'efface jamais le programme en place :
+
+1. il copie la nouvelle version dans `{app}\new` pendant que Movviz tourne ;
+2. `updater\apply-update.ps1` arrête Movviz et ses processus restants, puis
+   échange les dossiers par renommage : l'ancien programme passe dans
+   `{app}\old`, le nouveau prend sa place ;
+3. Movviz redémarre et doit répondre avec la version exacte attendue ;
+4. alors seulement `{app}\old` est supprimé.
+
+À la moindre erreur, l'ancienne version est remise en place et relancée. Le
+fichier `{app}\swap.json` n'existe que pendant l'échange : après une coupure de
+courant, Movviz Update le trouve au démarrage et restaure l'ancienne version.
+
+Situations prévues : fichier ouvert brièvement par un antivirus (nouvelles
+tentatives pendant une minute), fichier gardé ouvert par un programme (retour en
+arrière, le programme est nommé), `ffmpeg` encore actif, console ouverte dans le
+dossier, fenêtre Services ouverte. Le service Movviz n'est plus désinscrit
+pendant une mise à jour : Windows le gardait « marqué pour suppression » tant
+qu'un outil le regardait, et il ne pouvait plus être recréé.
+
+Un port, un dossier de médias ou de configuration modifié à la main dans
+`service\movviz-service.xml` est reporté dans la nouvelle version.
+
+Cette logique est dans l'installateur : elle profite donc aussi aux versions déjà
+installées (à partir de la 1.27.07), dont le service de mise à jour plus ancien
+télécharge et lance simplement le nouvel installateur.
 
 Le wrapper `updater\movviz-updater.exe` porte un nom distinct, reste hors des
-dossiers remplacés et n'est pas écrasé tant qu'il existe. Les scripts sont
-chargés une fois au démarrage du service ; leur remplacement n'interrompt pas
-le travail en cours et ils seront rechargés au prochain redémarrage du service.
+dossiers remplacés et n'est pas écrasé tant qu'il existe. Quand ses scripts ont
+changé, le service se relance de lui-même une fois la mise à jour terminée.
 
-L'installateur vérifie les codes de retour de l'enregistrement et du démarrage
-des deux services. Le service Update attend ensuite que `/api/healthz` réponde
-avec la version exacte demandée. L'interface garde l'état de progression jusqu'à
-cette confirmation et affiche les erreurs remontées.
+## Ce que voit la personne
 
-Diagnostic : `status.json`, les journaux WinSW et `setup-<version>-<date>.log`
-restent dans `%ProgramData%\MovvizUpdater`. Une installation interrompue n'est
-pas rejouée silencieusement au redémarrage. En cas d'échec, le service essaie de
-relancer Movviz ; il ne restaure pas automatiquement une ancienne installation.
-Les données de `%ProgramData%\Movviz` restent conservées.
+Téléchargement (avec pourcentage), installation, redémarrage, puis rechargement
+de la page. En cas d'échec : la raison, l'assurance que la version actuelle
+fonctionne toujours, « Réessayer » et le téléchargement de l'installateur. L'état
+est retrouvé après un rechargement de la page. Le mode automatique ne retente pas
+une version que ce PC vient de refuser, sauf si seul le téléchargement a échoué ;
+un clic reste toujours accepté.
 
-Pour les installations antérieures à cette version, installer une fois la
-nouvelle release manuellement afin de créer Movviz Update : l'ancien mécanisme
-ne peut pas se réparer lui-même de manière fiable.
+## Diagnostic
 
-Vérifications : tests Node de la file et de l'API, sept scénarios PowerShell
-avec réseau/installateur/services simulés, compilation réelle du script Inno
-Setup avec charge utile inerte, puis build de production. Ces contrôles ne
-remplacent pas un essai d'installation et de mise à jour sur une machine Windows
-avec les deux services en fonctionnement. La CI de release effectue aussi cet
-essai sur un runner jetable : installation réelle, simulation de métadonnées
-d'une ancienne version, téléchargement de l'EXE publié et mise à jour complète.
-Elle vérifie la version HTTP finale et que le PID du service Update ne change
-pas pendant le remplacement de Movviz.
+`status.json`, `last-install.json`, les journaux WinSW et les dix derniers
+`setup-<version>-<date>.log` restent dans `%ProgramData%\MovvizUpdater`.
+Codes de sortie de l'installateur : 0 installé, 20 ancienne version remise en
+place, 21 aucune version utilisable. Les données de `%ProgramData%\Movviz` ne
+sont jamais touchées.
+
+Pour une installation antérieure à la 1.27.07, ou laissée sans Movviz par une
+mise à jour ratée d'une ancienne version, relancer une fois l'installateur à la
+main : il répare le programme et conserve les données.
+
+## Vérifications
+
+- `windows-update-payload.test.ps1` : échange réversible sur de vrais fichiers
+  verrouillés, avec interruption à chaque étape ;
+- `windows-update-worker.test.ps1` : téléchargement, empreinte, délais, raisons ;
+- `windows-update-service.test.ts` : file, API et suivi dans le navigateur ;
+- `windows-update-real.ps1` et `windows-install-real.ps1` : vraies installations
+  sur un Windows jetable de GitHub (mise à jour depuis une version publiée,
+  première installation, réparation, désinstallation) ;
+- `windows-update-e2e.ps1` : mise à jour vers l'installateur publié.
