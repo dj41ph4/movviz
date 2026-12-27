@@ -10,6 +10,7 @@
  * miroir du pattern `__movvizMseManifests` (mse/source.ts) et
  * `__movvizTranscodeSessions` (transcodeSessions.ts).
  */
+import { dolbyVision5Filter } from "@/lib/playback/ffmpeg/dolbyVision5";
 import { spawn, type ChildProcess } from "node:child_process";
 import { resolveFfmpegBinary } from "../engine/mediaRuntime";
 import { webvttSidecarArgs } from "./webvttSidecar";
@@ -33,9 +34,11 @@ export const AUDIO_BITRATE_K = 192;
  * (scale=min(W,iw):-2), donc un fichier 1080p en profil 4K reste en 1080p.
  */
 export type FfmpegQuality = "original" | "4k" | "2k" | "fhd" | "hd";
+/** « leger » : réservé au repli des appareils, jamais proposé dans un menu. */
+export type ServerFfmpegQuality = FfmpegQuality | "leger";
 
 export const FFMPEG_QUALITY_PRESETS: Record<
-  FfmpegQuality,
+  ServerFfmpegQuality,
   { maxWidth: number | null; maxrateK: number | null; bufsizeK: number | null }
 > = {
   original: { maxWidth: null, maxrateK: null, bufsizeK: null },
@@ -43,10 +46,31 @@ export const FFMPEG_QUALITY_PRESETS: Record<
   "2k": { maxWidth: 2560, maxrateK: 6500, bufsizeK: 13000 },
   fhd: { maxWidth: 1920, maxrateK: 4000, bufsizeK: 8000 },
   hd: { maxWidth: 1280, maxrateK: 2200, bufsizeK: 4400 },
+  // Dernier recours d'un appareil qui ne lit pas la vidéo : le moins de calcul possible.
+  leger: { maxWidth: 1280, maxrateK: 4000, bufsizeK: 8000 },
 };
 
-export function isFfmpegQuality(v: unknown): v is FfmpegQuality {
-  return v === "original" || v === "4k" || v === "2k" || v === "fhd" || v === "hd";
+export function isFfmpegQuality(v: unknown): v is ServerFfmpegQuality {
+  return v === "original" || v === "4k" || v === "2k" || v === "fhd" || v === "hd" || v === "leger";
+}
+
+/**
+ * Arguments vidéo du profil « leger ». Mesuré sur une 4K x265 10 bits : 57 % de
+ * temps processeur en moins qu'un transcodage 1080p à 15 Mb/s, presque tout le
+ * reste étant le décodage de la source. Le HDR est gardé tel quel (aucune
+ * conversion, trop coûteuse) mais étiqueté SDR : sans cela, un appareil
+ * traiterait ce H.264 8 bits comme du HDR.
+ */
+export function lightVideoArgs(hdr: boolean, dolbyVision5 = false): string[] {
+  const { maxWidth, maxrateK, bufsizeK } = FFMPEG_QUALITY_PRESETS.leger;
+  const sdrTags = hdr ? ",setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709" : "";
+  return [
+    "-vf", dolbyVision5 ? dolbyVision5Filter(maxWidth!) : `scale=min(${maxWidth}\\,iw):-2:flags=fast_bilinear${sdrTags}`,
+    "-c:v", "libx264", "-preset", "ultrafast",
+    "-g", "48", "-keyint_min", "48", "-sc_threshold", "0",
+    "-crf", "23", "-maxrate", `${maxrateK}k`, "-bufsize", `${bufsizeK}k`,
+    "-pix_fmt", "yuv420p",
+  ];
 }
 
 // Audio copiable en remux local — VOLONTAIREMENT plus stricte que la
@@ -63,7 +87,7 @@ export interface StartRemuxOptions {
   seekToSec?: number;
   audioBitrateK?: number;
   /** Profil de compression vidéo — "original" = copie bit-exacte (défaut). */
-  quality?: FfmpegQuality;
+  quality?: ServerFfmpegQuality;
 }
 
 interface RemuxSession {
@@ -214,7 +238,7 @@ export async function isFfmpegAvailable(): Promise<boolean> {
   return cachedFfmpeg;
 }
 
-function sessionKey(ratingKey: string, userId: string, audioIndex: number, seekSec: number, quality: FfmpegQuality): string {
+function sessionKey(ratingKey: string, userId: string, audioIndex: number, seekSec: number, quality: ServerFfmpegQuality): string {
   return `${ratingKey}:${userId}:${audioIndex}:${seekSec}:${quality}`;
 }
 
@@ -290,10 +314,17 @@ export function startRemux(
 
   const args: string[] = ["-v", "error", ...(remoteSource ? ["-headers", `X-Plex-Token: ${token}\r\n`] : [])];
   if (seekSec > 0) args.push("-ss", String(seekSec));
+  // 8 s d'avance d'un trait pour démarrer vite (ffmpeg 6.1 au moins), puis à peine plus vite que
+  // la lecture : jamais tout le processeur en continu.
+  // Filtre de décodage sauté sur les images dont aucune autre ne dépend : 6 à 17 % de calcul
+  // en moins, qualité mesurée identique une fois réduit en 720p.
+  if (quality === "leger") args.push("-readrate", "1.5", "-readrate_initial_burst", "8", "-skip_loop_filter:v", "noref");
   args.push("-i", ref.sourceUrl);
   args.push("-map", "0:v:0", "-map", `0:a:${audioIndex}`);
   const preset = FFMPEG_QUALITY_PRESETS[quality];
-  if (preset.maxWidth && preset.maxrateK) {
+  if (quality === "leger") {
+    args.push(...lightVideoArgs(ref.hdr === true, ref.dolbyVision5 === true));
+  } else if (preset.maxWidth && preset.maxrateK) {
     // Transcode local pensé NAS : downscale (jamais d'upscale — la source
     // est plafonnée par min(W,iw)) + libx264 ULTRAFAST (pas veryfast :
     // l'encodage logiciel est le goulot d'étranglement d'un NAS ARM/SoC —

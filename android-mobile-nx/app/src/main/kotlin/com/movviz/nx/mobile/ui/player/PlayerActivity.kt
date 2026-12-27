@@ -730,6 +730,12 @@ private fun PlayerScreen(
     var remuxActive by remember { mutableStateOf(false) }
     var remuxBaseMs by remember { mutableStateOf(0L) }
     var remuxDurationMs by remember { mutableStateOf(0L) }
+    // Niveau 2 par le ffmpeg de Movviz (720p, le moins lourd pour le serveur) quand il l'annonce.
+    // Plex ne vient qu'après deux échecs de ce flux.
+    var lightTranscode by remember { mutableStateOf(false) }
+    var lightRetried by remember { mutableStateOf(false) }
+    // Tout dernier recours : même débit réduit, le serveur n'a pas de puce vidéo.
+    var lightPlex by remember { mutableStateOf(false) }
     // Pistes audio du titre selon le serveur, comme le menu du desktop : un flux
     // remuxé ou transcodé ne contient qu'une seule piste, le lecteur ne peut donc
     // pas être la source de la liste.
@@ -870,7 +876,8 @@ private fun PlayerScreen(
         pendingSeekTarget = null
         pendingSeekOrigin = null
         loading = true
-        remuxActive = level == 1 && level1FfmpegAvailable
+        val light = level == 2 && lightTranscode
+        remuxActive = (level == 1 && level1FfmpegAvailable) || light
         remuxBaseMs = if (remuxActive) resumeMs.coerceAtLeast(0) else 0L
         // Toujours couper le texte AVANT de préparer un nouveau MediaItem :
         // cela supprime le flash de sous-titre forcé/default qu'ExoPlayer peut
@@ -924,8 +931,15 @@ private fun PlayerScreen(
                     .setMediaMetadata(metadata)
                     .build()
             }
-            2 -> {
-                val url = repository.transcodeFullUrl(relayKey ?: item.ratingKey, activeAudioStreamId(), activeMediaId)
+            2 -> if (light) {
+                val url = repository.ffmpegRemuxUrl(relayKey ?: level1RemuxKey ?: item.ratingKey, activeAudioStreamId(), seekToSec = resumeMs / 1000L, mediaId = activeMediaId, light = true)
+                Log.i(TAG, "load() transcode allégé ffmpeg: $url (resumeMs=$resumeMs)")
+                MediaItem.Builder()
+                    .setUri(url)
+                    .setMediaMetadata(metadata)
+                    .build()
+            } else {
+                val url = repository.transcodeFullUrl(relayKey ?: item.ratingKey, activeAudioStreamId(), activeMediaId, light = lightPlex)
                 Log.i(TAG, "load() transcode complet HLS: $url (resumeMs=$resumeMs)")
                 MediaItem.Builder()
                     .setUri(url)
@@ -955,7 +969,7 @@ private fun PlayerScreen(
     fun seekAbs(targetMs: Long) {
         val dur = timelineDur()
         val target = targetMs.coerceAtLeast(0L).let { if (dur > 0L) it.coerceAtMost((dur - 1_000L).coerceAtLeast(0L)) else it }
-        if (remuxActive) load(queue[currentIndex], target, level = 1, autoplay = exoPlayer.playWhenReady)
+        if (remuxActive) load(queue[currentIndex], target, level = if (fallbackLevel == 2) 2 else 1, autoplay = exoPlayer.playWhenReady)
         else exoPlayer.seekTo(target)
     }
 
@@ -1045,6 +1059,9 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         lighterVersion = null
         activeMediaId = null
         plexKey = null
+        lightTranscode = false
+        lightRetried = false
+        lightPlex = false
         relayAudioIndex = -1
         com.movviz.nx.mobile.data.SoftwareVideoPrefs.setRunning(context, false)
         val localEpisode = current.localKey != null && current.seasonNumber > 0 && current.episodeNumber > 0
@@ -1061,7 +1078,7 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         serverAudioStreams = localInfo?.audioStreams?.takeIf { it.isNotEmpty() } ?: plexInfo?.audioStreams.orEmpty()
         mainAudioStreams = serverAudioStreams
         plexKey = if (plexInfo != null) current.ratingKey else localInfo?.plexRatingKey
-        softwareVideo.heavyAllowed = com.movviz.nx.mobile.data.SoftwareVideoPrefs.heavyAllowed(context, onlyOption = plexKey == null)
+        softwareVideo.heavyAllowed = com.movviz.nx.mobile.data.SoftwareVideoPrefs.heavyAllowed(context, onlyOption = plexKey == null && localInfo?.lightTranscode != true)
         // Markers du média — store local Movviz. Absence = [] = player
         // strictement identique à avant, aucun message, aucune requête.
         markers = (localInfo?.markers ?: plexInfo?.markers).orEmpty()
@@ -1124,6 +1141,7 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         level1RemuxKey = if (localPlan == null && !containerRemux) null
             else if (localEpisode) "${current.localKey}:s${current.seasonNumber}e${current.episodeNumber}"
             else current.localKey
+        lightTranscode = info?.lightTranscode == true || localInfo?.lightTranscode == true
         remuxDurationMs = knownDuration ?: localInfo?.durationMs ?: 0L
         level1AudioStreamId = selectedAudio?.id ?: serverAudioStreams.firstOrNull { it.selected }?.id
         val startLevel = when {
@@ -1296,6 +1314,44 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                     }
                     return
                 }
+                // Le ffmpeg de Movviz n'aboutit pas : une nouvelle tentative, puis Plex en tout dernier recours. Une coupure de réseau n'y est pour
+                // rien : « Réessayer » reprend alors le même flux.
+                val connectionLost = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+                if (fallbackLevel == 2 && lightTranscode && !connectionLost) {
+                    val resumePos = timelinePos()
+                    networkRetryCount = 0
+                    val item = queue[currentIndex]
+                    loading = true
+                    scope.launch {
+                        // Serveur injoignable ou en plein redémarrage : ffmpeg n'a rien raté.
+                        val serverUp = plexKey?.let { repository.streamInfo(it) is ApiResult.Success } ?: true
+                        if (queue.getOrNull(currentIndex) !== item || fallbackLevel != 2 || !lightTranscode) return@launch
+                        if (!serverUp) {
+                            loading = false
+                            errorKind = PlayerErrorKind.NETWORK
+                            errorMessage = messageFor(PlayerErrorKind.NETWORK)
+                            return@launch
+                        }
+                        if (!lightRetried) {
+                            Log.w(TAG, "Transcodage allégé en échec à ${resumePos}ms : nouvelle tentative")
+                            lightRetried = true
+                        } else if (plexKey != null) {
+                            Log.w(TAG, "Transcodage allégé en échec à ${resumePos}ms : transcodage Plex")
+                            lightTranscode = false
+                            lightPlex = true
+                        } else {
+                            // Sans liaison Plex : retour au décodage par l'appareil, moins fluide mais qui lit.
+                            Log.w(TAG, "Transcodage allégé en échec à ${resumePos}ms : décodage par l'appareil")
+                            lightTranscode = false
+                            softwareVideo.forced = true
+                            fallbackLevel = 0
+                            fallbackNotice = null
+                        }
+                        load(item, resumePos, level = fallbackLevel, autoplay = wasPlayWhenReady)
+                    }
+                    return
+                }
                 // Format non lisible tel quel : le décodeur logiciel, puis un remux, puis une version
                 // 1080p déjà présente ; le transcodage vidéo complet seulement en dernier recours.
                 // Jamais de boucle : chaque étape n'est tentée qu'une fois par titre.
@@ -1310,7 +1366,7 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                         level = fallbackLevel,
                         audioFailed = audioFailed,
                         softwareAllowed = !audioFailed && !softwareVideo.forced && softwareVideo.available && softwareVideoAllowed(failed) &&
-                            (!heavy || com.movviz.nx.mobile.data.SoftwareVideoPrefs.heavyAllowed(context, onlyOption = plexKey == null)),
+                            (!heavy || com.movviz.nx.mobile.data.SoftwareVideoPrefs.heavyAllowed(context, onlyOption = plexKey == null && !lightTranscode)),
                         softwareTried = softwareVideo.forced,
                         sensitive = softwareVideoSensitive(failed),
                         chipClaimsSupport = renderer?.rendererFormatSupport == C.FORMAT_HANDLED,
@@ -1405,12 +1461,12 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         speedDropped = counters.droppedBufferCount
         speedAtMs = now
     }
-    fun leaveSoftwareVideo() {
+    fun leaveSoftwareVideo(clearly: Boolean = false) {
         // Sans liaison Plex, personne ne prend le relais : une image moins fluide vaut mieux qu'une erreur.
-        if (plexKey == null) return
+        if (plexKey == null && !lightTranscode) return
         reportSoftwareSpeed(final = true)
         softwareDecoding = false
-        if (softwareHeavy) com.movviz.nx.mobile.data.SoftwareVideoPrefs.recordTooSlow(context)
+        if (softwareHeavy) com.movviz.nx.mobile.data.SoftwareVideoPrefs.recordTooSlow(context, clearly)
         if (lighterAudioTrack() != null) {
             Log.w(TAG, "Décodage logiciel trop lent : version 1080p")
             playLighterVersion(exoPlayer.playWhenReady)
@@ -1436,6 +1492,15 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
             if (softwareHeavy) {
                 if (exoPlayer.isPlaying) steadySeconds++
                 com.movviz.nx.mobile.data.SoftwareVideoPrefs.setRunning(context, exoPlayer.playWhenReady && steadySeconds < 30)
+            }
+            val frames = exoPlayer.videoDecoderCounters
+            if (softwareDecoding && fallbackLevel < 2 && frames != null && watchdog.onFrames(
+                    android.os.SystemClock.elapsedRealtime(), frames.renderedOutputBufferCount, frames.droppedBufferCount,
+                    playing = exoPlayer.playWhenReady && exoPlayer.playbackState != Player.STATE_ENDED,
+                )
+            ) {
+                leaveSoftwareVideo(clearly = true)
+                continue
             }
             if (softwareDecoding && fallbackLevel < 2 && watchdog.onProgress(
                     android.os.SystemClock.elapsedRealtime(), exoPlayer.currentPosition, exoPlayer.totalBufferedDuration,

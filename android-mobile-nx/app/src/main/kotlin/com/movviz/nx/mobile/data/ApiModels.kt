@@ -793,6 +793,8 @@ data class StreamInfoDto(
     // copier la vidéo (tv=0 ignoré, prouvé en investigation) même quand c'est
     // demandé correctement ; le remux local ne dépend pas de cette décision.
     val ffmpegAvailable: Boolean = false,
+    // Transcodage vidéo allégé par le ffmpeg de Movviz ; absent d'un serveur plus ancien.
+    val lightTranscode: Boolean = false,
     // Relais 1080p quand cet appareil ne tient pas la 4K ; absent d'un serveur plus ancien.
     val alternative: StreamAlternativeDto? = null,
     // Markers intro/credits synchronisés par le backend (store Movviz).
@@ -819,6 +821,7 @@ data class LocalPlaybackInfoDto(
     val videoCodec: String? = null,
     val audioCodec: String? = null,
     val localRemuxAvailable: Boolean = false,
+    val lightTranscode: Boolean = false,
     val durationMs: Long? = null,
     // MKV aux pistes après les données : la lecture directe Media3 y est muette et noire.
     val containerNeedsRemux: Boolean = false,

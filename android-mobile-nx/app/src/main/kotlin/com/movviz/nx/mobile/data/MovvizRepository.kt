@@ -294,7 +294,7 @@ class MovvizRepository(private val baseUrl: String) {
      *  desktop utilise cette route EN PREMIER, avant tout transcode Plex —
      *  Android doit faire pareil dès que le serveur l'expose
      *  (StreamInfoDto.ffmpegAvailable). */
-    fun ffmpegRemuxUrl(plexRatingKey: String, audioStreamID: String? = null, seekToSec: Long = 0L, mediaId: String? = null): String {
+    fun ffmpegRemuxUrl(plexRatingKey: String, audioStreamID: String? = null, seekToSec: Long = 0L, mediaId: String? = null, light: Boolean = false): String {
         // `seekTo` (secondes) : le flux ffmpeg est un MP4 fragmenté en tuyau, sans
         // index — la seule façon de démarrer plus loin est de le demander au
         // serveur (même paramètre que le desktop).
@@ -302,6 +302,8 @@ class MovvizRepository(private val baseUrl: String) {
             if (audioStreamID != null) add("audioStreamID=$audioStreamID")
             if (seekToSec > 0L) add("seekTo=$seekToSec")
             if (mediaId != null) add("mediaId=$mediaId")
+            // Vidéo ré-encodée en 720p au moindre coût pour le serveur, au lieu d'être copiée.
+            if (light) add("quality=leger")
         }
         val qs = if (params.isEmpty()) "" else "?" + params.joinToString("&")
         return "$baseUrl/api/playback-ffmpeg/$plexRatingKey$qs"
@@ -312,8 +314,8 @@ class MovvizRepository(private val baseUrl: String) {
      *  (h264/aac) servi en HLS — réservé aux boîtiers qui ne décodent même
      *  pas la vidéo copiée (AV1 par exemple). Voir transcode/route.ts pour
      *  toute la logique de décision copy/transcode. */
-    fun transcodeFullUrl(plexRatingKey: String, audioStreamID: String? = null, mediaId: String? = null): String =
-        "$baseUrl/api/stream/$plexRatingKey/transcode?tv=1&ta=1" + audioStreamQuery(audioStreamID) + mediaQuery(mediaId)
+    fun transcodeFullUrl(plexRatingKey: String, audioStreamID: String? = null, mediaId: String? = null, light: Boolean = false): String =
+        "$baseUrl/api/stream/$plexRatingKey/transcode?tv=1&ta=1" + (if (light) "&maxVideoBitrate=4000&light=1" else "") + audioStreamQuery(audioStreamID) + mediaQuery(mediaId)
 
     private fun mediaQuery(mediaId: String?): String = mediaId?.let { "&mediaId=$it" }.orEmpty()
 

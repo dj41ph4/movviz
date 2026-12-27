@@ -349,6 +349,8 @@ export async function GET(req: NextRequest, context: Ctx) {
   // Only set bitrate when video is actually being transcoded (not copied)
   if (!expectVideoCopy) {
     qs.set("maxVideoBitrate", String(maxVideoBitrate));
+    // Secours du transcodage allégé : même limite 720p que le ffmpeg de Movviz.
+    if (sp.get("light") === "1") qs.set("videoResolution", "1280x720");
   }
   if (audioStreamID) qs.set("audioStreamID", audioStreamID);
   if (subtitleStreamID) qs.set("subtitleStreamID", subtitleStreamID);

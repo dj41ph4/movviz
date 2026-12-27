@@ -96,6 +96,31 @@ class SoftwareVideoFallbackTest {
         assertFalse(w.onDroppedFrames(10, 100))
     }
 
+    @Test
+    fun `un appareil nettement trop lent est reconnu en 4 s`() {
+        assertTrue(run(SoftwareVideoWatchdog(), 4) { it * 200L })
+        assertFalse(run(SoftwareVideoWatchdog(), 9) { it * 700L })
+        val w = SoftwareVideoWatchdog()
+        assertFalse(w.onDroppedFrames(20, 2_000, heavy = true))
+        assertTrue(w.onDroppedFrames(20, 2_000, heavy = true))
+        // Une rafale au démarrage ou après un saut n'est pas un processeur trop lent.
+        w.reset()
+        assertFalse(w.onDroppedFrames(20, 300))
+        assertFalse(w.onDroppedFrames(20, 300))
+        assertFalse(w.onDroppedFrames(20, 30_000))
+    }
+
+    @Test
+    fun `moins d'une image sur trois affichee pendant 4 s suffit`() {
+        fun frames(shown: Int, lost: Int, playing: Boolean = true) =
+            SoftwareVideoWatchdog().let { w -> (0..8).any { w.onFrames(it * 1_000L, it * shown, it * lost, playing) } }
+        assertTrue(frames(shown = 2, lost = 8))
+        assertFalse(frames(shown = 13, lost = 1))
+        assertFalse(frames(shown = 12, lost = 12))
+        assertFalse(frames(shown = 2, lost = 0))
+        assertFalse(frames(shown = 2, lost = 8, playing = false))
+    }
+
     private fun run(w: SoftwareVideoWatchdog, seconds: Int, ahead: Long = 60_000, playing: Boolean = true, pos: (Int) -> Long) =
         (0..seconds).any { w.onProgress(it * 1_000L, pos(it), ahead, playing) }
 

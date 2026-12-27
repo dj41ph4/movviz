@@ -258,6 +258,12 @@ export async function register() {
       process.on("SIGINT", () => void shutdown("SIGINT"));
     }
 
+    // Transcodage allégé : détection faite d'avance, la fiche d'un titre ne l'attend jamais.
+    // Après le démarrage, pour ne pas fausser l'essai d'une puce vidéo sur un serveur occupé.
+    setTimeout(() => {
+      void import("@/lib/playback/ffmpeg/lightTranscode").then(({ lightTranscodeReady }) => lightTranscodeReady()).catch(() => undefined);
+    }, 90_000).unref();
+
     // Explicit user request (2026-08-24): the server capability benchmark
     // should run automatically right after an update installs, not only
     // when someone remembers to click the manual button in Réglages →

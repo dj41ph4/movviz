@@ -1,4 +1,5 @@
 import { isFfmpegAvailable } from "@/lib/playback/ffmpeg/remuxSession";
+import { lightTranscodeReady } from "@/lib/playback/ffmpeg/lightTranscode";
 import { getPlaybackMarkers } from "@/lib/playback/markers/store";
 import { ensureExternalMarkersWithin, type ExternalMarkerTarget } from "@/lib/playback/markers/externalSync";
 import { isSubtitleToTextCodec, resolvePlexPartUrl } from "@/lib/playback/plexSource";
@@ -132,6 +133,7 @@ async function buildLocalStreamInfo(plexRatingKey: string | null, userId: string
         ...local,
         ffmpegAvailable: false,
         localRemuxAvailable,
+        lightTranscode: localRemuxAvailable && lightTranscodeReady(),
         durationMs: localMedia?.durationMs ?? null,
         markers,
       };
@@ -194,6 +196,7 @@ async function buildLocalStreamInfo(plexRatingKey: string | null, userId: string
     // A binary alone is not enough: the FFmpeg route needs this exact Plex
     // source too, so do not advertise remux when metadata resolution failed.
     ffmpegAvailable,
+    lightTranscode: ffmpegAvailable && lightTranscodeReady(),
     durationMs: part.durationMs,
     markers,
   };

@@ -53,6 +53,10 @@ export interface PlexPartRef {
   headers: Record<string, string>;
   container: string | null;
   videoCodec: string | null;
+  /** Image HDR (HDR10, HLG, Dolby Vision). */
+  hdr?: boolean;
+  /** Dolby Vision profil 5 : couleurs à convertir (voir ffmpeg/dolbyVision5.ts). */
+  dolbyVision5?: boolean;
   audioStreams: PlexAudioStreamRef[];
   subtitleStreams: PlexSubtitleStreamRef[];
   /** ID numérique du Part — nécessaire pour /library/parts/{id}/indexes/sd/{ms} (vignettes BIF de scrub). */
@@ -62,6 +66,16 @@ export interface PlexPartRef {
   /** Durée totale Plex, en millisecondes. Indispensable pour un MP4
    * fragmenté FFmpeg : le navigateur ne connaît que la durée déjà reçue. */
   durationMs: number | null;
+}
+
+/** HDR et Dolby Vision 5 d'après la piste vidéo décrite par Plex. */
+export function plexVideoRange(streams: Array<Record<string, unknown>>): { hdr: boolean; dolbyVision5: boolean } {
+  const video = streams.find((s) => s.streamType === 1);
+  const transfer = String(video?.colorTrc ?? "").toLowerCase();
+  return {
+    hdr: transfer === "smpte2084" || transfer === "arib-std-b67" || Boolean(video?.DOVIPresent),
+    dolbyVision5: Number(video?.DOVIProfile) === 5,
+  };
 }
 
 export async function resolvePlexPartUrl(
@@ -128,6 +142,7 @@ export async function resolvePlexPartUrl(
       headers,
       container: media?.container ?? null,
       videoCodec: media?.videoCodec ?? null,
+      ...plexVideoRange(streams as Array<Record<string, unknown>>),
       audioStreams,
       subtitleStreams,
       partId: typeof part.id === "number" ? part.id : null,

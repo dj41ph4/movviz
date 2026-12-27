@@ -1,3 +1,17 @@
+## v1.29.68 — 27 december 2026
+
+### Android mobiel
+
+- Als een telefoon of tablet een 4K-, HDR- of Dolby Vision-video niet kan afspelen, zet de server die om met de eigen ffmpeg van Movviz, in 720p en met de snelste instellingen. Gemeten bij een 4K-film kost dat ongeveer de helft van de rekenkracht van voorheen. Plex is alleen nog het allerlaatste redmiddel.
+- Direct afspelen verandert niet op compatibele apparaten. Een duidelijk te traag apparaat wordt eerder herkend, en de poging wordt bij volgende 4K-films niet herhaald.
+- De omgezette video start sneller, ook na een sprong in de film.
+- Een netwerkonderbreking tijdens deze omzetting verandert de methode niet meer: ‘Opnieuw proberen’ gaat op hetzelfde punt verder.
+
+### Server
+
+- Dolby Vision-profiel 5 wordt nu omgezet door de ffmpeg van Movviz, met kleuren dicht bij het origineel.
+- Deze lichtere omzetting is actief op servers zonder videochip waarvan ffmpeg libx264 bevat, zoals de Docker-image. Andere servers veranderen niet.
+
 ## v1.29.67 — 26 december 2026
 
 ### Windows

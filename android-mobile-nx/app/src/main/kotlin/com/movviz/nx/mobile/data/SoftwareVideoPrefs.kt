@@ -6,8 +6,8 @@ import com.movviz.nx.mobile.BuildConfig
 
 /**
  * Mémoire propre à CET appareil : tient-il la 4K décodée par son processeur ?
- * Évite de refaire subir une image saccadée à chaque film. Deux films trop lents,
- * ou une application tuée en plein essai, et la 4K logicielle n'est plus tentée
+ * Évite de refaire subir une image saccadée à chaque film. Un film nettement trop
+ * lent, deux films un peu trop lents, ou une application tuée en plein essai, et la 4K logicielle n'est plus tentée
  * jusqu'à la prochaine version de l'application.
  */
 object SoftwareVideoPrefs {
@@ -41,8 +41,9 @@ object SoftwareVideoPrefs {
         if (p.getBoolean(KEY_RUNNING, false) != running) p.edit().putBoolean(KEY_RUNNING, running).commit()
     }
 
-    fun recordTooSlow(context: Context) {
+    /** [clearly] : la plupart des images arrivaient trop tard, inutile de réessayer au film suivant. */
+    fun recordTooSlow(context: Context, clearly: Boolean = false) {
         val p = prefs(context)
-        p.edit().putInt(KEY_FAILURES, p.getInt(KEY_FAILURES, 0) + 1).putBoolean(KEY_RUNNING, false).commit()
+        p.edit().putInt(KEY_FAILURES, if (clearly) MAX_FAILURES else p.getInt(KEY_FAILURES, 0) + 1).putBoolean(KEY_RUNNING, false).commit()
     }
 }

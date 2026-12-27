@@ -103,18 +103,30 @@ internal class SoftwareVideoState {
 }
 
 /** Un processeur trop lent ne lève aucune erreur. Il se voit de deux façons : des images
- *  perdues (deux relevés de suite à 4 par seconde ou plus), ou une lecture qui n'avance
+ *  perdues (4 par seconde ou plus sur plusieurs relevés), ou une lecture qui n'avance
  *  pas à vitesse normale alors que le réseau a déjà livré la suite. */
 internal class SoftwareVideoWatchdog {
     private var strikes = 0
+    private var lost = 0
+    private var lostMs = 0L
     private var windowStartMs = -1L
     private var windowStartPosMs = 0L
     private var lastPosMs = 0L
     private var preparingSinceMs = -1L
+    private var framesSinceMs = -1L
+    private var framesShown = 0
+    private var framesLost = 0
 
     fun reset() {
-        strikes = 0
+        framesSinceMs = -1L
+        clearDrops()
         restartWindow()
+    }
+
+    private fun clearDrops() {
+        strikes = 0
+        lost = 0
+        lostMs = 0L
     }
 
     private fun restartWindow() {
@@ -122,9 +134,10 @@ internal class SoftwareVideoWatchdog {
         preparingSinceMs = -1L
     }
 
-    /** Appelé chaque seconde. true = sur 10 s, moins de 80 % du temps réel a été joué.
+    /** Appelé chaque seconde. true = moins de 80 % du temps réel joué sur 10 s,
+     *  ou moins de la moitié dès 4 s : inutile alors de faire attendre plus longtemps.
      *  Pause, attente du réseau ou saut dans la vidéo font repartir la mesure. [ready] = faux
-     *  tant que l'image n'est pas prête : après un saut, le décodeur a 15 s pour rattraper. */
+     *  tant que l'image n'est pas prête : après un saut, le décodeur a 10 s pour rattraper. */
     fun onProgress(
         nowMs: Long, positionMs: Long, bufferedAheadMs: Long, playing: Boolean, speed: Float = 1f,
         ready: Boolean = true, waitingForNetwork: Boolean = false,
@@ -139,26 +152,58 @@ internal class SoftwareVideoWatchdog {
         if (windowStartMs < 0L) {
             lastPosMs = positionMs
             if (preparingSinceMs < 0L) preparingSinceMs = nowMs
-            if (!ready && nowMs - preparingSinceMs < 15_000L) return false
+            if (!ready && nowMs - preparingSinceMs < 10_000L) return false
             windowStartMs = nowMs
             windowStartPosMs = positionMs
             return false
         }
         lastPosMs = positionMs
         val elapsed = nowMs - windowStartMs
+        val played = positionMs - windowStartPosMs
+        if (elapsed >= 4_000L && played < elapsed * speed * 0.5f) return true
         if (elapsed < 10_000L) return false
-        val tooSlow = positionMs - windowStartPosMs < elapsed * speed * 0.8f
+        val tooSlow = played < elapsed * speed * 0.8f
         windowStartMs = nowMs
         windowStartPosMs = positionMs
         return tooSlow
     }
 
+    /** Appelé chaque seconde avec les compteurs du décodeur. true = en 4 s, moins d'une image
+     *  sur trois affichée et les autres arrivées trop tard : l'appareil ne rattrapera pas. */
+    fun onFrames(nowMs: Long, shown: Int, dropped: Int, playing: Boolean): Boolean {
+        if (!playing || framesSinceMs < 0L || shown < framesShown || dropped < framesLost) {
+            framesSinceMs = if (playing) nowMs else -1L
+            framesShown = shown
+            framesLost = dropped
+            return false
+        }
+        if (nowMs - framesSinceMs < 4_000L) return false
+        val lostNow = dropped - framesLost
+        val tooSlow = lostNow >= DROPPED_FRAMES_PER_REPORT && (shown - framesShown) * 2 < lostNow
+        framesSinceMs = nowMs
+        framesShown = shown
+        framesLost = dropped
+        return tooSlow
+    }
+
     /** true = abandonner le décodage logiciel. En 4K, une image moins fluide est tolérée
-     *  plus longtemps : c'est le prix d'une lecture sans transcodage. */
+     *  plus longtemps : c'est le prix d'une lecture sans transcodage. À 8 images perdues
+     *  par seconde, 4 s suffisent pour conclure ; en dessous, il en faut 100 en tout. */
     fun onDroppedFrames(dropped: Int, elapsedMs: Long, heavy: Boolean = false): Boolean {
-        if (dropped < DefaultRenderersFactory.MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY) return false
-        strikes = if (dropped * 1000L / elapsedMs.coerceAtLeast(1L) >= (if (heavy) 8L else 4L)) strikes + 1 else 0
-        return strikes >= 2
+        if (dropped < DROPPED_FRAMES_PER_REPORT) return false
+        if (dropped * 1000L / elapsedMs.coerceAtLeast(1L) < (if (heavy) 8L else 4L)) {
+            clearDrops()
+            return false
+        }
+        strikes++
+        lost += dropped
+        lostMs += elapsedMs
+        return strikes >= 2 && (lost >= 100 || (lostMs >= 4_000L && lost * 1000L / lostMs >= 8L))
+    }
+
+    companion object {
+        /** Relevés plus rapprochés que ceux de Media3 (50), pour conclure plus vite. */
+        const val DROPPED_FRAMES_PER_REPORT = 20
     }
 }
 
@@ -188,7 +233,7 @@ internal open class SoftwareVideoRenderersFactory(
         if (state.available) {
             out.add(
                 LimitedSoftwareVideoRenderer(
-                    FfmpegVideoRenderer(allowedVideoJoiningTimeMs, eventHandler, eventListener, MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY),
+                    FfmpegVideoRenderer(allowedVideoJoiningTimeMs, eventHandler, eventListener, SoftwareVideoWatchdog.DROPPED_FRAMES_PER_REPORT),
                     state,
                 ),
             )

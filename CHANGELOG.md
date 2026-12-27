@@ -1,3 +1,17 @@
+## v1.29.68 — 27 décembre 2026
+
+### Android mobile
+
+- Quand un téléphone ou une tablette ne peut pas lire une vidéo 4K, HDR ou Dolby Vision, le serveur la convertit avec le ffmpeg de Movviz, en 720p et avec les réglages les plus rapides. Mesuré sur un film 4K, cela demande environ moitié moins de calcul qu'avant. Plex ne sert plus qu'en tout dernier recours.
+- La lecture directe ne change pas pour les appareils compatibles. Un appareil nettement trop lent est reconnu plus tôt, et l'essai n'est plus refait aux films 4K suivants.
+- La vidéo convertie démarre plus vite, y compris après un saut dans le film.
+- Une coupure de réseau pendant cette conversion ne fait plus changer de méthode : « Réessayer » reprend au même endroit.
+
+### Serveur
+
+- Dolby Vision profil 5 est maintenant converti par le ffmpeg de Movviz, avec des couleurs proches de l'original.
+- Cette conversion allégée s'active sur les serveurs sans puce vidéo dont le ffmpeg contient libx264, comme l'image Docker. Les autres serveurs ne changent pas.
+
 ## v1.29.67 — 26 décembre 2026
 
 ### Windows

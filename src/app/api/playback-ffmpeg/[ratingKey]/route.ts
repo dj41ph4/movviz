@@ -12,7 +12,7 @@ import {
   stopAllForRatingKey,
   stopRemux,
   touchSession as touchRemuxSession,
-  type FfmpegQuality,
+  type ServerFfmpegQuality,
 } from "@/lib/playback/ffmpeg/remuxSession";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +45,8 @@ async function resolveLocalPartRef(mediaId: string): Promise<PlexPartRef | null>
     headers: {},
     container: media.container ?? null,
     videoCodec: media.video?.codec ?? null,
+    dolbyVision5: media.video?.hdr?.dolbyVisionProfile === 5,
+    hdr: !!media.video?.hdr && media.video.hdr.type !== "sdr",
     audioStreams: media.audioTracks.map((track, index) => ({
       index, id: track.index, codec: track.codec ?? null, language: track.language ?? null,
       channels: track.channels ?? null, title: track.title ?? null, selected: !!track.default,
@@ -79,7 +81,7 @@ export async function GET(req: NextRequest, context: Ctx) {
   const seekToSec = Number.isFinite(seekToRaw) && seekToRaw > 0 ? seekToRaw : 0;
   const audioIndex = resolveAudioIndex(ref.audioStreams, audioStreamID);
   const qualityRaw = sp.get("quality");
-  const quality: FfmpegQuality = qualityRaw && isFfmpegQuality(qualityRaw) ? qualityRaw : "original";
+  const quality: ServerFfmpegQuality = qualityRaw && isFfmpegQuality(qualityRaw) ? qualityRaw : "original";
   if (!(quality in FFMPEG_QUALITY_PRESETS)) {
     return NextResponse.json({ error: "invalid_quality" }, { status: 400 });
   }

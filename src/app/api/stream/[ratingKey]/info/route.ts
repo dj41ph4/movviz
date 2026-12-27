@@ -6,6 +6,7 @@ import { plexClientHeaders } from "@/lib/player/plexStream";
 import { lighterPlexMedia, type PlexMediaLike } from "@/lib/player/plexMedia";
 import { isFfmpegAvailable } from "@/lib/playback/ffmpeg/remuxSession";
 import { isSubtitleToTextCodec } from "@/lib/playback/plexSource";
+import { lightTranscodeReady } from "@/lib/playback/ffmpeg/lightTranscode";
 import { getPlaybackMarkers } from "@/lib/playback/markers/store";
 import { getCreditsDetection } from "@/lib/playback/creditsDetection";
 
@@ -129,6 +130,8 @@ export async function GET(req: NextRequest, context: Ctx) {
         audioStreams,
         subtitleStreams,
         ffmpegAvailable,
+        // Transcodage vidéo allégé par le ffmpeg de Movviz (playback-ffmpeg?quality=leger).
+        lightTranscode: lightTranscodeReady() && ffmpegAvailable,
         alternative,
         // Durée réelle Plex (ms) — le moteur ffmpeg pipe un MP4 fragmenté
         // (`empty_moov`), le <video> natif ne connaît donc jamais la durée
