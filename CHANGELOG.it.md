@@ -1,3 +1,16 @@
+## v1.29.69 — 27 dicembre 2026
+
+### Windows
+
+- Il programma di installazione apre da solo le porte di Movviz nel firewall di Windows: 9810 per telefoni, tablet e TV, 55000 e 55001 per i download. Prima Windows bloccava gli altri dispositivi senza mostrare nulla.
+- Ogni aggiornamento le riapre: le installazioni esistenti vengono corrette passando a questa versione. La disinstallazione rimuove queste regole.
+- Su una rete indicata come «pubblica» in Windows, la pagina di Movviz è aperta solo ai dispositivi della stessa rete.
+
+### Android TV, Android mobile e Samsung
+
+- L'indirizzo del server si scrive senza «http://»: `192.168.0.2:9810`, o anche `192.168.0.2`. Sulla rete locale Movviz prova HTTP e poi HTTPS.
+- Un indirizzo Internet scritto senza protocollo usa sempre HTTPS: la password non viene inviata in chiaro.
+
 ## v1.29.68 — 27 dicembre 2026
 
 ### Android mobile

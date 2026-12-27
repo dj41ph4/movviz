@@ -7,6 +7,7 @@ $InstallDirectory = Split-Path -Parent $PSScriptRoot
 $StateDirectory = Join-Path $env:ProgramData 'MovvizUpdater'
 . (Join-Path $PSScriptRoot 'payload.ps1')
 $result = Install-StagedPayload $Version
+[void](Set-MovvizFirewall)
 if (Test-Path -LiteralPath $StateDirectory) {
     try { [IO.File]::WriteAllText((Join-Path $StateDirectory 'last-install.json'), ($result | ConvertTo-Json -Compress)) } catch { }
 }

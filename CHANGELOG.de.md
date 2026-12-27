@@ -1,3 +1,16 @@
+## v1.29.69 — 27. Dezember 2026
+
+### Windows
+
+- Das Installationsprogramm öffnet die Ports von Movviz in der Windows-Firewall jetzt selbst: 9810 für Telefone, Tablets und Fernseher, 55000 und 55001 für Downloads. Bisher blockierte Windows andere Geräte, ohne etwas anzuzeigen.
+- Jedes Update öffnet sie erneut: Bestehende Installationen werden mit dieser Version korrigiert. Die Deinstallation entfernt diese Regeln.
+- In einem in Windows als „öffentlich“ eingestuften Netzwerk ist die Movviz-Seite nur für Geräte im selben Netzwerk offen.
+
+### Android TV, Android Mobil und Samsung
+
+- Die Serveradresse braucht kein „http://“ mehr: `192.168.0.2:9810` oder sogar `192.168.0.2`. Im lokalen Netzwerk versucht Movviz erst HTTP, dann HTTPS.
+- Eine Internetadresse ohne Protokoll nutzt immer HTTPS: Das Passwort wird nicht im Klartext gesendet.
+
 ## v1.29.68 — 27. Dezember 2026
 
 ### Android Mobil

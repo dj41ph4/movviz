@@ -16,6 +16,7 @@ function Install-ByHand([string]$Name) {
     if ($setup.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "$Name failed: $($setup.ExitCode)" }
     Wait-MovvizServicesReady -Version $Version
     foreach ($leftover in 'swap.json', 'new', 'old') { if (Test-Path (Join-Path $install $leftover)) { throw "$Name left $leftover behind" } }
+    Assert-MovvizFirewall
     Write-Host "ok - $Name"
 }
 Install-ByHand 'premiere installation'
@@ -44,6 +45,7 @@ $left = @($parts | Where-Object { Test-Path "$install\$_" })
 if ($left.Count) { throw "Not removed: $($left -join ', ')" }
 if (Get-Service Movviz, MovvizUpdate -ErrorAction SilentlyContinue) { throw 'A service is still registered' }
 if (-not (Test-Path "$env:ProgramData\Movviz")) { throw 'Personal data removed without an answer' }
+if (Get-NetFirewallRule -Group 'Movviz' -ErrorAction SilentlyContinue) { throw 'Firewall rules left behind' }
 Write-Host 'ok - desinstallation complete, donnees personnelles conservees'
 Get-Process | Where-Object { $_.Name -match '^(unins000|_unins|_iu14D2N)' } | Stop-Process -Force -ErrorAction SilentlyContinue
 exit 0

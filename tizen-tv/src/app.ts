@@ -129,7 +129,7 @@ interface Window {
   }
   async function call<T>(path: string, body?: unknown, method?: "GET" | "POST" | "PATCH"): Promise<T> {
     if (!saved) throw new Error(t("tizen.signIn"));
-    const controller = new AbortController(); const timeout = window.setTimeout(() => controller.abort(), path.includes("prepare") ? 90000 : 30000);
+    const controller = new AbortController(); const timeout = window.setTimeout(() => controller.abort(), path.includes("prepare") ? 90000 : path === "/api/tv/status" ? 8000 : 30000);
     try {
       const response = await fetch(`${saved.server}/api/tv/client`, {
         method: "POST", credentials: "omit", signal: controller.signal,
@@ -199,22 +199,52 @@ interface Window {
     const node = el("div", "", `brand ${size}`); const mark = el("img"); mark.src = "icon.png"; mark.alt = "";
     node.append(mark, el("span", "Movviz", "wordmark")); return node;
   }
+  /** Vrai pour une adresse qui ne sort pas du réseau de l'utilisateur (IP privée, VPN Tailscale, nom sans domaine). */
+  function isLocalHost(host: string) {
+    if (host.startsWith("[")) return host === "[::1]" || /^\[(f[cd]|fe[89ab])/.test(host);
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+      const [a, b] = host.split(".").map(Number);
+      return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
+    }
+    return !host.includes(".") || /\.(local|lan|home|internal|home\.arpa)$/.test(host);
+  }
+  /** Adresses à essayer dans l'ordre, mêmes règles que ServerAddress.kt (Android) : HTTP d'office sur le réseau local, HTTPS seulement pour Internet. */
+  function serverUrlCandidates(input: string): string[] {
+    const typed = input.replace(/\s+/g, ""), match = /^(https?):\/\//i.exec(typed), scheme = match?.[1].toLowerCase();
+    const address = match ? typed.slice(match[0].length) : typed;
+    if (!address || address.includes("://")) return [];
+    let url: URL; try { url = new URL(`http://${address}`); } catch { return []; }
+    if (url.username || url.password || url.search || url.hash || address.split("/")[0].endsWith(":")) return [];
+    const local = isLocalHost(url.hostname), authority = address.split("/")[0].toLowerCase(), hasPort = /:\d+$/.test(authority);
+    const http = `http://${authority}`, https = `https://${authority}`, movvizPort = `http://${authority}:9810`;
+    if (scheme === "https") return [https];
+    if (scheme === "http") return local && !hasPort ? [http, movvizPort] : [http];
+    if (!local) return [https];
+    return hasPort ? [http, https] : [movvizPort, http, https];
+  }
   async function setup() {
     generation++; app.replaceChildren(); history.length = 0;
     const screen = el("div", "", "auth-screen"), box = el("form", "", "setup"); box.append(brand("auth-brand"), el("div", "MEDIA CORE", "tagline"), el("p", t("tizen.serverQuestion"), "muted"));
-    const server = field(t("tizen.server"), "url", loginServer || "http://");
+    const server = field(t("tizen.server"), "text", loginServer); server.input.inputMode = "url"; server.input.autocapitalize = "off"; server.input.placeholder = "192.168.1.42:9810";
     const submit = button(t("tizen.continue"), () => {} , "primary"); submit.type = "submit";
     box.append(server.wrapper, submit);
     box.onsubmit = event => {
       event.preventDefault();
       void (async () => {
-        const url = new URL(server.input.value.trim());
-        if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error(t("tizen.invalidServer"));
-        loginServer = url.origin; saved = { server: loginServer, session: "", cookieName: "", user: { id: "", username: "", role: "" }, locale };
+        const candidates = serverUrlCandidates(server.input.value);
+        if (!candidates.length) throw new Error(t("tizen.invalidServer"));
         submit.disabled = true;
         try {
-          const status = await call<{ service: string; deviceAuth: number }>("/api/tv/status");
-          if (status.service !== "movviz" || status.deviceAuth !== 1) throw new Error(t("tizen.invalidServer"));
+          let failure: unknown = null, found = false;
+          for (const candidate of candidates) {
+            loginServer = candidate; saved = { server: candidate, session: "", cookieName: "", user: { id: "", username: "", role: "" }, locale };
+            try {
+              const status = await call<{ service: string; deviceAuth: number }>("/api/tv/status");
+              if (status.service !== "movviz" || status.deviceAuth !== 1) throw new Error(t("tizen.invalidServer"));
+              found = true; break;
+            } catch (error) { failure = failure || error; }
+          }
+          if (!found) { loginServer = candidates[0]; throw failure; }
           localStorage.setItem("movviz.tv.server", loginServer); await loginScreen();
         } finally { submit.disabled = false; }
       })().catch(report);

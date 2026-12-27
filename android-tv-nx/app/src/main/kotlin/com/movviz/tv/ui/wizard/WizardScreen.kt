@@ -51,7 +51,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun WizardScreen(viewModel: AppViewModel, onConnected: () -> Unit) {
-    var url by remember { mutableStateOf("http://192.168.1.") }
+    var url by remember { mutableStateOf("") }
     var testing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -105,7 +105,7 @@ fun WizardScreen(viewModel: AppViewModel, onConnected: () -> Unit) {
             TvTextField(
                 value = url,
                 onValueChange = { url = it; error = null },
-                placeholder = "http://192.168.1.42:9810",
+                placeholder = "192.168.1.42:9810",
                 nextFocus = connectButtonFocus,
                 focusRequester = urlFieldFocus,
             )
@@ -181,7 +181,7 @@ fun TvTextField(
             // clavier — confirmé en testant : cliquer dessus ne réagissait
             // pas. Déplacer le focus (comme la flèche bas) fait sortir le
             // champ de saisie, ce qui referme le clavier automatiquement.
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = {
                 nextFocus.requestFocus()
                 keyboardController?.hide()

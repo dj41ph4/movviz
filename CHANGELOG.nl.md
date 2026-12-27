@@ -1,3 +1,16 @@
+## v1.29.69 — 27 december 2026
+
+### Windows
+
+- Het installatieprogramma opent de poorten van Movviz nu zelf in de Windows-firewall: 9810 voor telefoons, tablets en tv's, 55000 en 55001 voor downloads. Voorheen blokkeerde Windows andere apparaten zonder iets te tonen.
+- Elke update opent ze opnieuw: bestaande installaties worden met deze versie hersteld. Bij het verwijderen verdwijnen deze regels.
+- Op een netwerk dat in Windows als ‘openbaar’ staat, is de Movviz-pagina alleen open voor apparaten op hetzelfde netwerk.
+
+### Android TV, Android mobiel en Samsung
+
+- Het serveradres heeft geen ‘http://’ meer nodig: `192.168.0.2:9810`, of zelfs `192.168.0.2`. Op het lokale netwerk probeert Movviz eerst HTTP, dan HTTPS.
+- Een internetadres zonder protocol gebruikt altijd HTTPS: het wachtwoord wordt niet leesbaar verstuurd.
+
 ## v1.29.68 — 27 december 2026
 
 ### Android mobiel

@@ -121,13 +121,37 @@ function Start-MovvizService([int]$TimeoutSeconds = 60) {
     }
 }
 
-function Get-MovvizPort {
+function Get-ServicePort([string]$Name, [int]$Default) {
     try {
         [xml]$xml = [IO.File]::ReadAllText((Join-Path $InstallDirectory 'service\movviz-service.xml'))
-        $port = @($xml.service.env | Where-Object { $_.name -ceq 'PORT' })[0].value
+        $port = @($xml.service.env | Where-Object { $_.name -ceq $Name })[0].value
         if ($port -match '^\d{1,5}$') { return [int]$port }
     } catch { }
-    return 9810
+    return $Default
+}
+
+function Get-MovvizPort { return (Get-ServicePort 'PORT' 9810) }
+
+function Set-MovvizFirewall {
+    # A Windows service never triggers the "allow this app" question: without
+    # these rules, phones and TVs on the same network are silently refused.
+    # Written again by every installation and update, with the ports in use.
+    # Never a reason to refuse a version: another firewall may be in charge.
+    try {
+        Import-Module NetSecurity -ErrorAction Stop
+        $web = Get-MovvizPort
+        $torrent = @((Get-ServicePort 'MOVVIZ_TORRENT_PORT' 55000), (Get-ServicePort 'MOVVIZ_TORRENT_PORT_SERIES' 55001) | Select-Object -Unique)
+        Get-NetFirewallRule -Group 'Movviz' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction Stop
+        $common = @{ Group = 'Movviz'; Direction = 'Inbound'; Action = 'Allow'; ErrorAction = 'Stop' }
+        New-NetFirewallRule @common -DisplayName 'Movviz - Web' -Protocol TCP -LocalPort $web -Profile Private, Domain | Out-Null
+        # Windows 11 declares most home networks "public": the devices of the
+        # same network are let in, nobody else.
+        New-NetFirewallRule @common -DisplayName 'Movviz - Web (public network)' -Protocol TCP -LocalPort $web -Profile Public -RemoteAddress LocalSubnet | Out-Null
+        foreach ($protocol in 'TCP', 'UDP') {
+            New-NetFirewallRule @common -DisplayName "Movviz - Downloads ($protocol)" -Protocol $protocol -LocalPort $torrent -Profile Any | Out-Null
+        }
+        return $true
+    } catch { Write-Host "Windows Firewall not configured: $($_.Exception.Message)"; return $false }
 }
 
 function Wait-MovvizVersion([string]$Version, [int]$TimeoutSeconds = 300) {

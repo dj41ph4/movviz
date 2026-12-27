@@ -44,7 +44,9 @@ Vos autres appareils doivent connaître **l'adresse du PC** sur votre réseau.
 3. Repérez la ligne **Adresse IPv4**, par exemple `192.168.1.42`.
 4. Sur les autres appareils, l'adresse de Movviz est : **`http://192.168.1.42:9810`** (avec vos propres chiffres).
 
-**Si les autres appareils n'arrivent pas à se connecter**, le pare-feu Windows bloque Movviz. Pour l'autoriser :
+Depuis la version 1.29.69, l'installateur et chaque mise à jour ouvrent eux-mêmes les ports de Movviz dans le pare-feu Windows (9810, 55000 et 55001).
+
+**Si les autres appareils n'arrivent toujours pas à se connecter**, mettez Movviz à jour, ou autorisez-le à la main :
 
 1. Cliquez sur **Démarrer**, tapez `PowerShell`.
 2. Faites un clic droit sur **Windows PowerShell** et choisissez **Exécuter en tant qu'administrateur**.

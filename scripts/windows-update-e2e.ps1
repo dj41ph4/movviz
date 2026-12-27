@@ -12,6 +12,8 @@ if ($setup.ExitCode -ne 0) { throw "Bootstrap installer failed: $($setup.ExitCod
 Write-Host 'Bootstrap installation completed.'
 Wait-MovvizServicesReady -Version $Version
 Write-Host "Bootstrap services and HTTP version $Version verified."
+Assert-MovvizFirewall
+Get-NetFirewallRule -Group 'Movviz' | Remove-NetFirewallRule # the update must open the ports again
 function Get-UpdaterScripts { (Get-ChildItem -LiteralPath (Join-Path $installRoot 'updater') -Filter '*.ps1' | Sort-Object Name | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName).Hash }) -join ',' }
 $updaterScripts = Get-UpdaterScripts
 $updaterPid = (Get-CimInstance Win32_Service -Filter "Name='MovvizUpdate'").ProcessId
@@ -48,6 +50,7 @@ do {
                 if ((Get-Service -Name MovvizUpdate).Status -ne 'Running') { throw 'Movviz Update did not start again with its new scripts' }
                 $updaterPid = 'renewed'
             } elseif ((Get-CimInstance Win32_Service -Filter "Name='MovvizUpdate'").ProcessId -ne $updaterPid) { throw 'Updater was killed or restarted during installation' }
+            Assert-MovvizFirewall
             Write-Host "PASS: published $Version installed by Movviz Update, updater PID $updaterPid, Movviz running and correct HTTP version."
             exit 0
         }

@@ -1040,14 +1040,22 @@ suspend fun loadPersistedServerUrl(): String? {
      *  pour ne jamais coincer l'utilisateur sur une IP fausse au prochain
      *  lancement. */
 suspend fun testAndSaveServerUrl(url: String): ApiResult<Unit> {
-        val result = MovvizRepository(url).ping()
-        if (result is ApiResult.Success) {
-            prefs.setServerUrl(url)
-            _serverUrl.value = url.trim().trimEnd('/')
-            _profiles.value = emptyList()
-            _activeProfile.value = null
+        val candidates = com.movviz.tv.data.serverUrlCandidates(url)
+        if (candidates.isEmpty()) return ApiResult.Failure("adresse invalide. Exemple : 192.168.1.42:9810")
+        var failure: ApiResult.Failure? = null
+        for (candidate in candidates) {
+            val result = MovvizRepository(candidate).ping()
+            if (result is ApiResult.Success) {
+                prefs.setServerUrl(candidate)
+                _serverUrl.value = candidate
+                _profiles.value = emptyList()
+                _activeProfile.value = null
+                return result
+            }
+            // La première adresse essayée est la plus probable : c'est son erreur qui aide l'utilisateur.
+            if (failure == null) failure = result as? ApiResult.Failure
         }
-        return result
+        return failure ?: ApiResult.Failure("Impossible de joindre le serveur")
     }
 
 suspend fun login(username: String, password: String): ApiResult<MovvizUserDto> {

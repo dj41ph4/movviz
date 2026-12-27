@@ -3,6 +3,7 @@ import { after, test } from "node:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import ts from "typescript";
 import { NextRequest } from "next/server";
 
 // Import stores only after isolating their config directory. Never write into
@@ -141,4 +142,19 @@ test("Device progress uses owned sessions from open to seek, stop and resume", a
   assert.equal(heartbeat.status, 200);
   assert.equal((await POST(request({ path: `/api/playback/sessions/${progress.sessionId}/seek`, method: "POST", body: { toMs: 180000 } }, session))).status, 200);
   assert.equal((await POST(request({ path: `/api/playback/sessions/${progress.sessionId}/stop`, method: "POST", body: { positionMs: 180000 } }, session))).status, 200);
+});
+
+test("Tizen accepte une adresse locale sans http:// et garde HTTPS pour Internet", () => {
+  const source = fs.readFileSync(new URL("../tizen-tv/src/app.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const start = source.indexOf("  function isLocalHost("), end = source.indexOf("  async function setup()");
+  assert.ok(start > 0 && end > start);
+  const js = ts.transpileModule(source.slice(start, end), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
+  const candidates = new Function(`${js}; return serverUrlCandidates;`)() as (input: string) => string[];
+  assert.deepEqual(candidates("192.168.0.2:9810"), ["http://192.168.0.2:9810", "https://192.168.0.2:9810"]);
+  assert.deepEqual(candidates("192.168.0.2"), ["http://192.168.0.2:9810", "http://192.168.0.2", "https://192.168.0.2"]);
+  assert.deepEqual(candidates("Http://192.168.0.2:9810/"), ["http://192.168.0.2:9810"]);
+  assert.deepEqual(candidates("https://192.168.0.2:9810"), ["https://192.168.0.2:9810"]);
+  assert.deepEqual(candidates("movviz.exemple.fr"), ["https://movviz.exemple.fr"]);
+  assert.deepEqual(candidates("8.8.8.8:9810"), ["https://8.8.8.8:9810"]);
+  for (const bad of ["", "http://", "ftp://nas", "192.168.0.2:99999", "a@nas", "nas?x=1", "nas:"]) assert.deepEqual(candidates(bad), [], bad);
 });

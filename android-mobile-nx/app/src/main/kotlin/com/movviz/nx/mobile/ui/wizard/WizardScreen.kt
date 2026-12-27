@@ -60,7 +60,7 @@ fun WizardScreen(viewModel: AppViewModel, onConnected: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             OnboardingTitles(
                 title = "Où se trouve\nvotre serveur ?",
-                subtitle = "Renseignez l'URL de votre serveur\nMovviz ou Jellyfin.",
+                subtitle = "Renseignez l'adresse de votre serveur\nMovviz, locale ou Internet.",
             )
             Spacer(Modifier.height(20.dp))
 
@@ -125,14 +125,14 @@ fun ServerUrlField(
         Text(text = "🔗", style = TextStyle(fontSize = 15.sp), modifier = Modifier.padding(end = 10.dp))
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (value.isEmpty()) {
-                Text(text = "https://votre-serveur.fr", style = TextStyle(fontSize = 14.sp, color = Color.White.copy(alpha = 0.38f)))
+                Text(text = "192.168.1.42:9810 ou votre-serveur.fr", style = TextStyle(fontSize = 14.sp, color = Color.White.copy(alpha = 0.38f)))
             }
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
                 textStyle = TextStyle(fontSize = 14.sp, color = MovvizInk),
                 singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = {
                     nextFocus.requestFocus()
                     keyboardController?.hide()

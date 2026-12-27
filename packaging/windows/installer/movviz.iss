@@ -250,6 +250,7 @@ Filename: "{app}\Movviz.url"; Description: "Open Movviz"; \
   Flags: postinstall shellexec skipifsilent nowait
 
 [UninstallRun]
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoLogo -NoProfile -NonInteractive -Command ""Get-NetFirewallRule -Group Movviz -ErrorAction SilentlyContinue | Remove-NetFirewallRule"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveMovvizFirewall"
 Filename: "{app}\updater\movviz-updater.exe"; Parameters: "stop"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "StopMovvizUpdater"
 Filename: "{app}\updater\movviz-updater.exe"; Parameters: "uninstall"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "RemoveMovvizUpdater"
 ; Stop + remove the service before files are deleted.

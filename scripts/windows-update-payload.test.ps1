@@ -195,6 +195,24 @@ try {
         $script:passed++; Write-Host "  ok - $($case.name)"
     }
 
+    # Firewall: the cmdlets are faked, no rule is written on this computer.
+    function Import-Module { }
+    function Get-NetFirewallRule { [void]$script:rules.Add('read ' + $args[1]); 'previous rule' }
+    function Remove-NetFirewallRule { [CmdletBinding()] param([Parameter(ValueFromPipeline = $true)]$Rule) process { [void]$script:rules.Add('remove') } }
+    function New-NetFirewallRule { [CmdletBinding()] param($Group, $Direction, $Action, $DisplayName, $Protocol, $LocalPort, $Profile, $RemoteAddress)
+        if ($script:refuse) { throw 'firewall service stopped' }
+        [void]$script:rules.Add("$Group $Direction $Action $Protocol $($LocalPort -join '+') $($Profile -join '+') $RemoteAddress".Trim()) }
+    $script:rules = New-Object Collections.ArrayList
+    $script:refuse = $false
+    Start-Case 'firewall'
+    New-Program $InstallDirectory '1.0.0' '9999'
+    Assert (Set-MovvizFirewall) 'firewall: configured'
+    $expected = 'read Movviz', 'remove', 'Movviz Inbound Allow TCP 9999 Private+Domain', 'Movviz Inbound Allow TCP 9999 Public LocalSubnet', 'Movviz Inbound Allow TCP 55000+55001 Any', 'Movviz Inbound Allow UDP 55000+55001 Any'
+    Assert (($script:rules -join '|') -ceq ($expected -join '|')) "firewall rules: $($script:rules -join '|')"
+    $script:refuse = $true
+    Assert (-not (Set-MovvizFirewall)) 'firewall: a refusal does not stop the installation'
+    $script:passed += 2; Write-Host '  ok - firewall rules'
+
     Write-Host "PASS: $script:passed replacement scenarios on real files."
 } finally {
     if ($root -like "$([IO.Path]::GetTempPath())movviz-payload-qa-*") { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }

@@ -44,7 +44,9 @@ Je andere apparaten moeten **het adres van de pc** op je netwerk kennen.
 3. Zoek de regel **IPv4-adres**, bijvoorbeeld `192.168.1.42`.
 4. Op je andere apparaten is het adres van Movviz: **`http://192.168.1.42:9810`** (met je eigen cijfers).
 
-**Kunnen je andere apparaten geen verbinding maken?** Dan blokkeert de Windows-firewall Movviz. Zo sta je het toe:
+Sinds versie 1.29.69 openen het installatieprogramma en elke update zelf de poorten van Movviz in de Windows-firewall (9810, 55000 en 55001).
+
+**Kunnen je andere apparaten nog steeds geen verbinding maken?** Werk Movviz bij of sta het handmatig toe:
 
 1. Klik op **Start** en typ `PowerShell`.
 2. Klik met de rechtermuisknop op **Windows PowerShell** en kies **Als administrator uitvoeren**.

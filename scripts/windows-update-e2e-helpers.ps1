@@ -87,3 +87,10 @@ function Save-MovvizUpdateDiagnostics(
         } catch { Write-Warning "Cannot collect $logName events: $($_.Exception.Message)" }
     }
 }
+
+function Assert-MovvizFirewall {
+    $ports = @(Get-NetFirewallRule -Group 'Movviz' -ErrorAction SilentlyContinue | Where-Object { "$($_.Enabled)" -eq 'True' -and "$($_.Action)" -eq 'Allow' } | Get-NetFirewallPortFilter)
+    if (@($ports | Where-Object { $_.Protocol -eq 'TCP' -and $_.LocalPort -contains '9810' }).Count -ne 2) { throw 'Windows Firewall does not let other devices reach Movviz' }
+    foreach ($protocol in 'TCP', 'UDP') { if (-not ($ports | Where-Object { $_.Protocol -eq $protocol -and $_.LocalPort -contains '55000' -and $_.LocalPort -contains '55001' })) { throw "Windows Firewall blocks downloads ($protocol)" } }
+    Write-Host 'ok - Windows Firewall opened for Movviz'
+}

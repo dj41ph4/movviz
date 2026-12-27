@@ -44,7 +44,9 @@ Gli altri dispositivi devono conoscere **l'indirizzo del PC** sulla tua rete.
 3. Trova la riga **Indirizzo IPv4**, per esempio `192.168.1.42`.
 4. Sugli altri dispositivi, l'indirizzo di Movviz è: **`http://192.168.1.42:9810`** (con i tuoi numeri).
 
-**Se gli altri dispositivi non riescono a collegarsi**, il firewall di Windows sta bloccando Movviz. Per autorizzarlo:
+Dalla versione 1.29.69, il programma di installazione e ogni aggiornamento aprono da soli le porte di Movviz nel firewall di Windows (9810, 55000 e 55001).
+
+**Se gli altri dispositivi non riescono ancora a collegarsi**, aggiorna Movviz oppure autorizzalo a mano:
 
 1. Clicca su **Start** e digita `PowerShell`.
 2. Fai clic con il pulsante destro su **Windows PowerShell** e scegli **Esegui come amministratore**.

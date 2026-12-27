@@ -1,3 +1,16 @@
+## v1.29.69 — 27 décembre 2026
+
+### Windows
+
+- L’installateur ouvre lui-même les ports de Movviz dans le pare-feu Windows : 9810 pour les téléphones, tablettes et téléviseurs, 55000 et 55001 pour les téléchargements. Avant, Windows bloquait les autres appareils sans rien afficher.
+- Chaque mise à jour refait cette ouverture : les installations existantes sont corrigées en passant à cette version. La désinstallation retire ces règles.
+- Sur un réseau déclaré « public » dans Windows, la page de Movviz n’est ouverte qu’aux appareils du même réseau.
+
+### Android TV, Android mobile et Samsung
+
+- L’adresse du serveur s’écrit sans « http:// » : `192.168.0.2:9810`, ou même `192.168.0.2`. Sur le réseau local, Movviz essaie HTTP puis HTTPS.
+- Une adresse Internet saisie sans protocole utilise toujours HTTPS : le mot de passe ne part pas en clair.
+
 ## v1.29.68 — 27 décembre 2026
 
 ### Android mobile
