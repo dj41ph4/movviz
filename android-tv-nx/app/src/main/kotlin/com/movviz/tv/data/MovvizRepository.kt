@@ -257,6 +257,19 @@ class MovvizRepository(private val baseUrl: String) {
      *  s'applique automatiquement (même OkHttpClient/CookieJar partagé). */
     fun streamUrl(plexRatingKey: String): String = "$baseUrl/api/stream/$plexRatingKey"
 
+    /** Fichier réellement servi derrière une adresse de lecture directe (1 octet demandé), null si inconnu. */
+    suspend fun directFileVersion(url: String): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching {
+            val request = okhttp3.Request.Builder().url(url).header("Range", "bytes=0-0").build()
+            val call = ApiClient.streamingHttpClient().newCall(request)
+            call.timeout().timeout(5, java.util.concurrent.TimeUnit.SECONDS)
+            call.execute().use { response ->
+                if (response.code != 206) null
+                else com.movviz.tv.ui.player.servedFileVersion(response.header("Content-Range"), response.header("x-movviz-file-version"))
+            }
+        }.getOrNull()
+    }
+
     /** Direct local playback selected by the Movviz library resolver. */
     fun localMovieUrl(movvizId: String): String = "$baseUrl/api/stream/local/${java.net.URLEncoder.encode(movvizId, "UTF-8")}"
     fun localEpisodeUrl(seriesId: String, season: Int, episode: Int): String =

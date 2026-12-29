@@ -21,8 +21,8 @@ export async function GET(req: NextRequest, context: Ctx) {
   const resolved = resolveEpisodePlayback(p.seriesId, season, episode);
   if (!resolved.ok) return NextResponse.json({ error: resolved.code }, { status: resolved.code === "not_found" ? 404 : 409 });
   if (resolved.value.source !== "movviz" || !resolved.value.path) return NextResponse.json({ error: "local_source_unavailable", plexRatingKey: resolved.value.plexRatingKey }, { status: 409 });
-  let size: number;
-  try { size = fs.statSync(resolved.value.path).size; } catch { return NextResponse.json({ error: "file_unavailable" }, { status: 404 }); }
+  let size: number, version: string;
+  try { const stat = fs.statSync(resolved.value.path); size = stat.size; version = String(Math.trunc(stat.mtimeMs)); } catch { return NextResponse.json({ error: "file_unavailable" }, { status: 404 }); }
   const raw = req.headers.get("range");
   let start = 0, end = size - 1;
   if (raw) {
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest, context: Ctx) {
     end = Math.min(end, size - 1);
   }
   const partial = start !== 0 || end !== size - 1;
-  const headers: Record<string, string> = { "content-type": mime(resolved.value.path), "accept-ranges": "bytes", "content-length": String(end - start + 1), "cache-control": "private, no-store" };
+  const headers: Record<string, string> = { "content-type": mime(resolved.value.path), "accept-ranges": "bytes", "content-length": String(end - start + 1), "cache-control": "private, no-store", "x-movviz-file-version": version };
   if (partial) headers["content-range"] = `bytes ${start}-${end}/${size}`;
   // MKV aux pistes écrites après les données : octets corrigés au vol (voir mkvLayout).
   const patches = await matroskaServePatches(resolved.value.path);

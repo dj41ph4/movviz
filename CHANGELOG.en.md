@@ -1,3 +1,10 @@
+## v1.29.70 — December 29, 2026
+
+### Android TV and Android mobile
+
+- A replaced film or episode now plays from the new file right away. The app was mixing parts of the old file, kept on the device, with the new one: playback stopped with error 2008, even after downloading again. Clearing the cache is no longer needed.
+- If the file is replaced during playback, it resumes by itself at the same point.
+
 ## v1.29.69 — December 27, 2026
 
 ### Windows

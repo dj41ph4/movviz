@@ -1,3 +1,10 @@
+## v1.29.70 — 29. Dezember 2026
+
+### Android TV und Android Mobil
+
+- Ein ersetzter Film oder eine ersetzte Folge wird sofort mit der neuen Datei abgespielt. Die App vermischte auf dem Gerät gespeicherte Teile der alten Datei mit der neuen: Die Wiedergabe brach mit Fehler 2008 ab, auch nach erneutem Herunterladen. Der Cache muss nicht mehr geleert werden.
+- Wird die Datei während der Wiedergabe ersetzt, geht es von selbst an derselben Stelle weiter.
+
 ## v1.29.69 — 27. Dezember 2026
 
 ### Windows

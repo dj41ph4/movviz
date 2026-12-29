@@ -141,6 +141,7 @@ import com.movviz.nx.mobile.ui.theme.tvPointerClick
 import com.movviz.nx.mobile.ui.theme.withTvPrefetchDisabled
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.tv.material3.Icon
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import coil.compose.AsyncImage
@@ -872,6 +873,17 @@ private fun PlayerScreen(
         }
     }
 
+    // Fichier derrière l'adresse de lecture directe : (adresse, version). Voir videoCacheKey.
+    var directVersion by remember { mutableStateOf<Pair<String, String?>?>(null) }
+    var cacheSession by remember { mutableStateOf(java.util.UUID.randomUUID().toString()) }
+    var staleCacheRetryUsed by remember { mutableStateOf(false) }
+
+    fun directUrl(item: QueueItem): String =
+        if (item.localKey != null && item.seasonNumber > 0 && item.episodeNumber > 0)
+            repository.localEpisodeUrl(item.localKey, item.seasonNumber, item.episodeNumber)
+        else if (item.localKey != null) repository.localMovieUrl(item.localKey)
+        else repository.streamUrl(item.ratingKey)
+
     fun load(item: QueueItem, resumeMs: Long, level: Int = 0, autoplay: Boolean = true) {
         pendingSeekTarget = null
         pendingSeekOrigin = null
@@ -947,14 +959,14 @@ private fun PlayerScreen(
                     .setMediaMetadata(metadata)
                     .build()
             }
-            else -> MediaItem.Builder()
-                .setUri(if (relayKey != null) repository.streamUrl(relayKey, activeMediaId)
-                else if (item.localKey != null && item.seasonNumber > 0 && item.episodeNumber > 0)
-                    repository.localEpisodeUrl(item.localKey, item.seasonNumber, item.episodeNumber)
-                else if (item.localKey != null) repository.localMovieUrl(item.localKey)
-                else repository.streamUrl(item.ratingKey))
-                .setMediaMetadata(metadata)
-                .build()
+            else -> {
+                val url = if (relayKey != null) repository.streamUrl(relayKey, activeMediaId) else directUrl(item)
+                MediaItem.Builder()
+                    .setUri(url)
+                    .setCustomCacheKey(videoCacheKey(url, directVersion?.takeIf { it.first == url }?.second, cacheSession))
+                    .setMediaMetadata(metadata)
+                    .build()
+            }
         }
         if (remuxActive) exoPlayer.setMediaSource(pipeSourceFactory.createMediaSource(mediaItem))
         else exoPlayer.setMediaItem(mediaItem)
@@ -1064,6 +1076,11 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
         lightPlex = false
         relayAudioIndex = -1
         com.movviz.nx.mobile.data.SoftwareVideoPrefs.setRunning(context, false)
+        // En parallèle des infos du titre : aucun délai ajouté au démarrage.
+        staleCacheRetryUsed = false
+        cacheSession = java.util.UUID.randomUUID().toString()
+        val probedUrl = directUrl(current)
+        val probedVersion = async { repository.directFileVersion(probedUrl) }
         val localEpisode = current.localKey != null && current.seasonNumber > 0 && current.episodeNumber > 0
         val localEpisodeData = if (localEpisode) {
             (repository.localEpisodeInfo(current.localKey!!, current.seasonNumber, current.episodeNumber) as? ApiResult.Success)?.data
@@ -1173,6 +1190,7 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
             seasonNumber = current.seasonNumber.takeIf { it >= 0 },
             episodeNumber = current.episodeNumber.takeIf { it >= 0 },
         ) ?: 0L
+        directVersion = probedUrl to probedVersion.await()
         load(current, resume, level = startLevel)
         // Épisode lu depuis la bibliothèque : sa version 1080p se demande après le départ, sans le
         // retarder. Un changement d'épisode annule cet effet, donc aussi cette demande.
@@ -1294,6 +1312,15 @@ LaunchedEffect(current.ratingKey, current.localKey, current.seasonNumber, curren
                 val wasPlayWhenReady = exoPlayer.playWhenReady
                 lastError = error
                 Log.w(TAG, "onPlayerError code=${error.errorCode} kind=$kind fallbackLevel=$fallbackLevel", error)
+                // Position hors du fichier : il a été remplacé pendant la lecture (ou son
+                // cache ne lui correspond plus). On relit le fichier actuel, sans cache.
+                if (error.errorCode == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE && fallbackLevel == 0 && !staleCacheRetryUsed) {
+                    staleCacheRetryUsed = true
+                    directVersion = null
+                    cacheSession = java.util.UUID.randomUUID().toString()
+                    load(queue[currentIndex], timelinePos(), level = 0, autoplay = wasPlayWhenReady)
+                    return
+                }
                 if (kind == PlayerErrorKind.NETWORK) {
                     networkRetryCount = networkRetriesAfterProgress(networkRetryCount, lastNetworkRetryPosMs, timelinePos())
                 }

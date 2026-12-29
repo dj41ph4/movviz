@@ -1,3 +1,10 @@
+## v1.29.70 — 29 december 2026
+
+### Android TV en Android mobiel
+
+- Een vervangen film of aflevering speelt meteen af met het nieuwe bestand. De app mengde delen van het oude bestand, bewaard op het apparaat, met het nieuwe: het afspelen stopte met fout 2008, zelfs na opnieuw downloaden. De cache wissen is niet meer nodig.
+- Wordt het bestand tijdens het afspelen vervangen, dan gaat het vanzelf op hetzelfde punt verder.
+
 ## v1.29.69 — 27 december 2026
 
 ### Windows

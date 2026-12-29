@@ -1,3 +1,10 @@
+## v1.29.70 — 29 dicembre 2026
+
+### Android TV e Android mobile
+
+- Un film o un episodio sostituito si riproduce subito con il nuovo file. L'app mescolava parti del vecchio file, conservate sul dispositivo, con il nuovo: la riproduzione si fermava con l'errore 2008, anche dopo un nuovo download. Non serve più svuotare la cache.
+- Se il file viene sostituito durante la riproduzione, questa riprende da sola dallo stesso punto.
+
 ## v1.29.69 — 27 dicembre 2026
 
 ### Windows

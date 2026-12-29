@@ -1,3 +1,10 @@
+## v1.29.70 — 29 décembre 2026
+
+### Android TV et Android mobile
+
+- Un film ou un épisode remplacé se lit tout de suite avec le nouveau fichier. L'application mélangeait des morceaux de l'ancien, gardés sur l'appareil, avec le nouveau : la lecture s'arrêtait sur l'erreur 2008, même après un nouveau téléchargement. Il n'est plus nécessaire de vider le cache.
+- Si le fichier est remplacé pendant la lecture, celle-ci reprend toute seule au même endroit.
+
 ## v1.29.69 — 27 décembre 2026
 
 ### Windows

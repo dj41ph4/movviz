@@ -113,6 +113,8 @@ export async function GET(req: NextRequest, context: Ctx) {
       "access-control-allow-origin": corsOrigin(req),
       "access-control-allow-credentials": "true",
     };
+    // Identité du fichier servi : le cache vidéo des apps Android en dépend.
+    if (part.id) resHeaders["x-movviz-file-version"] = String(part.id);
     for (const h of ["content-length", "content-range", "accept-ranges"] as const) {
       const v = streamRes.headers.get(h);
       if (v) resHeaders[h] = v;
